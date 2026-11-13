@@ -510,7 +510,7 @@ function bannerSvg(title: string, sub: string, hue: number, emoji: string, withT
 const bannerSeed: { id: string; file: string; title: string; subtitle: string; href: string; hue: number; emoji: string; slot: 'main' | 'side' }[] = [
   { id: 'slide-promo', file: 'banner-promo', title: 'ลด 20% เครื่องดื่มสุขภาพ', subtitle: 'สกัดเย็น คอมบูชา มัทฉะ — โปรถึงสิ้นเดือนนี้', href: '/promotions', hue: 150, emoji: '🥤', slot: 'main' },
   { id: 'slide-new', file: 'banner-new', title: 'สินค้าใหม่ประจำสัปดาห์', subtitle: 'กราโนล่า โปรตีนบาร์ ขนมสุขภาพ ส่งฟรีเมื่อครบ 1,000 บาท', href: '/products?sort=newest', hue: 30, emoji: '🍪', slot: 'main' },
-  { id: 'slide-brand', file: 'banner-brand', title: 'Greenly', subtitle: 'อาหารสุขภาพ ส่งตรงถึงบ้าน', href: '/products', hue: 200, emoji: '🌿', slot: 'main' },
+  { id: 'slide-brand', file: 'banner-brand', title: 'LOGO', subtitle: 'อาหารสุขภาพ ส่งตรงถึงบ้าน', href: '/products', hue: 200, emoji: '🌿', slot: 'main' },
   // ภาพเล็กด้านขวา 2 ช่อง (แบบ Shopee)
   { id: 'side-freeship', file: 'banner-side-freeship', title: 'ส่งฟรีเมื่อครบ 1,000', subtitle: 'ทุกออเดอร์ ทั่วไทย', href: '/products', hue: 100, emoji: '🚚', slot: 'side' },
   { id: 'side-coupon', file: 'banner-side-coupon', title: 'โค้ด SAVE100', subtitle: 'ลูกค้าใหม่ลดทันที 100 บาท', href: '/promotions', hue: 340, emoji: '🎟️', slot: 'side' },
@@ -534,19 +534,19 @@ const homepage: Homepage = {
 
 /* ---------- settings ---------- */
 const settings: Settings = {
-  storeName: 'Greenly',
+  storeName: 'LOGO',
   tagline: 'อาหารสุขภาพ ส่งตรงถึงบ้าน',
   shippingFee: 5000,
   freeShippingMin: 100000,
   lowStockThreshold: 5,
-  contact: { phone: '02-000-0000', email: 'hello@greenly.example', line: '@greenly' },
+  contact: { phone: '02-000-0000', email: 'hello@logo.example', line: '@logo' },
   dashboard: { topPromotions: 5, topCategories: 5, topProducts: 5 },
   payments: {
     beam: {
       enabled: true,
       mode: 'sandbox',
-      merchantId: 'mch_greenly_demo',
-      publicKey: 'pk_test_greenly_1a2b3c4d5e6f',
+      merchantId: 'mch_logo_demo',
+      publicKey: 'pk_test_logo_1a2b3c4d5e6f',
       secretKeyLast4: '9f3e',
       channels: { promptpay: true, card: true, mobile_banking: true, truemoney: true, shopeepay: true, linepay: true, alipay: false, wechatpay: false, installment: true, bnpl: false },
       expiryMinutes: 15,
@@ -554,7 +554,7 @@ const settings: Settings = {
     cod: { enabled: true, fee: 0 },
   },
   shipping: {
-    senderName: 'Greenly',
+    senderName: 'LOGO',
     senderPhone: '02-000-0000',
     senderAddress: '99/9 อาคารกรีนลี่ ชั้น 2 ถ.พระราม 9 แขวงห้วยขวาง เขตห้วยขวาง กรุงเทพฯ 10310',
     carriers: ['kerry', 'flash', 'jt', 'thaipost', 'spx'],
@@ -712,7 +712,7 @@ const articles: Article[] = articleSeed.map((a) => ({
   excerpt: a.excerpt,
   body: a.body,
   cover: `/uploads/seed/${a.id}.svg`,
-  author: 'ทีมบรรณาธิการ Greenly',
+  author: 'ทีมบรรณาธิการ LOGO',
   published: a.published ?? true,
   publishedAt: iso(daysFromNow(a.day)),
   createdAt: iso(daysFromNow(a.day - 2)),

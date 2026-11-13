@@ -1,13 +1,13 @@
 {
-  "storeName": "Greenly",
+  "storeName": "LOGO",
   "tagline": "อาหารสุขภาพ ส่งตรงถึงบ้าน",
   "shippingFee": 5000,
   "freeShippingMin": 100000,
   "lowStockThreshold": 5,
   "contact": {
     "phone": "02-000-0000",
-    "email": "hello@greenly.example",
-    "line": "@greenly"
+    "email": "hello@logo.example",
+    "line": "@logo"
   },
   "dashboard": {
     "topPromotions": 5,
@@ -18,8 +18,8 @@
     "beam": {
       "enabled": true,
       "mode": "sandbox",
-      "merchantId": "mch_greenly_demo",
-      "publicKey": "pk_test_greenly_1a2b3c4d5e6f",
+      "merchantId": "mch_logo_demo",
+      "publicKey": "pk_test_logo_1a2b3c4d5e6f",
       "secretKeyLast4": "9f3e",
       "channels": {
         "promptpay": true,
@@ -41,7 +41,7 @@
     }
   },
   "shipping": {
-    "senderName": "Greenly",
+    "senderName": "LOGO",
     "senderPhone": "02-000-0000",
     "senderAddress": "99/9 อาคารกรีนลี่ ชั้น 2 ถ.พระราม 9 แขวงห้วยขวาง เขตห้วยขวาง กรุงเทพฯ 10310",
     "carriers": [

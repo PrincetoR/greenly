@@ -23,7 +23,7 @@
     {
       "id": "slide-brand",
       "image": "/uploads/seed/banner-brand.svg",
-      "title": "Greenly",
+      "title": "LOGO",
       "subtitle": "อาหารสุขภาพ ส่งตรงถึงบ้าน",
       "href": "/products",
       "active": true,
@@ -59,7 +59,7 @@
     "body": "ใส่โค้ด SAVE100 ที่หน้าตะกร้า เมื่อสั่งซื้อครบ 500 บาท · ใช้ได้ 1 ครั้งต่อลูกค้า",
     "href": "/promotions",
     "width": 480,
-    "frequency": "daily",
-    "version": "2026-09-14T10:12:41.148Z"
+    "frequency": "always",
+    "version": "2026-11-13T03:42:38.867Z"
   }
 }
