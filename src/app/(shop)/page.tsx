@@ -8,7 +8,6 @@ import { HeroSlider } from '@/components/shop/hero-slider';
 import { HeroHeaderSync } from '@/components/shop/hero-header-sync';
 import { HScroller } from '@/components/shop/h-scroller';
 import { gridCell, pageFillers, pageSnapClass } from '@/lib/grid-cell';
-import { SnapWheel } from '@/components/shop/snap-wheel';
 import { WelcomePopup } from '@/components/shop/welcome-popup';
 import { topProducts } from '@/lib/analytics/categories';
 import { loadPromotionContext } from '@/lib/promotions/service';
@@ -56,10 +55,8 @@ export default async function HomePage({ searchParams }: PageProps<'/'>) {
   }
 
   return (
-    // snap-sections: จอ md+ เลื่อนแล้วหยุดทีละกลุ่ม (พี่ต่อสั่ง) — กฎอยู่ใน globals.css
-    <div className="snap-sections pb-8">
-      {/* ล้อเมาส์นิดเดียว = ไปกลุ่มถัดไปทันที (จอ md+) */}
-      <SnapWheel />
+    // ไม่มี scroll snap แนวตั้ง (พี่ต่อลองปิด 2026-11-07 แล้วลื่นกว่ามาก — เอาออกทุกหน้า)
+    <div className="pb-8">
       {/* ป๊อปอัปตอนเข้าเว็บ (ตั้งค่าที่หลังบ้าน › หน้าแรก) · ?popup=1 บังคับโชว์เพื่อดูตัวอย่าง */}
       <WelcomePopup popup={home.popup} force={sp.popup === '1'} />
 

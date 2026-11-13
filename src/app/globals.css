@@ -192,58 +192,6 @@
     border-bottom: 1px solid var(--line);
     transform: translateY(-50%) rotate(45deg);
   }
-  /*
-   * หน้ารายการสินค้า (จอ md+): เลื่อนแล้ว snap ให้แถวการ์ดถัดไปชิดขอบล่างของแถบ sticky พอดี
-   * ระยะ = header 65 + gap 16 + แถบ 40 + gap 16 = 137px · ประกาศที่ html ผ่าน :has เพราะ scroll container คือ html
-   */
-  @media (min-width: 48rem) {
-    html:has(.snap-rows) {
-      scroll-snap-type: y mandatory;
-    }
-    .snap-rows > * {
-      scroll-snap-align: start;
-      scroll-margin-top: 137px;
-    }
-    /* ให้ท้ายหน้า (footer) เป็นจุด snap ด้วย ไม่งั้น mandatory จะเลื่อนลงไปไม่ถึงล่างสุด */
-    html:has(.snap-rows) footer {
-      scroll-snap-align: end;
-    }
-    /* หัวสุดของหน้า (แถบสถานะ) ต้องเป็นจุด snap ด้วย ไม่งั้นโหลดมาแล้ว snap ไปแถวการ์ดแรก แถบสถานะโดนเลื่อนพ้นจอ */
-    html:has(.snap-rows) .status-bar {
-      scroll-snap-align: start;
-    }
-
-    /*
-     * หน้าแรก (จอ md+ จอสัมผัส): snap ทีละกลุ่ม — หัวข้อกลุ่มหยุดใต้ header 16px (65 + 16)
-     * ใช้กฎชุดเดียวกับหน้ารายการ (mandatory · footer snap end · แถบสถานะ snap start) · จอที่มีเมาส์ JS (SnapWheel) จัดการแทน
-     */
-    html:has(.snap-sections) {
-      scroll-snap-type: y mandatory;
-    }
-    /* มีเมาส์ (SnapWheel ใส่ class) → ปิด snap ของเบราว์เซอร์ ให้ JS เลื่อนคนเดียว ไม่แย่งกันจนกระตุกตอนจบ */
-    html.wheel-snap:has(.snap-sections) {
-      scroll-snap-type: none;
-    }
-  }
-  /*
-   * มือถือ (< md): snap แบบ proximity — กลุ่มสูงกว่าจอ (การ์ด 2 คอลัมน์ 4 แถว) ถ้า mandatory จะเลื่อนดูกลางกลุ่มไม่ได้
-   * proximity = เลื่อนอิสระ พอปล่อยนิ้วใกล้หัวกลุ่มค่อยดูดเข้าหา (พี่ต่อถามว่ามือถือไม่ snap หรือ)
-   */
-  @media (max-width: 47.999rem) {
-    html:has(.snap-sections) {
-      scroll-snap-type: y proximity;
-    }
-  }
-  .snap-sections .snap-section {
-    scroll-snap-align: start;
-    scroll-margin-top: 81px;
-  }
-  html:has(.snap-sections) footer {
-    scroll-snap-align: end;
-  }
-  html:has(.snap-sections) .status-bar {
-    scroll-snap-align: start;
-  }
   /* หน้าแรกขณะแถบแบนเนอร์ยังอยู่ใต้ header (class จาก HeroHeaderSync): เส้นล่าง header โปร่ง — เส้นล่างของแถบทำหน้าที่แทนจนเลื่อนขึ้นมาถึง · ยังกินที่ 1px เท่าเดิม ไม่ให้ layout ขยับ */
   html.hero-at-top .site-header {
     border-bottom-color: transparent;

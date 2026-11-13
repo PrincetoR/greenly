@@ -31,13 +31,8 @@ const { BASE, launch, shot, ok, SHOT } = require('./lib');
   await page.waitForTimeout(300);
   ok((await page.locator('.top-line-sweep').count()) === 0, 'หน้าใหม่มาแล้ว → แถบวิ่งหาย');
   await page.goto(`${BASE}/`);
-  // snap ทีละกลุ่ม: เลื่อนล้อเมาส์แล้วหัวข้อกลุ่มต้องหยุดที่ 81 (ใต้ header 16)
-  ok((await page.evaluate(() => getComputedStyle(document.documentElement).scrollSnapType)) === 'y mandatory', 'home: เปิด scroll snap');
-  await page.mouse.wheel(0, 420);
-  await page.waitForTimeout(700);
-  const snapped = await page.evaluate(() => [...document.querySelectorAll('.snap-section')].map((s) => Math.round(s.getBoundingClientRect().top)));
-  ok(snapped.includes(81), `home: เลื่อนแล้ว snap หัวข้อกลุ่มที่ 81 (${snapped.join(',')})`);
-  await page.evaluate(() => window.scrollTo(0, 0));
+  // ไม่มี scroll snap แนวตั้ง (พี่ต่อเอาออกทุกหน้า 2026-11-07 — ลื่นกว่ามาก)
+  ok((await page.evaluate(() => getComputedStyle(document.documentElement).scrollSnapType)) === 'none', 'home: ไม่มี scroll snap แนวตั้ง');
   ok((await page.locator('a[href^="/category/"]').count()) >= 6, 'home: category chips');
   await shot(page, 'p3-home');
 

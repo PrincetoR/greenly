@@ -65,7 +65,7 @@ export function ShopHeader({
       <TopLine />
       {/* แถบสถานะ — ไม่ sticky (แถบหลักยังติดที่ top-0 ระยะ 65px ที่หน้ารายการใช้จึงไม่เปลี่ยน) */}
       {/* พื้นสีแบรนด์แบบ Shopee · ลิงก์ขาวโปร่ง ชื่อผู้ใช้ขาวเข้ม */}
-      <div className="status-bar hidden bg-brand text-xs text-white/85 md:block">
+      <div className="hidden bg-brand text-xs text-white/85 md:block">
         {/* เว้นบน-ล่าง 2px — แถบสูง 24px */}
         <div className="mx-auto flex max-w-6xl items-end px-4 py-0.5 leading-5">
           {tagline && <p className="truncate">{tagline}</p>}
@@ -99,7 +99,7 @@ export function ShopHeader({
         </div>
       </div>
 
-    {/* พื้นทึบ ไม่ใช้ backdrop-blur — ตอนแบนเนอร์ใหญ่เลื่อนมุดใต้ header การเบลอต้องคำนวณใหม่ทุกเฟรม ทำให้กระตุก (พี่ต่อเห็นตอน snap ไปหมวดหมู่) */}
+    {/* พื้นทึบ ไม่ใช้ backdrop-blur — ตอนแบนเนอร์ใหญ่เลื่อนมุดใต้ header การเบลอต้องคำนวณใหม่ทุกเฟรม ทำให้กระตุก (พี่ต่อเห็นตอนเลื่อนไปหมวดหมู่) */}
     <header className="site-header sticky top-0 z-40 border-b border-line bg-surface">
       <div className="mx-auto flex h-16 max-w-6xl items-center gap-2 px-4">
         {/*

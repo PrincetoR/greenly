@@ -95,7 +95,7 @@ export async function ProductListing({
             }
           />
         ) : (
-          <ProductGrid snap>{products.map((p, i) => (renderCard ? renderCard(p, i) : <ProductCard key={p.id} product={p} priority={i < 4} />))}</ProductGrid>
+          <ProductGrid>{products.map((p, i) => (renderCard ? renderCard(p, i) : <ProductCard key={p.id} product={p} priority={i < 4} />))}</ProductGrid>
         )}
       </div>
     </div>

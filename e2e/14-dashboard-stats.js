@@ -42,9 +42,6 @@ const { BASE, DATA, launch, login, shot, ok } = require('./lib');
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.waitForFunction(() => document.querySelector('[data-hero-content]')?.style.opacity === '1'); // รอ HeroHeaderSync ตั้งค่ารอบแรก
   ok((await hb()) === 'rgba(0, 0, 0, 0)' && (await fade()) === 1, 'อยู่บนสุด: เส้นล่าง header โปร่ง · แบนเนอร์ชัด 100%');
-  // ปิด snap/การเกลี่ยชั่วคราวเพื่อวัดค่ากลางทาง (ของจริงเห็นตอนลากทัชแพด/ระหว่างแอนิเมชัน)
-  await page.addStyleTag({ content: 'html{scroll-snap-type:none!important}' });
-  await page.evaluate(() => (document.documentElement.dataset.noSettle = ''));
   const bandH = await page.evaluate(() => document.querySelector('[data-hero-band]').getBoundingClientRect().height);
   await page.evaluate((y) => window.scrollTo(0, y), Math.round(bandH * 0.15));
   await page.waitForTimeout(150);
@@ -62,30 +59,13 @@ const { BASE, DATA, launch, login, shot, ok } = require('./lib');
   await page.evaluate((y) => window.scrollTo(0, y + 2), reach);
   await page.waitForTimeout(150);
   ok((await hb()) !== 'rgba(0, 0, 0, 0)', 'เส้นแถบขึ้นมาถึง header → เส้น header รับช่วงต่อ');
-  // ตำแหน่ง snap ที่หมวดหมู่ (หัวข้อที่ 81): เส้นแถบอยู่ใต้ header แล้ว → เส้น header ต้องแสดง
-  await page.evaluate(() => { const s = document.querySelector('.snap-section'); window.scrollTo(0, s.getBoundingClientRect().top + scrollY - 81); });
+  // เลื่อนจนหัวข้อหมวดหมู่อยู่ใต้ header 16px: เส้นแถบอยู่ใต้ header แล้ว → เส้น header ต้องแสดง
+  await page.evaluate(() => { const s = document.querySelector('main h2').closest('section'); window.scrollTo(0, s.getBoundingClientRect().top + scrollY - 81); });
   await page.waitForTimeout(150);
-  ok((await hb()) !== 'rgba(0, 0, 0, 0)', 'snap ที่หมวดหมู่: เส้น header แสดง');
+  ok((await hb()) !== 'rgba(0, 0, 0, 0)', 'หัวข้อหมวดหมู่ใต้ header: เส้น header แสดง');
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.waitForTimeout(300);
   ok((await fade()) === 1 && (await hb()) === 'rgba(0, 0, 0, 0)', 'กลับบนสุด: ชัด 100% เส้นโปร่งอีกครั้ง');
-  // ล้อเมาส์นิดเดียว (30px) → พอหยุดหมุน เกลี่ยไปกลุ่มถัดไป · หมุนกลับ → กลุ่มก่อนหน้า
-  await page.reload();
-  await page.waitForTimeout(900);
-  await page.keyboard.press('Escape');
-  await page.mouse.move(640, 500);
-  const sectionAt81 = () => page.evaluate(() => [...document.querySelectorAll('.snap-section')].find((s) => Math.abs(s.getBoundingClientRect().top - 81) < 1)?.querySelector('h2').textContent.trim() ?? null);
-  await page.mouse.wheel(0, 30);
-  await page.waitForTimeout(900);
-  ok((await sectionAt81()) === 'หมวดหมู่', 'หมุนล้อ 30px → หยุดที่หมวดหมู่ทันที');
-  await page.mouse.wheel(0, 30);
-  await page.waitForTimeout(900);
-  ok((await sectionAt81()) === 'โปรโมชันตอนนี้', 'หมุนอีกนิด → โปรโมชันตอนนี้');
-  await page.mouse.wheel(0, -30);
-  await page.waitForTimeout(900);
-  ok((await sectionAt81()) === 'หมวดหมู่', 'หมุนกลับ → หมวดหมู่');
-  await page.evaluate(() => window.scrollTo(0, 0));
-  await page.waitForTimeout(300);
   ok(hero.left === 80 && hero.right === 1200 && hero.bandLeft === 0 && hero.bandRight === 1280 && hero.bandTop === hero.headerBottom && hero.borderTop === '0px', `แถบแบนเนอร์ขาวสุดจอ ต่อจาก header ไม่มีเส้นบน · เนื้อหา 80–1200 (${JSON.stringify(hero)})`);
   await page.hover('[aria-roledescription=carousel]');
   await page.click('button[aria-label="สไลด์ถัดไป"]');
