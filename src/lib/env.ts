@@ -47,7 +47,8 @@ export function env(): Env {
 export const isDemo = (): boolean => env().DEMO_MODE;
 
 /**
- * เปิดหลังบ้านโดยไม่ต้อง login ไหม — ต้องครบ 3 อย่าง: ไม่ใช่ production build · โหมดสาธิต · ตั้ง OPEN_ADMIN=true
- * กันไว้หลายชั้นเพราะถ้าหลุดขึ้นเว็บจริง ใครก็แก้ข้อมูลร้านได้
+ * เปิดหลังบ้านโดยไม่ต้อง login ไหม — ต้องครบ 2 อย่าง: โหมดสาธิต · ตั้ง OPEN_ADMIN=true
+ * ⚠️ เปิดบนเว็บสาธารณะ = ใครมีลิงก์ก็แก้ข้อมูลร้านและเห็นข้อมูลในออเดอร์ได้ (พี่ต่อยืนยันให้เปิดช่วงทดสอบ 2026-12-08)
+ * ปิดกลับ: ตั้ง OPEN_ADMIN=false แล้ว deploy ใหม่ · ร้านจริงต้อง DEMO_MODE=false ซึ่งปิดให้เองอีกชั้น
  */
-export const isOpenAdmin = (): boolean => !isProd && env().DEMO_MODE && env().OPEN_ADMIN;
+export const isOpenAdmin = (): boolean => env().DEMO_MODE && env().OPEN_ADMIN;
