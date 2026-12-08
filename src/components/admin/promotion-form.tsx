@@ -2,7 +2,8 @@
 
 import Link from 'next/link';
 import { useActionState, useMemo, useState } from 'react';
-import { savePromotion } from '@/lib/actions/promotions';
+import { deletePromotion, savePromotion } from '@/lib/actions/promotions';
+import { ConfirmButton } from '@/components/ui/confirm-button';
 import { cn } from '@/lib/cn';
 import { formatBaht, satangToInput, toSatang } from '@/lib/money';
 import { toDatetimeLocal, fromDatetimeLocal, humanCountdown } from '@/lib/datetime';
@@ -140,7 +141,7 @@ export function PromotionForm({
   };
 
   return (
-    <form action={action} className="pb-36 md:pb-28">
+    <form action={action}>
       {promotion && <input type="hidden" name="id" value={promotion.id} />}
       <input type="hidden" name="type" value={f.type} />
       <input type="hidden" name="scopeKind" value={f.scopeKind} />
@@ -169,10 +170,10 @@ export function PromotionForm({
                   onClick={() => set('type', t.value)}
                   className={cn(
                     'rounded-card p-4 text-left ring-1 transition-all',
-                    on ? 'bg-brand-soft ring-2 ring-brand' : 'bg-surface ring-line hover:ring-muted',
+                    on ? 'bg-brand-soft ring-2 ring-aqua' : 'bg-surface ring-line hover:ring-muted',
                   )}
                 >
-                  <span className={cn('flex size-10 items-center justify-center rounded-lg', on ? 'bg-brand text-white' : 'bg-surface-alt text-muted')} aria-hidden>
+                  <span className={cn('flex size-10 items-center justify-center rounded-lg', on ? 'bg-sea text-white' : 'bg-surface-alt text-muted')} aria-hidden>
                     <PromoTypeIcon type={t.value} className="size-5" />
                   </span>
                   <span className="mt-1 block font-semibold">{t.title}</span>
@@ -181,7 +182,7 @@ export function PromotionForm({
               );
             })}
           </div>
-          {errors.type && <p className="mt-2 text-xs text-danger">{errors.type}</p>}
+          {errors.type && <p className="mt-2 text-xs text-danger-ink">{errors.type}</p>}
         </Step>
 
         {/* 2. ชื่อ + เวลา */}
@@ -230,7 +231,7 @@ export function PromotionForm({
               {categories.map((c) => {
                 const on = f.scopeIds.includes(c.id);
                 return (
-                  <label key={c.id} className={cn('cursor-pointer rounded-full px-3 py-1.5 text-sm ring-1 transition-colors', on ? 'bg-brand text-white ring-brand' : 'bg-surface ring-line hover:bg-surface-alt')}>
+                  <label key={c.id} className={cn('cursor-pointer rounded-full px-3 py-1.5 text-sm ring-1 transition-colors', on ? 'bg-sea text-white ring-aqua' : 'bg-surface ring-line hover:bg-surface-alt')}>
                     <input type="checkbox" className="sr-only" checked={on} onChange={() => set('scopeIds', on ? f.scopeIds.filter((id) => id !== c.id) : [...f.scopeIds, c.id])} />
                     {c.name}
                   </label>
@@ -243,7 +244,7 @@ export function PromotionForm({
               <ProductPicker products={products} categories={categories} selected={f.scopeIds} onChange={(ids) => set('scopeIds', ids)} />
             </div>
           )}
-          {errors.scopeIds && <p className="mt-2 text-xs text-danger">{errors.scopeIds}</p>}
+          {errors.scopeIds && <p className="mt-2 text-xs text-danger-ink">{errors.scopeIds}</p>}
         </Step>
 
         {/* 4. ส่วนลด / รายละเอียดตามประเภท */}
@@ -373,27 +374,31 @@ export function PromotionForm({
         </Step>
       </div>
 
-      {/* แถบสรุป + บันทึก ติดล่างจอ */}
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 backdrop-blur md:left-60">
-        <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-3 md:flex-row md:items-center md:px-8">
-          <div className="min-w-0 flex-1">
-            <p className="text-xs font-semibold tracking-wide text-muted uppercase">สรุป</p>
-            <p className="line-clamp-2 text-sm">{summary}</p>
-          </div>
-          <div className="flex items-center gap-3">
-            <label className="flex items-center gap-2 text-sm">
-              <Switch checked={f.active} onChange={(v) => set('active', v)} label="เปิดใช้งาน" />
-              เปิดใช้งาน
-            </label>
-            <Link href="/admin/promotions" className={buttonStyles({ variant: 'secondary' })}>
-              ยกเลิก
-            </Link>
-            <Button type="submit" disabled={pending}>
-              {pending ? 'กำลังบันทึก…' : promotion ? 'บันทึกการแก้ไข' : 'สร้างโปรโมชัน'}
-            </Button>
-          </div>
+      {/* สรุป + บันทึก เป็นการ์ดท้ายฟอร์ม ไม่ลอยติดจอแล้ว (พี่ต่อสั่ง 2026-12-08) */}
+      <section aria-label="สรุปโปรโมชัน" className="mt-3 flex flex-col gap-4 rounded-card border border-line bg-surface p-5 md:flex-row md:items-center">
+        <div className="min-w-0 flex-1">
+          <h2 className="font-semibold">สรุป</h2>
+          <p className="mt-1 text-sm text-muted">{summary}</p>
         </div>
-      </div>
+        <div className="flex flex-wrap items-center justify-end gap-3">
+          <label className="flex items-center gap-2 text-sm">
+            <Switch checked={f.active} onChange={(v) => set('active', v)} label="เปิดใช้งาน" />
+            เปิดใช้งาน
+          </label>
+          <Link href="/admin/promotions" className={buttonStyles({ variant: 'secondary' })}>
+            ยกเลิก
+          </Link>
+          <Button type="submit" disabled={pending}>
+            {pending ? 'กำลังบันทึก…' : promotion ? 'บันทึกการแก้ไข' : 'สร้างโปรโมชัน'}
+          </Button>
+          {/* อยู่หลังปุ่มบันทึกใน DOM (กด Enter = บันทึก) แต่แสดงซ้ายสุด */}
+          {promotion && (
+            <ConfirmButton formAction={deletePromotion} formNoValidate variant="danger" className="order-first" message={`ลบโปรโมชัน "${promotion.name}" ? ออเดอร์ที่เคยใช้โปรนี้ยังอยู่ แต่จะไม่มีโปรให้ใช้อีก`}>
+              ลบ
+            </ConfirmButton>
+          )}
+        </div>
+      </section>
     </form>
   );
 }
@@ -404,7 +409,7 @@ function Step({ n, title, description, children }: { n: number; title: string; d
   return (
     <section className="rounded-card bg-surface border border-line">
       <header className="flex items-center gap-3 border-b border-line px-5 py-3">
-        <span className="flex size-7 items-center justify-center rounded-full bg-brand text-sm font-bold text-white">{n}</span>
+        <span className="flex size-7 items-center justify-center rounded-full bg-aqua text-sm font-bold text-white">{n}</span>
         <div>
           <h2 className="font-semibold">{title}</h2>
           {description && <p className="text-xs text-muted">{description}</p>}
@@ -417,7 +422,7 @@ function Step({ n, title, description, children }: { n: number; title: string; d
 
 function Chip({ onClick, children }: { onClick: () => void; children: React.ReactNode }) {
   return (
-    <button type="button" onClick={onClick} className="rounded-full bg-surface-alt px-3 py-1 text-xs font-medium hover:bg-brand-soft hover:text-brand">
+    <button type="button" onClick={onClick} className="rounded-full bg-surface-alt px-3 py-1 text-xs font-medium hover:bg-brand-soft hover:text-aqua-deep">
       {children}
     </button>
   );
@@ -452,7 +457,7 @@ function LimitRow({ label, desc, unit, name, value, onChange, error }: { label: 
       <div className="min-w-0 flex-1">
         <p className="text-sm font-medium">{label}</p>
         <p className="text-xs text-muted">{desc}</p>
-        {error && <p className="text-xs text-danger">{error}</p>}
+        {error && <p className="text-xs text-danger-ink">{error}</p>}
       </div>
       {value.on && (
         <label className="flex items-center gap-2 text-sm">

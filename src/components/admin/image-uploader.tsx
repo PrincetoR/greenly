@@ -51,12 +51,12 @@ export function ImageUploader({ initial, max = 6, name = 'images' }: { initial: 
         <input key={src} type="hidden" name={name} value={src} />
       ))}
 
-      <ul className="grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-6">
+      <ul className="grid grid-cols-[repeat(auto-fill,minmax(6rem,1fr))] gap-3">
         {images.map((src, i) => (
           <li key={src} className="group relative overflow-hidden rounded-lg border border-line">
             <ProductImage src={src} alt={`รูปที่ ${i + 1}`} />
             {i === 0 && max > 1 && (
-              <span className="absolute top-1 left-1 rounded-full bg-brand px-2 py-0.5 text-[10px] font-bold text-white">รูปปก</span>
+              <span className="absolute top-1 left-1 rounded-full bg-aqua px-2 py-0.5 text-[10px] font-bold text-white">รูปปก</span>
             )}
             <div className="absolute inset-x-0 bottom-0 flex justify-center gap-1 bg-ink/60 p-1 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
               <IconBtn label="เลื่อนไปซ้าย" onClick={() => move(i, i - 1)} disabled={i === 0}>
@@ -74,7 +74,7 @@ export function ImageUploader({ initial, max = 6, name = 'images' }: { initial: 
 
         {images.length < max && (
           <li>
-            <label className="flex aspect-square cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed border-line text-muted transition-colors hover:border-brand hover:text-brand">
+            <label className="flex aspect-square cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed border-line text-muted transition-colors hover:border-aqua hover:text-aqua-deep">
               <span aria-hidden>{pending ? <Loader2 className="size-7 animate-spin" /> : <ImagePlus className="size-7" />}</span>
               <span className="text-xs">{pending ? 'กำลังอัปโหลด' : 'เพิ่มรูป'}</span>
               <input
@@ -95,7 +95,7 @@ export function ImageUploader({ initial, max = 6, name = 'images' }: { initial: 
         JPG / PNG / WebP / GIF ไม่เกิน 5 MB{max > 1 ? ` · สูงสุด ${max} รูป · รูปแรกจะเป็นรูปปก (ชี้ที่รูปเพื่อจัดลำดับ)` : ' · 1 รูป (สี่เหลี่ยมจัตุรัสจะพอดีที่สุด)'}
       </p>
       {error && (
-        <p className="mt-1 text-xs text-danger" role="alert">
+        <p className="mt-1 text-xs text-danger-ink" role="alert">
           {error}
         </p>
       )}

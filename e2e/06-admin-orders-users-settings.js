@@ -1,8 +1,7 @@
-const { BASE, launch, login, shot, ok, DATA, SHOT } = require('./lib');
+const { BASE, launch, login, shot, ok, SHOT, read, write } = require('./lib');
 const fs = require('fs');
-const read = (n) => JSON.parse(fs.readFileSync(`${DATA}/${n}.json`, 'utf8'));
-const KOMBUCHA = '/product/คอมบูชารสขิงมะนาว-330-มล-p-003';
-const GRANOLA = '/product/กราโนล่าน้ำผึ้งอัลมอนด์-300-กรัม-p-009';
+const KOMBUCHA = '/product/sku-0003';
+const GRANOLA = '/product/sku-0009';
 
 async function placeOrder(page, path, qty, phone, coupon) {
   await page.context().clearCookies();
@@ -174,6 +173,6 @@ async function placeOrder(page, path, qty, phone, coupon) {
 
   // cleanup users
   const users = read('users').filter((u) => u.username !== 'staff2');
-  fs.writeFileSync(DATA + '/users.json', JSON.stringify(users, null, 2) + '\n');
+  write('users', users);
   await browser.close();
 })().catch((e) => { console.error('💥', e); process.exit(1); });

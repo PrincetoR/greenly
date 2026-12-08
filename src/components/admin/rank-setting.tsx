@@ -94,7 +94,7 @@ export function RankSetting({ field, value, label }: { field: DashboardRankKey; 
                 type="button"
                 disabled={pending}
                 onClick={() => submit(n)}
-                className={cn('flex-1 rounded-lg py-1.5 text-sm font-medium border transition-colors', n === value ? 'bg-brand-soft text-brand border-brand-soft' : 'border-line hover:bg-surface-alt')}
+                className={cn('flex-1 rounded-lg py-1.5 text-sm font-medium border transition-colors', n === value ? 'bg-sea text-white border-brand-soft' : 'border-line hover:bg-surface-alt')}
               >
                 {n}
               </button>
@@ -113,12 +113,12 @@ export function RankSetting({ field, value, label }: { field: DashboardRankKey; 
               className="h-9! min-w-0 flex-1"
               autoFocus
             />
-            <button type="submit" disabled={pending} className="h-9 rounded-lg bg-brand px-3 text-sm font-medium text-white hover:bg-brand-hover disabled:opacity-60">
+            <button type="submit" disabled={pending} className="brand-action h-9 rounded-lg px-3 text-sm font-medium disabled:opacity-60">
               {pending ? 'กำลังบันทึก…' : 'ตกลง'}
             </button>
           </div>
           {error && (
-            <p role="alert" className="mt-2 text-xs text-danger">
+            <p role="alert" className="mt-2 text-xs text-danger-ink">
               {error}
             </p>
           )}

@@ -49,20 +49,20 @@ export default async function ProductPage({ params }: PageProps<'/product/[slug]
   return (
     // แบบ Shopee (พี่ต่อสั่ง 2026-09-15): ไม่มี breadcrumb · มือถือรูปเต็มความกว้างจอ ปุ่มย้อนกลับลอยมุมซ้ายบนของรูป · จอใหญ่มีปุ่ม "กลับ" เหนือกริด
     <div className="pb-28 md:pb-8">
-      <div className="mx-auto max-w-6xl md:px-4 md:py-6">
+      <div className="mx-auto max-w-6xl md:px-4 md:pt-4 md:pb-8">
         <div className="mb-4 hidden md:block">
-          <BackButton fallback={category ? `/category/${category.slug}` : '/products'} />
+          <BackButton fallback={category ? `/products/category/${category.slug}` : '/products'} />
         </div>
 
         <div className="grid gap-4 md:grid-cols-2 md:gap-10">
           <div className="relative">
             <Gallery images={product.images} alt={product.name} />
-            <BackButton variant="overlay" className="md:hidden" fallback={category ? `/category/${category.slug}` : '/products'} />
+            <BackButton variant="overlay" className="md:hidden" fallback={category ? `/products/category/${category.slug}` : '/products'} />
           </div>
 
           <div className="px-4 md:px-0">
             {category && (
-              <Link href={`/category/${category.slug}`} className="text-sm font-medium text-brand hover:underline">
+              <Link href={`/products/category/${category.slug}`} className="text-sm font-medium text-brand hover:underline">
                 {category.name}
               </Link>
             )}
@@ -130,7 +130,7 @@ export default async function ProductPage({ params }: PageProps<'/product/[slug]
       </div>
 
       {others.length > 0 && (
-        <Section title="สินค้าในหมวดเดียวกัน" href={category ? `/category/${category.slug}` : '/products'}>
+        <Section title="สินค้าในหมวดเดียวกัน" href={category ? `/products/category/${category.slug}` : '/products'}>
           <ProductGrid>
             {others.map((p) => (
               <PromoProductCard key={p.id} product={p} ctx={ctx} />
@@ -141,7 +141,7 @@ export default async function ProductPage({ params }: PageProps<'/product/[slug]
 
       {/* หน้าสินค้าไม่มีแถบเมนูล่าง (MobileTabBar ซ่อนเอง) แถบนี้ติดล่างสุดแทน: [ย้อนกลับ] [หัวใจ] ไอคอนล้วน · [ใส่ตะกร้า] เต็มที่เหลือ (พี่ต่อสั่ง 2026-09-16) */}
       <div className="fixed inset-x-0 bottom-0 z-30 flex items-start gap-2 border-t border-line bg-surface/95 p-3 backdrop-blur md:hidden">
-        <BackButton variant="button" fallback={category ? `/category/${category.slug}` : '/products'} />
+        <BackButton variant="button" fallback={category ? `/products/category/${category.slug}` : '/products'} />
         <WishlistButton productId={product.id} saved={ctx.wishlist.includes(product.id)} variant="button" />
         <div className="min-w-0 flex-1">
           <AddToCart productId={product.id} stock={product.stock} />

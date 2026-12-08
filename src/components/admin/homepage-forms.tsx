@@ -20,13 +20,13 @@ export function SlideForm({ slide }: { slide?: HeroSlide }) {
       {slide && <input type="hidden" name="id" value={slide.id} />}
       <div className="sm:col-span-2">
         <p className="text-sm font-medium">
-          รูปแบนเนอร์ <span className="text-danger">*</span>
+          รูปแบนเนอร์ <span className="text-danger-ink">*</span>
         </p>
         <p className="text-xs text-muted">สไลด์ใหญ่แนะนำ 1600×800 (2:1) · ภาพเล็กด้านขวาแนะนำ 800×400 (2:1) · ครอปกลางภาพให้พอดีช่อง</p>
         <div className="mt-2">
           <ImageUploader initial={slide?.image ? [slide.image] : v.image ? [v.image] : []} max={1} name="image" />
         </div>
-        {errors.image && <p className="mt-1 text-xs text-danger">{errors.image}</p>}
+        {errors.image && <p className="mt-1 text-xs text-danger-ink">{errors.image}</p>}
       </div>
       <Field label="หัวข้อ" htmlFor="slide-title" error={errors.title} hint="เว้นว่างได้ถ้ารูปมีข้อความอยู่แล้ว">
         <input id="slide-title" name="title" defaultValue={v.title ?? slide?.title ?? ''} maxLength={80} />
@@ -44,7 +44,7 @@ export function SlideForm({ slide }: { slide?: HeroSlide }) {
         <input id="slide-order" name="sortOrder" type="number" min={0} defaultValue={v.sortOrder ?? slide?.sortOrder ?? 10} />
       </Field>
       <label className="flex items-center gap-2 self-end pb-2.5 text-sm">
-        <input type="checkbox" name="active" defaultChecked={state.values ? v.active === 'on' : (slide?.active ?? true)} className="size-4 accent-brand" />
+        <input type="checkbox" name="active" defaultChecked={state.values ? v.active === 'on' : (slide?.active ?? true)} className="size-4" />
         แสดงบนหน้าแรก
       </label>
       <div className="flex gap-2 sm:col-span-2">
@@ -77,7 +77,7 @@ export function PopupForm({ popup }: { popup: HomePopup }) {
   return (
     <form action={action} className="grid gap-4 sm:grid-cols-2">
       <label className="flex items-center gap-2 text-sm font-medium sm:col-span-2">
-        <input type="checkbox" name="enabled" defaultChecked={state.values ? v.enabled === 'on' : popup.enabled} className="size-4 accent-brand" />
+        <input type="checkbox" name="enabled" defaultChecked={state.values ? v.enabled === 'on' : popup.enabled} className="size-4" />
         เปิดป๊อปอัปตอนเข้าหน้าแรก
       </label>
       <div className="sm:col-span-2">
@@ -85,7 +85,7 @@ export function PopupForm({ popup }: { popup: HomePopup }) {
         <div className="mt-2">
           <ImageUploader initial={popup.image ? [popup.image] : v.image ? [v.image] : []} max={1} name="image" />
         </div>
-        {errors.image && <p className="mt-1 text-xs text-danger">{errors.image}</p>}
+        {errors.image && <p className="mt-1 text-xs text-danger-ink">{errors.image}</p>}
       </div>
       <Field label="หัวข้อ" htmlFor="popup-title" error={errors.title}>
         <input id="popup-title" name="title" defaultValue={v.title ?? popup.title} maxLength={80} />

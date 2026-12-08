@@ -1,8 +1,7 @@
 // ชำระผ่าน Beam (จำลอง) → คิวจัดส่ง (รอแพ็ค → แพ็ค → ส่ง เลขพัสดุ → ถึงมือ) · ตีกลับ · ใบปะหน้า · ลูกค้าติดตามพัสดุ · คืนเงิน · การชำระเงินหลังบ้าน
-const { BASE, DATA, launch, login, shot, ok, pick } = require('./lib');
+const { BASE, launch, login, shot, ok, pick, read } = require('./lib');
 const fs = require('fs');
-const read = (n) => JSON.parse(fs.readFileSync(`${DATA}/${n}.json`, 'utf8'));
-const KOMBUCHA = '/product/คอมบูชารสขิงมะนาว-330-มล-p-003';
+const KOMBUCHA = '/product/sku-0003';
 
 // กดปุ่มดำเนินการในหน้ารายละเอียด: เปิดหน้าใหม่ก่อน (URL ไม่มี updated=1) จะได้รอ redirect ได้จริง
 async function act(page, id, selector, before) {

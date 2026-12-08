@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { canAccessPath, isStaffRole } from '@/lib/auth/roles';
 import { decodeToken } from '@/lib/auth/token';
+import { isOpenAdmin } from '@/lib/env';
 
 const SESSION_COOKIE = 'ec_session';
 const PUBLIC_ADMIN_PATHS = ['/admin/login', '/admin/forbidden'];
@@ -15,6 +16,7 @@ export function proxy(request: NextRequest) {
 
   const session = decodeToken(request.cookies.get(SESSION_COOKIE)?.value);
   if (!session) {
+    if (isOpenAdmin()) return NextResponse.next();
     const url = new URL('/admin/login', request.url);
     url.searchParams.set('next', pathname);
     return NextResponse.redirect(url);

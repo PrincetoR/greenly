@@ -39,7 +39,7 @@ export interface PromoCardData {
  */
 export function PromoCardView({ data: d }: { data: PromoCardData }) {
   const [open, setOpen] = useState(false);
-  const accent = d.type === 'bogo' ? 'bg-brand-soft text-brand' : 'bg-accent-soft text-accent';
+  const accent = d.type === 'bogo' ? 'bg-sea text-white' : 'bg-accent-soft text-accent';
 
   return (
     <>
@@ -62,7 +62,7 @@ export function PromoCardView({ data: d }: { data: PromoCardData }) {
             <PromoTypeIcon type={d.type} className="size-6" />
           </span>
           <div className="min-w-0 flex-1">
-            <h3 className="truncate leading-6 font-bold transition-colors group-hover:text-brand" title={d.name}>
+            <h3 className="truncate leading-6 font-bold transition-colors group-hover:text-aqua-deep" title={d.name}>
               {d.name}
             </h3>
             <div className="mt-1 flex h-5 items-center">{d.live ? <Badge tone="ok">กำลังใช้งาน</Badge> : <Badge tone="info">เร็ว ๆ นี้</Badge>}</div>
@@ -93,7 +93,7 @@ export function PromoCardView({ data: d }: { data: PromoCardData }) {
 
 function PromoDialog({ data: d, onClose }: { data: PromoCardData; onClose: () => void }) {
   const [copied, setCopied] = useState(false);
-  const accent = d.type === 'bogo' ? 'bg-brand-soft text-brand' : 'bg-accent-soft text-accent';
+  const accent = d.type === 'bogo' ? 'bg-sea text-white' : 'bg-accent-soft text-accent';
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
@@ -147,7 +147,7 @@ function PromoDialog({ data: d, onClose }: { data: PromoCardData; onClose: () =>
               <span className="text-muted">ใส่โค้ดที่หน้าตะกร้า</span>
               <code className="rounded bg-surface px-2 py-0.5 font-mono text-base font-bold tracking-wider text-accent">{d.couponCode}</code>
               <button type="button" onClick={copy} className="ml-auto inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-muted hover:bg-surface hover:text-ink">
-                {copied ? <Check className="size-3.5 text-ok" aria-hidden /> : <Copy className="size-3.5" aria-hidden />}
+                {copied ? <Check className="size-3.5 text-ok-ink" aria-hidden /> : <Copy className="size-3.5" aria-hidden />}
                 {copied ? 'คัดลอกแล้ว' : 'คัดลอก'}
               </button>
             </div>

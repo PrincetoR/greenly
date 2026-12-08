@@ -5,9 +5,10 @@ import { redirect } from 'next/navigation';
 import { writeCart, writeCoupon } from '@/lib/cart/storage';
 import { loadCart } from '@/lib/cart/service';
 import { ensureGuestId } from '@/lib/guest';
-import { createOrder } from '@/lib/db/orders';
-import { startBeamPayment } from '@/lib/payments/service';
-import { decrementStock, findProductsByIds } from '@/lib/db/products';
+import { createOrderWithStock } from '@/lib/db/orders';
+import { onlinePaymentAvailable, startBeamPayment } from '@/lib/payments/service';
+import { getSettings } from '@/lib/db/settings';
+import { findProductsByIds } from '@/lib/db/products';
 import { formatBaht } from '@/lib/money';
 import { normalizeCustomerKey } from '@/lib/pricing/usage';
 import { checkoutSchema } from '@/lib/validation/order';
@@ -40,6 +41,10 @@ export async function placeOrder(_prev: CheckoutState, formData: FormData): Prom
   const values = formValues(formData);
   if (!parsed.success) return { errors: fieldErrors(parsed.error), values, message: 'กรุณาตรวจสอบข้อมูลที่กรอก' };
   const customer = parsed.data;
+  // ฟอร์มซ่อนตัวเลือกนี้อยู่แล้ว แต่ POST ตรง ๆ ได้ → ตรวจซ้ำฝั่ง server
+  if (customer.paymentMethod === 'beam' && !onlinePaymentAvailable(await getSettings())) {
+    return { errors: { paymentMethod: 'ยังไม่เปิดรับชำระออนไลน์ — กรุณาเลือกเก็บเงินปลายทาง' }, values, message: 'กรุณาตรวจสอบข้อมูลที่กรอก' };
+  }
   const expectedTotal = Number(formData.get('expectedTotal'));
   const expectedGifts = Number(formData.get('expectedGifts'));
 
@@ -70,14 +75,9 @@ export async function placeOrder(_prev: CheckoutState, formData: FormData): Prom
     };
   }
 
-  // ตัด stock รวมของแถมด้วย — ของแถมก็ออกจากคลังเหมือนกัน
+  // ตัด stock รวมของแถมด้วย — ของแถมก็ออกจากคลังเหมือนกัน (ตัดใน transaction เดียวกับสร้างออเดอร์ด้านล่าง)
   const need = new Map<string, number>();
   for (const l of quote.lines) need.set(l.productId, (need.get(l.productId) ?? 0) + l.qty);
-  const shortage = await decrementStock([...need].map(([productId, qty]) => ({ productId, qty })));
-  if (shortage.length > 0) {
-    const names = (await findProductsByIds(shortage)).map((p) => p.name).join(', ');
-    return { values, message: `สินค้าไม่พอ: ${names} — กรุณาปรับจำนวนในตะกร้า` };
-  }
 
   const lines: OrderLine[] = quote.lines.map((l) => ({
     productId: l.productId,
@@ -92,7 +92,7 @@ export async function placeOrder(_prev: CheckoutState, formData: FormData): Prom
 
   // ผูก order กับเบราว์เซอร์นี้ → กลับมาดูได้ที่ "คำสั่งซื้อของฉัน" โดยไม่ต้อง login
   const guestId = await ensureGuestId();
-  const order = await createOrder({
+  const placed = await createOrderWithStock({
     status: 'pending',
     guestIds: [guestId],
     customer: { name: customer.name, phone: customer.phone, email: customer.email, address: customer.address },
@@ -109,7 +109,12 @@ export async function placeOrder(_prev: CheckoutState, formData: FormData): Prom
     shipment: null,
     history: [{ at: new Date().toISOString(), type: 'pending', by: 'customer', note: `ลูกค้าสั่งซื้อ · ${customer.paymentMethod === 'cod' ? 'เก็บเงินปลายทาง' : 'ชำระออนไลน์ผ่าน Beam'}` }],
     note: customer.note,
-  });
+  }, [...need].map(([productId, qty]) => ({ productId, qty })));
+  if (placed.shortage) {
+    const names = (await findProductsByIds(placed.shortage)).map((p) => p.name).join(', ');
+    return { values, message: `สินค้าไม่พอ: ${names} — กรุณาปรับจำนวนในตะกร้า` };
+  }
+  const { order } = placed;
 
   await writeCart([]);
   await writeCoupon(null);

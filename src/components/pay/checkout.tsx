@@ -84,23 +84,23 @@ export function PaymentCheckout({
     <ChannelDetail current={current} payment={payment} option={option} setOption={setOption} term={term} setTerm={setTerm} />
   );
   const payButton = (className?: string) => (
-    <button type="button" onClick={() => settle('succeeded')} disabled={pending || left === 0} className={cn('h-12 rounded-lg bg-brand text-base font-semibold text-white transition-colors hover:bg-brand-hover disabled:opacity-60', className)}>
+    <button type="button" onClick={() => settle('succeeded')} disabled={pending || left === 0} className={cn('brand-action h-12 rounded-lg text-base font-semibold transition-colors disabled:opacity-60', className)}>
       {pending ? 'กำลังดำเนินการ…' : `ชำระเงิน ${formatBaht(payment.amount)}`}
     </button>
   );
 
   return (
     // grid-cols-1 (minmax(0,1fr)) กัน track ถ่างตาม min-content ของลูกบนมือถือ
-    <div className="mx-auto grid max-w-5xl grid-cols-1 gap-3 px-4 py-4 pb-28 md:grid-cols-[300px_1fr] md:items-start md:gap-4 md:py-6 md:pb-8">
+    <div className="mx-auto grid max-w-5xl grid-cols-1 gap-3 px-4 py-4 pb-28 md:grid-cols-[300px_1fr] md:items-start md:gap-4 md:pb-8">
       {/* สรุปยอด — มือถือย่อเป็นแถวเดียว · จอใหญ่เป็นการ์ดเต็ม sticky */}
-      <aside className="rounded-card bg-surface p-4 border border-line md:sticky md:top-[81px] md:p-5">
+      <aside className="rounded-card bg-surface p-4 border border-line md:sticky md:top-[calc(81px+var(--bar-h))] md:p-5">
         <div className="flex items-center justify-between gap-3 md:block">
           <div>
             <p className="text-xs text-muted">ยอดชำระ · {merchant}</p>
             <p className="text-2xl font-bold md:mt-1 md:text-3xl">{formatBaht(payment.amount)}</p>
             <p className="font-mono text-xs text-muted">{payment.orderNo}</p>
           </div>
-          <p className={cn('shrink-0 rounded-lg px-3 py-1.5 text-center text-sm font-semibold tabular-nums md:mt-4', left < 120 ? 'bg-danger-soft text-danger' : 'bg-surface-alt text-ink')} aria-live="polite">
+          <p className={cn('shrink-0 rounded-lg px-3 py-1.5 text-center text-sm font-semibold tabular-nums md:mt-4', left < 120 ? 'bg-danger-soft text-danger-ink' : 'bg-surface-alt text-ink')} aria-live="polite">
             <span className="block text-[11px] font-normal text-muted">หมดเวลาใน</span>
             {mm}:{ss}
           </p>
@@ -121,7 +121,7 @@ export function PaymentCheckout({
           <h1 className="font-semibold">เลือกวิธีชำระเงิน</h1>
           <p className="text-xs text-muted">ลูกค้าจ่ายเท่ายอดที่แสดง ไม่มีค่าธรรมเนียมเพิ่ม · ข้อมูลการชำระเงินเข้ารหัสทั้งหมด</p>
         </div>
-        {error && <p className="mx-4 mt-4 rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger md:mx-5">เลือกวิธีชำระไม่ถูกต้อง</p>}
+        {error && <p className="mx-4 mt-4 rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger-ink md:mx-5">เลือกวิธีชำระไม่ถูกต้อง</p>}
 
         <div className="md:grid md:grid-cols-[240px_1fr]">
           {/* รายการวิธีชำระ — แถวใหญ่กดง่าย มีวงกลมติ๊ก · มือถือรายละเอียดกางใต้แถว */}
@@ -138,17 +138,17 @@ export function PaymentCheckout({
                     onClick={() => choose(c)}
                     className={cn(
                       'flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left transition-colors border',
-                      on ? 'border-brand bg-brand-soft/40' : 'border-line hover:bg-surface-alt',
+                      on ? 'border-aqua bg-brand-soft/40' : 'border-line hover:bg-surface-alt',
                     )}
                   >
-                    <span className={cn('flex size-9 shrink-0 items-center justify-center rounded-lg', on ? 'bg-brand text-white' : 'bg-surface-alt text-muted')} aria-hidden>
+                    <span className={cn('flex size-9 shrink-0 items-center justify-center rounded-lg', on ? 'bg-sea text-white' : 'bg-surface-alt text-muted')} aria-hidden>
                       <Icon className="size-5" />
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className={cn('block text-sm font-semibold', on && 'text-brand')}>{c.name}</span>
                       <span className="block truncate text-xs text-muted">{mobile ? c.desc : BEAM_GROUP_LABEL[c.group]}</span>
                     </span>
-                    <span className={cn('flex size-5 shrink-0 items-center justify-center rounded-full border', on ? 'border-brand bg-brand text-white' : 'border-line')} aria-hidden>
+                    <span className={cn('flex size-5 shrink-0 items-center justify-center rounded-full border', on ? 'border-aqua bg-sea text-white' : 'border-line')} aria-hidden>
                       {on && <Check className="size-3.5" />}
                     </span>
                   </button>
@@ -271,8 +271,8 @@ function ChannelDetail({
     return (
       <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="เลือกธนาคาร">
         {current.options?.map((b) => (
-          <label key={b} className={cn('flex cursor-pointer items-center gap-2 rounded-lg bg-surface px-3 py-2.5 text-sm border transition-colors', option === b ? 'border-brand text-brand' : 'border-line hover:bg-surface-alt')}>
-            <input type="radio" name="bank" checked={option === b} onChange={() => setOption(b)} className="accent-brand" />
+          <label key={b} className={cn('flex cursor-pointer items-center gap-2 rounded-lg bg-surface px-3 py-2.5 text-sm border transition-colors', option === b ? 'border-aqua text-brand' : 'border-line hover:bg-surface-alt')}>
+            <input type="radio" name="bank" checked={option === b} onChange={() => setOption(b)} />
             {b}
           </label>
         ))}
@@ -304,7 +304,7 @@ function ChannelDetail({
       )}
       <div className="grid gap-2 sm:grid-cols-3" role="radiogroup" aria-label="จำนวนงวด">
         {(current.terms ?? []).map((t) => (
-          <label key={t} className={cn('cursor-pointer rounded-lg bg-surface px-3 py-2 text-sm border transition-colors', term === t ? 'border-brand text-brand' : 'border-line hover:bg-surface-alt')}>
+          <label key={t} className={cn('cursor-pointer rounded-lg bg-surface px-3 py-2 text-sm border transition-colors', term === t ? 'border-aqua text-brand' : 'border-line hover:bg-surface-alt')}>
             <input type="radio" name="term" checked={term === t} onChange={() => setTerm(t)} className="sr-only" />
             <span className="block font-semibold">{t} งวด</span>
             <span className="block text-xs text-muted">{formatBaht(Math.ceil(payment.amount / t))}/เดือน · 0%</span>

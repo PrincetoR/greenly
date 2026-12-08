@@ -16,7 +16,7 @@ export function OrderLookupForm({ orderNo, compact }: { orderNo?: string; compac
   return (
     <form action={action} className="flex flex-col gap-3">
       {state.error && (
-        <p role="alert" className="rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger">
+        <p role="alert" className="rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger-ink">
           {state.error}
         </p>
       )}

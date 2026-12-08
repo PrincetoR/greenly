@@ -1,10 +1,10 @@
-// เมนู "การจัดการ" ใน header หน้าร้าน โผล่เฉพาะเมื่อ login หลังบ้าน (admin/staff)
+// เมนู "การจัดการ" ใน header หน้าร้าน: login หลังบ้าน (admin/staff) หรือ guest ในโหมดพัฒนา (DEMO_MODE)
 const { BASE, launch, login, ok } = require('./lib');
 
 (async () => {
   const { browser, page } = await launch();
   await page.goto(`${BASE}/`);
-  ok((await page.locator('header a[href="/admin"]').count()) === 0, 'ไม่ได้ login: ไม่มีเมนูการจัดการ');
+  ok(await page.locator('header nav[aria-label="เมนูหลัก"] a[href="/admin"]').isVisible(), 'ไม่ได้ login (DEMO_MODE): เห็นเมนูการจัดการ');
 
   for (const [user, pass] of [['staff', 'staff1234'], ['admin', 'admin1234']]) {
     await page.context().clearCookies();
@@ -25,7 +25,7 @@ const { BASE, launch, login, ok } = require('./lib');
   // logout แล้วเมนูหาย
   await page.click('main button:has-text("ออกจากระบบ")');
   await page.waitForURL((u) => u.pathname === '/');
-  ok((await page.locator('header a[href="/admin"]').count()) === 0, 'logout → หน้าแรก · เมนูการจัดการหาย');
+  ok(await page.locator('nav[aria-label="แถบสถานะ"] a[href="/account?login=1"]').isVisible(), 'logout → หน้าแรก · กลับเป็น guest');
 
   // มือถือ: staff login → แถบเมนูล่างช่องขวาสุดเป็น การจัดการ (แทนโปรไฟล์) · header หน้าร้านไม่มี hamburger (พี่ต่อสั่ง 2026-09-15)
   await login(page, 'staff', 'staff1234');

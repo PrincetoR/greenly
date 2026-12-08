@@ -3,13 +3,13 @@ import type { Order, Payment, PaymentStatus } from '@/lib/types';
 import { createPayment, findPayment, updatePayment } from '@/lib/db/payments';
 import { updateOrder, withEvent } from '@/lib/db/orders';
 import { getSettings } from '@/lib/db/settings';
-import { nowIso } from '@/lib/db/store';
-import { beamFee, mockReference, type BeamChannelId } from './beam';
-import { PAYMENT_CHANNEL_LABEL } from '@/lib/orders/labels';
+import { isDemo } from '@/lib/env';
+import type { Settings } from '@/lib/types';
+import { nowIso } from '@/lib/db/ids';
 
 /**
- * ชั้นเชื่อม Beam (mock) — ของจริงจะเรียก API สร้าง checkout session แล้วรอ webhook
- * ที่นี่: สร้างรายการ pending → หน้า /pay/[id] ให้ลูกค้า "จำลอง" ผล → settle เขียนผลลง ledger + order เหมือน webhook เข้า
+ * ชั้นชำระเงินออนไลน์ — ตอนนี้มีแต่ตัวจำลอง (lib/payments/mock.ts) ใช้ได้เฉพาะ DEMO_MODE
+ * ต่อ Beam จริง: startBeamPayment เรียก API สร้าง charge · ผลจริงเข้าทาง webhook ที่ตรวจลายเซ็นแล้ว · แล้วแก้ onlinePaymentAvailable ให้คืน true
  */
 export async function startBeamPayment(order: Order): Promise<Payment> {
   const { payments } = await getSettings();
@@ -37,31 +37,16 @@ export async function startBeamPayment(order: Order): Promise<Payment> {
   return payment;
 }
 
-export function isExpired(p: Payment, now = new Date()): boolean {
-  return p.status === 'pending' && new Date(p.expiresAt) <= now;
+/**
+ * ร้านรับชำระออนไลน์ได้ไหม — ยังไม่ได้เชื่อม Beam API จริง จึงเปิดได้แค่ในโหมดสาธิต
+ * production (DEMO_MODE ปิด) = COD อย่างเดียว · ห้ามเปิดตัวจำลองบน production เพราะลูกค้ากด "จำลองสำเร็จ" ได้ของฟรี
+ */
+export function onlinePaymentAvailable(settings: Pick<Settings, 'payments'>): boolean {
+  return isDemo() && settings.payments.beam.enabled;
 }
 
-/** ผลการชำระจากหน้า Beam (mock) — เทียบ webhook `payment.succeeded` / `payment.failed` */
-export async function settleMockPayment(paymentId: string, channel: BeamChannelId, outcome: 'succeeded' | 'failed', installmentTerm: number | null): Promise<Payment | undefined> {
-  const existing = await findPayment(paymentId);
-  if (!existing || existing.status !== 'pending') return existing;
-  if (isExpired(existing)) {
-    await updatePayment(paymentId, (p) => ({ ...p, status: 'expired' }));
-    await updateOrder(existing.orderId, (o) => (o.payment?.paymentId === paymentId ? { ...o, payment: { ...o.payment, status: 'expired' } } : o));
-    return { ...existing, status: 'expired' };
-  }
-  const fee = outcome === 'succeeded' ? beamFee(channel, existing.amount) : 0;
-  const paidAt = outcome === 'succeeded' ? nowIso() : null;
-  const reference = mockReference(`${paymentId}-${outcome}`);
-  const payment = await updatePayment(paymentId, (p) => ({ ...p, channel, installmentTerm, status: outcome, fee, net: outcome === 'succeeded' ? p.amount - fee : 0, paidAt, reference }));
-  await updateOrder(existing.orderId, (o) => {
-    const summary = { provider: 'beam' as const, channel, paymentId, status: outcome as PaymentStatus, amount: existing.amount, fee, paidAt, refundedAmount: 0 };
-    if (outcome !== 'succeeded') return withEvent({ ...o, payment: summary }, 'payment', 'system', `ชำระผ่าน Beam (${PAYMENT_CHANNEL_LABEL[channel]}) ไม่สำเร็จ`);
-    // จ่ายสำเร็จ → ออเดอร์เข้าคิวแพ็ค (เฉพาะที่ยังรอชำระ — กันจ่ายซ้ำ)
-    const next = { ...o, payment: summary, status: o.status === 'pending' ? ('paid' as const) : o.status };
-    return withEvent(next, 'paid', 'system', `ชำระผ่าน Beam (${PAYMENT_CHANNEL_LABEL[channel]}${installmentTerm ? ` ${installmentTerm} งวด` : ''}) สำเร็จ · อ้างอิง ${reference}`);
-  });
-  return payment;
+export function isExpired(p: Payment, now = new Date()): boolean {
+  return p.status === 'pending' && new Date(p.expiresAt) <= now;
 }
 
 /** คืนเงิน (mock) — เต็มจำนวนหรือบางส่วน · เงินกลับช่องทางเดิม */

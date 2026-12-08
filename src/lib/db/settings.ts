@@ -1,6 +1,6 @@
 import 'server-only';
 import type { Settings } from '@/lib/types';
-import { readDocument, updateDocument } from './store';
+import { readDocument, updateDocument } from './documents';
 
 const NAME = 'settings';
 

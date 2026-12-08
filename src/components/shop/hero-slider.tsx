@@ -37,7 +37,7 @@ export function HeroSlider({ slides, side, autoplaySeconds }: { slides: HeroSlid
   return (
     <div data-hero-content className={cn('mx-auto grid max-w-6xl gap-3 px-4 pb-6 will-change-[opacity]', sides.length > 0 && 'md:grid-cols-[2fr_1fr]')}>
       <section
-        className={cn('group relative aspect-[16/9] overflow-hidden rounded-lg bg-ink md:aspect-auto', sides.length === 0 ? 'md:aspect-[8/3]' : 'md:h-full')}
+        className={cn('group relative aspect-[16/9] overflow-hidden rounded-lg bg-brand-soft md:aspect-auto', sides.length === 0 ? 'md:aspect-[8/3]' : 'md:h-full')}
         aria-roledescription="carousel"
         aria-label="แบนเนอร์"
       onMouseEnter={() => setPaused(true)}
@@ -64,11 +64,11 @@ export function HeroSlider({ slides, side, autoplaySeconds }: { slides: HeroSlid
               <img src={s.image} alt={s.title || ''} className="absolute inset-0 size-full object-cover" loading={i === 0 ? 'eager' : 'lazy'} draggable={false} />
               {/* ข้อความอยู่มุมล่างซ้าย ไล่เฉดจากล่างขึ้นให้อ่านออก (พี่ต่อไม่เอากลาง) */}
               {(s.title || s.subtitle) && (
-                <div className="absolute inset-x-0 bottom-0 h-3/4 bg-gradient-to-t from-ink/75 via-ink/30 to-transparent" aria-hidden />
+                <div className="absolute inset-x-0 bottom-0 h-3/4 bg-linear-to-t from-surface/95 via-surface/70 via-50% to-transparent mask-[linear-gradient(to_right,black_66%,transparent)]" aria-hidden />
               )}
-              <div className="relative flex h-full flex-col justify-end gap-2 p-5 pb-9 text-white sm:p-7 sm:pb-10">
-                {s.title && <p className="max-w-xl text-2xl font-bold leading-tight drop-shadow sm:text-3xl">{s.title}</p>}
-                {s.subtitle && <p className="max-w-lg text-sm text-white/90 drop-shadow sm:text-base">{s.subtitle}</p>}
+              <div className="relative flex h-full flex-col justify-end gap-2 p-5 pb-9 text-ink sm:p-7 sm:pb-10">
+                {s.title && <p className="max-w-xl text-2xl font-bold leading-tight sm:text-3xl">{s.title}</p>}
+                {s.subtitle && <p className="max-w-lg text-sm text-ink sm:text-base">{s.subtitle}</p>}
               </div>
             </>
           );
@@ -104,7 +104,7 @@ export function HeroSlider({ slides, side, autoplaySeconds }: { slides: HeroSlid
           {/* จุดบอกตำแหน่งกึ่งกลางด้านล่าง (พี่ต่อสั่ง) — ข้อความอยู่ล่างซ้าย เว้นที่ไว้แล้ว (pb-9/pb-10) */}
           <div className="absolute inset-x-0 bottom-3 flex justify-center gap-1.5" role="tablist" aria-label="เลือกสไลด์">
             {slides.map((s, i) => (
-              <button key={s.id} type="button" role="tab" aria-selected={i === index} aria-label={`สไลด์ ${i + 1}`} onClick={() => go(i)} className={cn('h-2 rounded-full transition-all', i === index ? 'w-6 bg-white' : 'w-2 bg-white/50 hover:bg-white/80')} />
+              <button key={s.id} type="button" role="tab" aria-selected={i === index} aria-label={`สไลด์ ${i + 1}`} onClick={() => go(i)} className={cn('h-2 rounded-full transition-all', i === index ? 'w-6 bg-aqua' : 'w-2 bg-aqua/50 hover:bg-aqua/80')} />
             ))}
           </div>
         </>
@@ -128,14 +128,16 @@ function SideBanner({ banner: b }: { banner: HeroSlide }) {
     <>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={b.image} alt={b.title || ''} className="absolute inset-0 size-full object-cover transition-transform duration-500 group-hover/side:scale-105" loading="lazy" draggable={false} />
-      {(b.title || b.subtitle) && <div className="absolute inset-x-0 bottom-0 h-3/4 bg-gradient-to-t from-ink/70 to-transparent" aria-hidden />}
-      <div className="relative flex h-full flex-col justify-end gap-0.5 p-3 text-white sm:p-4">
-        {b.title && <p className="text-base font-bold leading-tight drop-shadow sm:text-lg">{b.title}</p>}
-        {b.subtitle && <p className="text-xs text-white/90 drop-shadow sm:text-sm">{b.subtitle}</p>}
+      {(b.title || b.subtitle) && (
+        <div className="absolute inset-0 bg-linear-to-t from-surface via-surface/82 via-43% to-transparent mask-[linear-gradient(to_right,black_65%,transparent)]" aria-hidden />
+      )}
+      <div className="relative flex h-full flex-col justify-end gap-0.5 p-3 text-ink sm:p-4">
+        {b.title && <p className="text-base font-bold leading-tight sm:text-lg">{b.title}</p>}
+        {b.subtitle && <p className="text-xs text-muted sm:text-sm">{b.subtitle}</p>}
       </div>
     </>
   );
-  const cls = 'group/side relative block aspect-[2/1] overflow-hidden rounded-lg bg-ink';
+  const cls = 'group/side relative block aspect-[2/1] overflow-hidden rounded-lg bg-brand-soft';
   if (!b.href) return <div className={cls}>{body}</div>;
   return b.href.startsWith('/') ? (
     <Link href={b.href} className={cls}>

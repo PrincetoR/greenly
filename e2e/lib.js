@@ -8,11 +8,11 @@
 const path = require('node:path');
 const os = require('node:os');
 const fs = require('node:fs');
+const { execFileSync } = require('node:child_process');
 const { chromium } = require('playwright');
 
 const BASE = process.env.BASE ?? 'http://localhost:3000';
 const ROOT = path.resolve(__dirname, '..');
-const DATA = path.join(ROOT, 'data');
 const PUBLIC = path.join(ROOT, 'public');
 const SHOT = path.join(__dirname, 'shots');
 const UPLOAD_TMP = path.join(os.tmpdir(), 'ec-test-upload.png');
@@ -51,4 +51,16 @@ const ok = (cond, msg) => {
   if (!cond) process.exitCode = 1;
 };
 
-module.exports = { BASE, DATA, PUBLIC, SHOT, UPLOAD_TMP, launch, login, shot, ok, pick };
+/**
+ * อ่าน/เขียนข้อมูลทั้ง collection ใน DB (รูปแบบเดียวกับไฟล์ data/*.json สมัยก่อน) ผ่าน scripts/db-collection.ts
+ * sync ให้เทสต์เดิมใช้ได้แบบไม่ต้อง await · write = ลบทั้งตารางแล้วใส่ใหม่ (ใช้กับ DB ในเครื่องเท่านั้น)
+ */
+const TSX = path.join(ROOT, 'node_modules', '.bin', 'tsx');
+const dbCli = (args, input) =>
+  execFileSync(TSX, ['--env-file-if-exists=.env.local', 'scripts/db-collection.ts', ...args], { cwd: ROOT, input, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+const read = (name) => JSON.parse(dbCli(['read', name]));
+const write = (name, value) => {
+  dbCli(['write', name], typeof value === 'string' ? value : JSON.stringify(value));
+};
+
+module.exports = { BASE, PUBLIC, SHOT, UPLOAD_TMP, launch, login, shot, ok, pick, read, write };

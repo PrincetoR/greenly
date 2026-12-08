@@ -19,7 +19,7 @@ export function CopyButton({ text, label = 'คัดลอก', className }: { 
           window.prompt('คัดลอกข้อความนี้', text);
         }
       }}
-      className={cn('inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-muted transition-colors hover:bg-surface-alt hover:text-ink', done && 'text-ok', className)}
+      className={cn('inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-muted transition-colors hover:bg-surface-alt hover:text-ink', done && 'text-ok-ink', className)}
     >
       {done ? <Check className="size-3.5" aria-hidden /> : <Copy className="size-3.5" aria-hidden />}
       {done ? 'คัดลอกแล้ว' : label}

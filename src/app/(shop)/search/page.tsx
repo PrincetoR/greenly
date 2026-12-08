@@ -40,7 +40,7 @@ export default async function SearchPage({ searchParams }: PageProps<'/search'>)
 
   return (
     // data-search-page: globals.css ซ่อน footer เว็บ — หน้ามีแค่ header กับช่องค้นหา (+ แถบเมนูล่างมือถือ — พี่ต่อขอให้คงไว้)
-    <div data-search-page className="mx-auto max-w-6xl px-4 py-4 pb-10">
+    <div data-search-page className="mx-auto max-w-6xl px-4 pt-4 pb-8">
       <SearchBox q={q} />
 
       {promos.length > 0 && (

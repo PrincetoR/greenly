@@ -17,16 +17,16 @@ export default async function WishlistPage() {
   const ordered = ctx.wishlist.map((id) => products.find((p) => p.id === id)).filter((p): p is NonNullable<typeof p> => Boolean(p)).reverse();
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8">
+    <div className="mx-auto max-w-6xl px-4 pt-4 pb-8">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold sm:text-3xl">รายการโปรด</h1>
+          <h1 className="text-2xl leading-10 font-bold">รายการโปรด</h1>
           <p className="mt-1 text-sm text-muted">ระบบจำเครื่องนี้ไว้ให้ ไม่ต้องสมัครสมาชิก</p>
         </div>
         <p className="text-sm text-muted">{ordered.length} รายการ</p>
       </div>
 
-      <div className="mt-6">
+      <div className="mt-4">
         {ordered.length === 0 ? (
           <EmptyState
             icon={<Heart />}

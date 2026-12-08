@@ -19,7 +19,7 @@ export function PromoProductCard({ product, ctx, priority, rank }: { product: Pr
       priceSlot={<PriceTag price={d.price} original={d.original} />}
       badge={
         <>
-          {rank && <span className="rounded-full bg-ink px-2 py-0.5 text-[11px] font-bold text-white">ขายดี #{rank}</span>}
+          {rank && <span className="rounded-full bg-aqua px-2 py-0.5 text-[11px] font-bold text-white">ขายดี #{rank}</span>}
           {d.promotion && <PromoBadge promotion={d.promotion} />}
           {d.bogo && <PromoBadge promotion={d.bogo} />}
         </>

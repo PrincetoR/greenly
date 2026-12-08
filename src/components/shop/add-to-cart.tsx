@@ -1,6 +1,7 @@
 'use client';
 
-import { useActionState } from 'react';
+import { useActionState, useEffect } from 'react';
+import { dropIntoCart } from './drop-into-cart';
 import { addToCart, type CartActionState } from '@/lib/actions/cart';
 import { Button } from '@/components/ui/button';
 import { ShoppingCart } from 'lucide-react';
@@ -12,6 +13,11 @@ import { ShoppingCart } from 'lucide-react';
 export function AddToCart({ productId, stock }: { productId: string; stock: number }) {
   const [state, action, pending] = useActionState<CartActionState, FormData>(addToCart, {});
   const soldOut = stock <= 0;
+
+  // state เป็น object ใหม่ทุกครั้งที่ action จบ จึงเล่นซ้ำได้แม้กดสำเร็จติดกัน
+  useEffect(() => {
+    if (state.ok) dropIntoCart();
+  }, [state]);
 
   return (
     <form action={action} className="flex flex-col gap-3">
@@ -30,7 +36,7 @@ export function AddToCart({ productId, stock }: { productId: string; stock: numb
         )}
       </Button>
       {state.message && (
-        <p role="status" className={`text-sm ${state.ok ? 'text-ok' : 'text-danger'}`}>
+        <p role="status" className={`self-start rounded-card px-2 py-1 text-sm ${state.ok ? 'bg-ok-soft text-ok-ink' : 'bg-danger-soft text-danger-ink'}`}>
           {state.message}
         </p>
       )}

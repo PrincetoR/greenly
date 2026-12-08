@@ -1,11 +1,10 @@
 // การ์ดสินค้า: แถวราคามีหัวใจ + ใส่ตะกร้า กดได้เลยไม่ต้องเข้าหน้าสินค้า
-const { BASE, launch, ok, shot, DATA } = require('./lib');
+const { BASE, launch, ok, shot, read, write } = require('./lib');
 const fs = require('fs');
-const read = (n) => JSON.parse(fs.readFileSync(`${DATA}/${n}.json`, 'utf8'));
 
 (async () => {
-  fs.writeFileSync(`${DATA}/carts.json`, '{}\n');
-  fs.writeFileSync(`${DATA}/wishlists.json`, '{}\n');
+  write('carts', '{}');
+  write('wishlists', '{}');
   const { browser, page } = await launch();
   await page.goto(`${BASE}/`);
   await page.waitForLoadState('networkidle'); // รอ hydrate — แถวเลื่อนข้างเพิ่มจุดบอกหน้าหลัง mount ทำให้ตำแหน่งขยับ
@@ -37,12 +36,12 @@ const read = (n) => JSON.parse(fs.readFileSync(`${DATA}/${n}.json`, 'utf8'));
   const target = products.find((p) => p.id === 'p-001');
   const stock = target.stock;
   target.stock = 0;
-  fs.writeFileSync(`${DATA}/products.json`, JSON.stringify(products, null, 2) + '\n');
+  write('products', products);
   await page.goto(`${BASE}/products?q=น้ำผักผลไม้`);
   const dead = page.locator('.group:has(h3)', { hasText: 'น้ำผักผลไม้' }).first().locator('button[aria-label="สินค้าหมด"]');
   ok(await dead.isDisabled(), 'สินค้าหมด → ปุ่มใส่ตะกร้า disabled');
   target.stock = stock;
-  fs.writeFileSync(`${DATA}/products.json`, JSON.stringify(products, null, 2) + '\n');
+  write('products', products);
 
   // มือถือ 2 คอลัมน์ไม่ล้น
   await page.setViewportSize({ width: 375, height: 800 });
@@ -54,5 +53,5 @@ const read = (n) => JSON.parse(fs.readFileSync(`${DATA}/${n}.json`, 'utf8'));
   ok(bb.x + bb.width <= cb.x + cb.width + 1, 'ปุ่มไม่ล้นขอบการ์ดบนมือถือ');
   await page.screenshot({ path: `${require('./lib').SHOT}/p11-mobile-cards.png`, caret: 'initial' });
   await browser.close();
-  fs.writeFileSync(`${DATA}/carts.json`, '{}\n');
+  write('carts', '{}');
 })().catch((e) => { console.error('💥', e); process.exit(1); });

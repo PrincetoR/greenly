@@ -71,7 +71,7 @@ export function CheckoutForm({ total, gifts, beam, cod }: { total: number; gifts
           {PAYMENTS.map((p) => {
             const on = payment === p.value;
             return (
-              <label key={p.value} className={cn('flex cursor-pointer gap-3 rounded-lg p-3 ring-1 transition-colors', on ? 'bg-brand-soft ring-2 ring-brand' : 'ring-line hover:bg-surface-alt')}>
+              <label key={p.value} className={cn('flex cursor-pointer gap-3 rounded-lg p-3 ring-1 transition-colors', on ? 'bg-brand-soft ring-2 ring-aqua' : 'ring-line hover:bg-surface-alt')}>
                 <input
                   type="radio"
                   name="paymentChoice"
@@ -81,7 +81,7 @@ export function CheckoutForm({ total, gifts, beam, cod }: { total: number; gifts
                     if (el) el.checked = on;
                   }}
                   onChange={() => setPayment(p.value)}
-                  className="mt-1 accent-brand"
+                  className="mt-1"
                 />
                 <span>
                   <span className="block font-medium">{p.title}</span>
@@ -91,7 +91,7 @@ export function CheckoutForm({ total, gifts, beam, cod }: { total: number; gifts
             );
           })}
         </div>
-        {errors.paymentMethod && <p className="mt-2 text-xs text-danger">{errors.paymentMethod}</p>}
+        {errors.paymentMethod && <p className="mt-2 text-xs text-danger-ink">{errors.paymentMethod}</p>}
         <Field label="หมายเหตุถึงร้าน" htmlFor="note" className="mt-4">
           <textarea id="note" name="note" defaultValue={v.note} rows={2} placeholder="เช่น ฝากไว้ที่ป้อมยาม" />
         </Field>

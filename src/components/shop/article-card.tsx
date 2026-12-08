@@ -8,7 +8,7 @@ import { cn } from '@/lib/cn';
 export function ArticleCover({ src, alt, className, priority }: { src: string | null; alt: string; className?: string; priority?: boolean }) {
   if (!src) {
     return (
-      <div className={cn('flex aspect-[16/9] items-center justify-center bg-brand-soft text-brand', className)} aria-hidden>
+      <div className={cn('flex aspect-[16/9] items-center justify-center bg-sea text-white', className)} aria-hidden>
         <Newspaper className="size-10" />
       </div>
     );
@@ -32,7 +32,7 @@ export function ArticleCard({ article, priority }: { article: Article; priority?
         </div>
         <div className="flex flex-1 flex-col p-3">
           <p className="text-xs text-muted">{formatDate(article.publishedAt)}</p>
-          <h3 className="mt-1 line-clamp-2 leading-7 font-semibold transition-colors group-hover:text-brand">{article.title}</h3>
+          <h3 className="mt-1 line-clamp-2 leading-7 font-semibold transition-colors group-hover:text-aqua-deep">{article.title}</h3>
           <p className="mt-1 line-clamp-2 text-sm leading-6 text-muted">{article.excerpt}</p>
         </div>
       </Link>

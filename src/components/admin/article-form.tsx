@@ -2,7 +2,8 @@
 
 import Link from 'next/link';
 import { useActionState, useState } from 'react';
-import { saveArticle } from '@/lib/actions/articles';
+import { deleteArticle, saveArticle } from '@/lib/actions/articles';
+import { ConfirmButton } from '@/components/ui/confirm-button';
 import { slugify, type FormState } from '@/lib/validation/common';
 import { toDatetimeLocal } from '@/lib/datetime';
 import type { Article } from '@/lib/types';
@@ -80,7 +81,7 @@ export function ArticleForm({ article, defaultAuthor }: { article?: Article; def
           <CardHeader title="รูปปก" description="แนะนำสัดส่วน 16:9" />
           <div className="p-5">
             <ImageUploader initial={article?.cover ? [article.cover] : []} max={1} name="cover" />
-            {errors.cover && <p className="mt-2 text-xs text-danger">{errors.cover}</p>}
+            {errors.cover && <p className="mt-2 text-xs text-danger-ink">{errors.cover}</p>}
           </div>
         </Card>
 
@@ -101,7 +102,7 @@ export function ArticleForm({ article, defaultAuthor }: { article?: Article; def
               />
             </Field>
             <label className="flex items-center gap-2 text-sm">
-              <input type="checkbox" name="published" defaultChecked={state.values ? v.published === 'on' : (article?.published ?? true)} className="size-4 accent-brand" />
+              <input type="checkbox" name="published" defaultChecked={state.values ? v.published === 'on' : (article?.published ?? true)} className="size-4" />
               เผยแพร่ (ไม่ติ๊ก = ฉบับร่าง)
             </label>
           </div>
@@ -109,7 +110,7 @@ export function ArticleForm({ article, defaultAuthor }: { article?: Article; def
 
         {state.message && <Alert tone="danger">{state.message}</Alert>}
 
-        <div className="flex gap-2 lg:sticky lg:bottom-4">
+        <div className="flex gap-2">
           <Button type="submit" size="lg" disabled={pending} className="flex-1">
             {pending ? 'กำลังบันทึก…' : article ? 'บันทึกการแก้ไข' : 'เพิ่มบทความ'}
           </Button>
@@ -117,6 +118,11 @@ export function ArticleForm({ article, defaultAuthor }: { article?: Article; def
             ยกเลิก
           </Link>
         </div>
+        {article && (
+          <ConfirmButton formAction={deleteArticle} formNoValidate variant="danger" message={`ลบบทความ "${article.title}" ? การลบย้อนกลับไม่ได้`}>
+            ลบบทความ
+          </ConfirmButton>
+        )}
       </div>
     </form>
   );

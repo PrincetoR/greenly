@@ -1,37 +1,41 @@
 import 'server-only';
+import { desc, eq } from 'drizzle-orm';
 import type { Payment, PaymentStatus } from '@/lib/types';
-import { newId, nowIso, readCollection, updateCollection } from './store';
+import { db } from './client';
+import { newId, nowIso } from './ids';
+import { fromPayment, toPayment } from './mappers';
+import { payments } from './schema';
 
-const NAME = 'payments';
-
-/** รายการชำระเงินฝั่ง Beam (mock) — ledger แยกจาก orders เพื่อทำหน้า "การชำระเงิน" และเก็บประวัติลองจ่ายซ้ำ */
+/** รายการชำระเงินออนไลน์ — ledger แยกจาก orders เพื่อทำหน้า "การชำระเงิน" และเก็บประวัติลองจ่ายซ้ำ */
 export async function listPayments(opts: { status?: PaymentStatus } = {}): Promise<Payment[]> {
-  return (await readCollection<Payment>(NAME)).filter((p) => !opts.status || p.status === opts.status).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const q = db().select().from(payments);
+  const rows = opts.status ? await q.where(eq(payments.status, opts.status)).orderBy(desc(payments.createdAt)) : await q.orderBy(desc(payments.createdAt));
+  return rows.map(toPayment);
 }
 
 export async function findPayment(id: string): Promise<Payment | undefined> {
-  return (await readCollection<Payment>(NAME)).find((p) => p.id === id);
+  const [r] = await db().select().from(payments).where(eq(payments.id, id));
+  return r && toPayment(r);
 }
 
 export async function listPaymentsByOrder(orderId: string): Promise<Payment[]> {
-  return (await readCollection<Payment>(NAME)).filter((p) => p.orderId === orderId).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  return (await db().select().from(payments).where(eq(payments.orderId, orderId)).orderBy(desc(payments.createdAt))).map(toPayment);
 }
 
 export async function createPayment(input: Omit<Payment, 'id' | 'createdAt' | 'updatedAt'>): Promise<Payment> {
   const now = nowIso();
   const payment: Payment = { id: newId('pay'), ...input, createdAt: now, updatedAt: now };
-  await updateCollection<Payment>(NAME, (items) => [...items, payment]);
+  await db().insert(payments).values(fromPayment(payment));
   return payment;
 }
 
+/** แก้รายการชำระแบบ atomic (ล็อกแถว) — webhook กับหลังบ้านอาจแก้พร้อมกัน */
 export async function updatePayment(id: string, fn: (p: Payment) => Payment): Promise<Payment | undefined> {
-  let updated: Payment | undefined;
-  await updateCollection<Payment>(NAME, (items) =>
-    items.map((p) => {
-      if (p.id !== id) return p;
-      updated = { ...fn(p), updatedAt: nowIso() };
-      return updated;
-    }),
-  );
-  return updated;
+  return db().transaction(async (tx) => {
+    const [row] = await tx.select().from(payments).where(eq(payments.id, id)).for('update');
+    if (!row) return undefined;
+    const next: Payment = { ...fn(toPayment(row)), id, updatedAt: nowIso() };
+    const [saved] = await tx.update(payments).set(fromPayment(next)).where(eq(payments.id, id)).returning();
+    return toPayment(saved);
+  });
 }

@@ -7,6 +7,7 @@ import { ProductImage } from '@/components/product-image';
 import { OrderSummary } from '@/components/shop/order-summary';
 import { CheckoutForm } from '@/components/shop/checkout-form';
 import { availableChannels } from '@/lib/payments/beam';
+import { onlinePaymentAvailable } from '@/lib/payments/service';
 
 export const metadata = { title: 'ชำระเงิน' };
 
@@ -16,17 +17,17 @@ export default async function CheckoutPage() {
   const { quote } = cart;
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8">
-      <h1 className="text-2xl font-bold sm:text-3xl">ชำระเงิน</h1>
-      <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_380px] lg:items-start">
+    <div className="mx-auto max-w-6xl px-4 pt-4 pb-8">
+      <h1 className="text-2xl leading-10 font-bold">ชำระเงิน</h1>
+      <div className="mt-4 grid gap-4 lg:grid-cols-[1fr_380px] lg:items-start">
         <CheckoutForm
           total={quote.total}
           gifts={quote.lines.filter((l) => l.isGift).reduce((s, l) => s + l.qty, 0)}
-          beam={settings.payments.beam.enabled ? availableChannels(settings.payments, quote.total).map((c) => c.name) : null}
+          beam={onlinePaymentAvailable(settings) ? availableChannels(settings.payments, quote.total).map((c) => c.name) : null}
           cod={settings.payments.cod.enabled}
         />
 
-        <aside className="rounded-card bg-surface p-5 border border-line lg:sticky lg:top-20">
+        <aside className="rounded-card bg-surface p-5 border border-line lg:sticky lg:top-[calc(80px+var(--bar-h))]">
           <h2 className="font-semibold">รายการสินค้า</h2>
           <ul className="mt-3 flex flex-col gap-2 text-sm">
             {quote.lines.map((l) => (

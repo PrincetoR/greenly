@@ -15,7 +15,8 @@ export default async function AdminLayout({ children }: LayoutProps<'/admin'>) {
   const { headerProps } = await loadShopHeaderProps();
   return (
     <div className="flex min-h-dvh flex-col">
-      <ShopHeader {...headerProps} adminItems={items} />
+      {/* ในหลังบ้าน header เป็นแบบพนักงานเสมอ (รวมตอนเข้าแบบไม่ login ในโหมดพัฒนา) */}
+      <ShopHeader {...headerProps} isStaff previewAdmin={false} adminItems={items} />
       <main className="flex-1">
         <AdminShell items={items} session={session}>
           {children}

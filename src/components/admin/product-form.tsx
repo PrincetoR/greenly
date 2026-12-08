@@ -2,9 +2,10 @@
 
 import Link from 'next/link';
 import { useActionState, useState } from 'react';
-import { saveProduct } from '@/lib/actions/catalog';
+import { deleteProduct, saveProduct } from '@/lib/actions/catalog';
+import { ConfirmButton } from '@/components/ui/confirm-button';
 import { satangToInput } from '@/lib/money';
-import { slugify, type FormState } from '@/lib/validation/common';
+import { type FormState } from '@/lib/validation/common';
 import type { Category, Product } from '@/lib/types';
 import { Button, buttonStyles } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
@@ -16,8 +17,6 @@ import { ImageUploader } from './image-uploader';
 export function ProductForm({ product, categories }: { product?: Product; categories: Category[] }) {
   const [state, action, pending] = useActionState<FormState, FormData>(saveProduct, {});
   const [name, setName] = useState(product?.name ?? '');
-  const [slug, setSlug] = useState(product?.slug ?? '');
-  const [slugTouched, setSlugTouched] = useState(Boolean(product));
   const errors = state.errors ?? {};
   const v = state.values ?? {};
 
@@ -34,32 +33,16 @@ export function ProductForm({ product, categories }: { product?: Product; catego
                 id="name"
                 name="name"
                 value={name}
-                onChange={(e) => {
-                  setName(e.target.value);
-                  if (!slugTouched) setSlug(slugify(e.target.value));
-                }}
+                onChange={(e) => setName(e.target.value)}
                 aria-invalid={Boolean(errors.name)}
-                required
-              />
-            </Field>
-            <Field label="SKU" htmlFor="sku" error={errors.sku} required>
-              <input id="sku" name="sku" defaultValue={v.sku ?? product?.sku ?? ''} aria-invalid={Boolean(errors.sku)} required />
-            </Field>
-            <Field label="slug (ใช้ใน URL)" htmlFor="slug" error={errors.slug} required>
-              <input
-                id="slug"
-                name="slug"
-                value={slug}
-                onChange={(e) => {
-                  setSlugTouched(true);
-                  setSlug(e.target.value);
-                }}
-                aria-invalid={Boolean(errors.slug)}
                 required
               />
             </Field>
             <Field label="คำอธิบาย" htmlFor="description" error={errors.description} className="sm:col-span-2">
               <textarea id="description" name="description" rows={5} defaultValue={v.description ?? product?.description ?? ''} />
+            </Field>
+            <Field label="SKU" htmlFor="sku" error={errors.sku} hint="ใช้เป็นที่อยู่หน้าสินค้า (URL) ด้วย" required className="sm:col-span-2">
+              <input id="sku" name="sku" defaultValue={v.sku ?? product?.sku ?? ''} aria-invalid={Boolean(errors.sku)} required />
             </Field>
           </div>
         </Card>
@@ -68,7 +51,7 @@ export function ProductForm({ product, categories }: { product?: Product; catego
           <CardHeader title="รูปสินค้า" description="รูปแรกจะแสดงเป็นรูปปกบนหน้าร้าน" />
           <div className="p-5">
             <ImageUploader initial={product?.images ?? []} />
-            {errors.images && <p className="mt-2 text-xs text-danger">{errors.images}</p>}
+            {errors.images && <p className="mt-2 text-xs text-danger-ink">{errors.images}</p>}
           </div>
         </Card>
       </div>
@@ -101,11 +84,11 @@ export function ProductForm({ product, categories }: { product?: Product; catego
           <CardHeader title="การแสดงผล" />
           <div className="flex flex-col gap-3 p-5 text-sm">
             <label className="flex items-center gap-2">
-              <input type="checkbox" name="active" defaultChecked={state.values ? v.active === 'on' : (product?.active ?? true)} className="size-4 accent-brand" />
+              <input type="checkbox" name="active" defaultChecked={state.values ? v.active === 'on' : (product?.active ?? true)} className="size-4" />
               เปิดขาย (แสดงบนหน้าร้าน)
             </label>
             <label className="flex items-center gap-2">
-              <input type="checkbox" name="featured" defaultChecked={state.values ? v.featured === 'on' : (product?.featured ?? false)} className="size-4 accent-brand" />
+              <input type="checkbox" name="featured" defaultChecked={state.values ? v.featured === 'on' : (product?.featured ?? false)} className="size-4" />
               สินค้าแนะนำ (ขึ้นหน้าแรก)
             </label>
           </div>
@@ -113,7 +96,7 @@ export function ProductForm({ product, categories }: { product?: Product; catego
 
         {state.message && <Alert tone="danger">{state.message}</Alert>}
 
-        <div className="flex gap-2 lg:sticky lg:bottom-4">
+        <div className="flex gap-2">
           <Button type="submit" size="lg" disabled={pending} className="flex-1">
             {pending ? 'กำลังบันทึก…' : product ? 'บันทึกการแก้ไข' : 'เพิ่มสินค้า'}
           </Button>
@@ -121,6 +104,11 @@ export function ProductForm({ product, categories }: { product?: Product; catego
             ยกเลิก
           </Link>
         </div>
+        {product && (
+          <ConfirmButton formAction={deleteProduct} formNoValidate variant="danger" message={`ลบสินค้า "${product.name}" ? การลบย้อนกลับไม่ได้`}>
+            ลบสินค้า
+          </ConfirmButton>
+        )}
       </div>
     </form>
   );

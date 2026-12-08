@@ -5,6 +5,7 @@ import { randomBytes } from 'node:crypto';
 import path from 'node:path';
 import { put } from '@vercel/blob';
 import { requirePermission } from '@/lib/auth/session';
+import { env } from '@/lib/env';
 
 const UPLOAD_DIR = path.join(process.cwd(), 'public', 'uploads');
 const MAX_BYTES = 5 * 1024 * 1024;
@@ -30,10 +31,13 @@ export async function uploadImage(formData: FormData): Promise<UploadResult> {
   if (file.size > MAX_BYTES) return { ok: false, error: 'ไฟล์ใหญ่เกิน 5 MB' };
 
   const name = `${Date.now().toString(36)}-${randomBytes(4).toString('hex')}.${ext}`;
-  if (process.env.BLOB_READ_WRITE_TOKEN) {
-    const blob = await put(`uploads/${name}`, file, { access: 'public', contentType: file.type });
+  const token = env().BLOB_READ_WRITE_TOKEN;
+  if (token) {
+    const blob = await put(`uploads/${name}`, file, { access: 'public', contentType: file.type, token });
     return { ok: true, path: blob.url };
   }
+  // Vercel/production เขียนไฟล์ในโปรเจกต์ไม่ได้ (EROFS) — บอกให้ชัดแทน error ลึกลับ
+  if (process.env.NODE_ENV === 'production') return { ok: false, error: 'ยังไม่ได้ตั้งค่าที่เก็บรูป (BLOB_READ_WRITE_TOKEN) — ติดต่อผู้ดูแลระบบ' };
   await mkdir(UPLOAD_DIR, { recursive: true });
   await writeFile(path.join(UPLOAD_DIR, name), Buffer.from(await file.arrayBuffer()));
   return { ok: true, path: `/uploads/${name}` };

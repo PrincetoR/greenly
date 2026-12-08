@@ -5,6 +5,7 @@ import { getSession } from '@/lib/auth/session';
 import { ROLE_LABEL, isStaffRole } from '@/lib/auth/roles';
 import { logout } from '@/lib/actions/auth';
 import { AccountPanel } from '@/components/shop/account-panel';
+import { isDemo } from '@/lib/env';
 import { listOrdersByGuest } from '@/lib/db/orders';
 import { readMyWishlist } from '@/lib/wishlist/storage';
 import { readCart, cartCount } from '@/lib/cart/storage';
@@ -32,17 +33,17 @@ export default async function AccountPage({ searchParams }: PageProps<'/account'
     : `${latest ? latest.customer.phone : 'ยังไม่เคยสั่งซื้อจากเครื่องนี้'} · ระบบจำเครื่องนี้ไว้ให้โดยไม่ต้องสมัครสมาชิก`;
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-8">
+    <div className="mx-auto max-w-3xl px-4 pt-4 pb-8">
       {/* ?login=1 (จากแถบสถานะ "เข้าสู่ระบบ") = เปิดบาน login ทันที */}
-      <AccountPanel name={name} sub={sub} guest={!session} initialOpen={sp.login === '1'}>
-      <div className="mt-6 grid gap-3 sm:grid-cols-3">
+      <AccountPanel name={name} sub={sub} guest={!session} demo={isDemo()} initialOpen={sp.login === '1'}>
+      <div className="mt-4 grid gap-3 sm:grid-cols-3">
         <Stat href="/orders" Icon={Package} label="ประวัติการสั่งซื้อ" value={`${orders.length} รายการ`} sub={spent > 0 ? `ยอดรวม ${formatBaht(spent)}` : undefined} />
         <Stat href="/wishlist" Icon={Heart} label="รายการโปรด" value={`${wishlist.length} รายการ`} />
         <Stat href="/cart" Icon={ShoppingCart} label="ตะกร้า" value={`${cartCount(cart)} ชิ้น`} />
       </div>
 
       {latest && (
-        <Card className="mt-6">
+        <Card className="mt-3">
           <CardHeader title="ข้อมูลผู้รับล่าสุด" description={`จากคำสั่งซื้อ ${latest.orderNo} · ${formatDate(latest.createdAt)}`} />
           <dl className="grid gap-3 p-5 text-sm sm:grid-cols-2">
             <div>
@@ -67,7 +68,7 @@ export default async function AccountPage({ searchParams }: PageProps<'/account'
         </Card>
       )}
 
-      <Card className="mt-6">
+      <Card className="mt-3">
         <CardHeader title="เปลี่ยนเครื่อง?" description="ประวัติผูกกับเบราว์เซอร์นี้ — เครื่องอื่นดึงออเดอร์ได้ด้วยเลขที่คำสั่งซื้อและเบอร์โทร" />
         <div className="p-5">
           <Link href="/orders" className={buttonStyles({ variant: 'secondary' })}>
@@ -77,15 +78,15 @@ export default async function AccountPage({ searchParams }: PageProps<'/account'
       </Card>
 
       {staff && (
-        <Link href="/admin" className={buttonStyles({ variant: 'secondary', className: 'mt-6 w-full' })}>
+        <Link href="/admin" className={buttonStyles({ variant: 'secondary', className: 'mt-3 w-full' })}>
           <LayoutDashboard className="size-4" aria-hidden />
           ไปหน้าการจัดการ
         </Link>
       )}
       {/* login แล้ว (ทุก role): ออกจากระบบล่างสุดของโปรไฟล์ (พี่ต่อสั่ง 2026-09-15 — เดิมเฉพาะลูกค้า) */}
       {session && (
-        <form action={logout} className={staff ? 'mt-3' : 'mt-6'}>
-          <Button type="submit" variant="secondary" className="w-full text-danger">
+        <form action={logout} className={'mt-3'}>
+          <Button type="submit" variant="secondary" className="w-full text-danger-ink">
             <LogOut className="size-4" aria-hidden />
             ออกจากระบบ
           </Button>

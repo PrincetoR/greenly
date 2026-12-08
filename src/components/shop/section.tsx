@@ -21,7 +21,7 @@ export function Section({
           {description && <p className="text-sm text-muted">{description}</p>}
         </div>
         {href && (
-          <Link href={href} className="shrink-0 text-sm font-semibold text-brand hover:underline">
+          <Link href={href} className="shrink-0 text-sm font-semibold text-aqua-deep hover:underline">
             {hrefLabel}
           </Link>
         )}

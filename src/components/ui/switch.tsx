@@ -27,7 +27,7 @@ export function Switch({
         aria-label={label}
         className="peer sr-only"
       />
-      <span className="absolute inset-0 rounded-full bg-line transition-colors peer-checked:bg-brand peer-focus-visible:ring-2 peer-focus-visible:ring-brand peer-focus-visible:ring-offset-2" />
+      <span className="absolute inset-0 rounded-full bg-line transition-colors peer-checked:bg-aqua peer-focus-visible:ring-2 peer-focus-visible:ring-aqua peer-focus-visible:ring-offset-2" />
       <span className="absolute left-0.5 size-5 rounded-full bg-white shadow transition-transform peer-checked:translate-x-5" />
     </label>
   );

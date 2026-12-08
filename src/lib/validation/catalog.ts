@@ -1,10 +1,10 @@
 import { z } from 'zod';
 import { isCategoryIcon } from '@/lib/catalog/category-icons';
-import { UPLOADED_IMAGE, bahtInput, checkbox, intInput, slugInput } from './common';
+import { UPLOADED_IMAGE, bahtInput, checkbox, intInput, slugify } from './common';
 
 export const categorySchema = z.object({
-  name: z.string().trim().min(1, 'กรุณากรอกชื่อหมวดหมู่').max(60, 'ชื่อยาวเกิน 60 ตัวอักษร'),
-  slug: slugInput,
+  // ไม่มีช่อง slug — action สร้างจากชื่อ (พี่ต่อสั่ง 2026-12-08) ชื่อจึงต้องมีตัวอักษรหรือตัวเลขอย่างน้อย 1 ตัว
+  name: z.string().trim().min(1, 'กรุณากรอกชื่อหมวดหมู่').max(60, 'ชื่อยาวเกิน 60 ตัวอักษร').refine((v) => slugify(v) !== '', 'ชื่อต้องมีตัวอักษรหรือตัวเลข'),
   sortOrder: intInput({ min: 0, max: 9999, label: 'ลำดับ' }),
   active: checkbox,
   // รูป = path จาก uploadImage (เว้นว่าง = ไม่มี) · icon = ชื่อจากรายการ (เว้นว่าง = ไม่มี)
@@ -14,8 +14,8 @@ export const categorySchema = z.object({
 
 export const productSchema = z.object({
   name: z.string().trim().min(1, 'กรุณากรอกชื่อสินค้า').max(120, 'ชื่อยาวเกิน 120 ตัวอักษร'),
-  sku: z.string().trim().min(1, 'กรุณากรอก SKU').max(40),
-  slug: slugInput,
+  // URL หน้าสินค้าสร้างจาก SKU จึงต้องมีตัวอักษรหรือตัวเลขอย่างน้อย 1 ตัว
+  sku: z.string().trim().min(1, 'กรุณากรอก SKU').max(40).refine((v) => slugify(v) !== '', 'SKU ต้องมีตัวอักษรหรือตัวเลข'),
   description: z.string().trim().max(2000, 'คำอธิบายยาวเกิน 2000 ตัวอักษร'),
   categoryId: z.string().min(1, 'กรุณาเลือกหมวดหมู่'),
   price: bahtInput,

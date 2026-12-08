@@ -13,7 +13,7 @@ import { formatDateTime } from '@/lib/datetime';
 import { ORDER_STATUS_LABEL, ORDER_STATUS_TONE, PAYMENT_CHANNEL_LABEL, PAYMENT_LABEL, PAYMENT_STATUS_LABEL, PAYMENT_STATUS_TONE } from '@/lib/orders/labels';
 import { carrierById } from '@/lib/shipping/carriers';
 import { guessProvince, trackingTimeline } from '@/lib/shipping/tracking';
-import { PageHeader } from '@/components/admin/page-header';
+import { isDemo } from '@/lib/env';
 import { OrderActions } from '@/components/admin/order-actions';
 import { CopyButton } from '@/components/admin/copy-button';
 import { StatusStepper } from '@/components/orders/status-stepper';
@@ -25,6 +25,7 @@ import { Badge } from '@/components/ui/badge';
 import { Alert } from '@/components/ui/alert';
 import { Button, buttonStyles } from '@/components/ui/button';
 import { ExternalLink, Gift, Printer } from 'lucide-react';
+import { STICKY_BAR } from '@/components/admin/sticky-bar';
 
 export const metadata = { title: 'รายละเอียดคำสั่งซื้อ' };
 
@@ -42,27 +43,25 @@ export default async function OrderDetailPage({ params, searchParams }: PageProp
 
   return (
     <div>
-      <PageHeader
-        title={order.orderNo}
-        description={`${formatDateTime(order.createdAt)} · อัปเดต ${formatDateTime(order.updatedAt)}`}
-        action={
-          <>
-            <a href={`/admin/shipping/labels?ids=${order.id}`} target="_blank" rel="noreferrer" className={buttonStyles({ variant: 'secondary' })}>
-              <Printer className="size-4" aria-hidden />
-              พิมพ์ใบปะหน้า
-            </a>
-            <Link href="/admin/orders" className={buttonStyles({ variant: 'ghost' })}>
-              รายการทั้งหมด
-            </Link>
-          </>
-        }
-      />
-      {sp.updated && <Alert tone="ok" className="mb-4">อัปเดตแล้ว</Alert>}
-      {sp.refunded && <Alert tone="ok" className="mb-4">คืนเงินผ่าน Beam แล้ว (จำลอง)</Alert>}
-      {sp.error === 'transition' && <Alert tone="danger" className="mb-4">เปลี่ยนสถานะนี้ไม่ได้จากสถานะปัจจุบัน</Alert>}
-      {sp.error === 'tracking' && <Alert tone="danger" className="mb-4">กรุณาเลือกขนส่งและกรอกเลขพัสดุ (ตัวอักษร/ตัวเลข 6–30 ตัว)</Alert>}
-      {sp.error === 'reason' && <Alert tone="danger" className="mb-4">กรุณาระบุเหตุผลที่ตีกลับ</Alert>}
-      {typeof sp.error === 'string' && !['transition', 'tracking', 'reason'].includes(sp.error) && <Alert tone="danger" className="mb-4">{sp.error}</Alert>}
+      <div className={`flex flex-wrap items-center gap-3 ${STICKY_BAR}`}>
+        <div className="min-w-0 flex-1">
+          <h1 className="truncate font-mono text-base font-bold">{order.orderNo}</h1>
+          <p className="truncate text-xs text-muted">{`${formatDateTime(order.createdAt)} · อัปเดต ${formatDateTime(order.updatedAt)}`}</p>
+        </div>
+        <a href={`/admin/shipping/labels?ids=${order.id}`} target="_blank" rel="noreferrer" className={buttonStyles({ variant: 'secondary' })}>
+          <Printer className="size-4" aria-hidden />
+          พิมพ์ใบปะหน้า
+        </a>
+        <Link href="/admin/orders" className={buttonStyles({ variant: 'ghost' })}>
+          รายการทั้งหมด
+        </Link>
+      </div>
+      {sp.updated && <Alert tone="ok" className="mb-3">อัปเดตแล้ว</Alert>}
+      {sp.refunded && <Alert tone="ok" className="mb-3">คืนเงินผ่าน Beam แล้ว (จำลอง)</Alert>}
+      {sp.error === 'transition' && <Alert tone="danger" className="mb-3">เปลี่ยนสถานะนี้ไม่ได้จากสถานะปัจจุบัน</Alert>}
+      {sp.error === 'tracking' && <Alert tone="danger" className="mb-3">กรุณาเลือกขนส่งและกรอกเลขพัสดุ (ตัวอักษร/ตัวเลข 6–30 ตัว)</Alert>}
+      {sp.error === 'reason' && <Alert tone="danger" className="mb-3">กรุณาระบุเหตุผลที่ตีกลับ</Alert>}
+      {typeof sp.error === 'string' && !['transition', 'tracking', 'reason'].includes(sp.error) && <Alert tone="danger" className="mb-3">{sp.error}</Alert>}
 
       {/* ขั้นตอน + ปุ่มดำเนินการ */}
       <Card className="mb-3">
@@ -89,7 +88,7 @@ export default async function OrderDetailPage({ params, searchParams }: PageProp
                 <li key={i} className="flex items-center gap-3 py-3 text-sm">
                   <ProductImage src={l.image} alt="" className="size-12 rounded-md" />
                   <span className="min-w-0 flex-1">
-                    <Link href={`/admin/products/${l.productId}`} className="block hover:text-brand">
+                    <Link href={`/admin/products/${l.productId}`} className="block hover:text-aqua-deep">
                       {l.name}
                     </Link>
                     <span className="text-xs text-muted">
@@ -157,15 +156,15 @@ export default async function OrderDetailPage({ params, searchParams }: PageProp
                   {order.shipment.returnedAt && (
                     <div>
                       <dt className="text-xs text-muted">ตีกลับ</dt>
-                      <dd className="text-danger">
+                      <dd className="text-danger-ink">
                         {formatDateTime(order.shipment.returnedAt)} — {order.shipment.returnReason}
                       </dd>
                     </div>
                   )}
                 </dl>
                 <div>
-                  <p className="mb-2 text-xs font-semibold tracking-wide text-muted uppercase">ไทม์ไลน์พัสดุ (จำลอง)</p>
-                  <TrackingTimeline events={trackingTimeline(order.shipment, order.status, new Date(), guessProvince(order.customer.address))} />
+                  <p className="mb-2 text-xs font-semibold tracking-wide text-muted uppercase">ไทม์ไลน์พัสดุ{isDemo() && ' (จำลอง)'}</p>
+                  <TrackingTimeline events={trackingTimeline(order.shipment, order.status, new Date(), guessProvince(order.customer.address), isDemo())} />
                 </div>
               </div>
             ) : (

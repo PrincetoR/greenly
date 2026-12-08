@@ -9,12 +9,12 @@ import { Plus, Tag } from 'lucide-react';
 import { promotionStatus, PROMOTION_STATUS_LABEL, type PromotionStatus } from '@/lib/pricing/status';
 import { formatDateTime, humanCountdown } from '@/lib/datetime';
 import { duplicatePromotion, togglePromotionActive } from '@/lib/actions/promotions';
-import { PageHeader } from '@/components/admin/page-header';
 import { Badge, type BadgeTone } from '@/components/ui/badge';
 import { Alert } from '@/components/ui/alert';
 import { Button, buttonStyles } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { cn } from '@/lib/cn';
+import { STICKY_BAR } from '@/components/admin/sticky-bar';
 
 export const metadata = { title: 'โปรโมชัน' };
 
@@ -36,28 +36,25 @@ export default async function PromotionsPage({ searchParams }: PageProps<'/admin
 
   return (
     <div>
-      <PageHeader
-        title="โปรโมชัน"
-        description={`กำลังใช้งาน ${count('live')} · ยังไม่เริ่ม ${count('scheduled')} · ทั้งหมด ${rows.length}`}
-        action={
-          <Link href="/admin/promotions/new" className={buttonStyles()}>
-            <Plus className="size-4" aria-hidden />
-            สร้างโปรโมชัน
-          </Link>
-        }
-      />
-      {sp.saved && <Alert tone="ok" className="mb-4">บันทึกโปรโมชันแล้ว</Alert>}
-
-      <div className="mb-4 flex flex-wrap gap-2">
-        <FilterChip href="/admin/promotions" active={!filter}>
-          ทั้งหมด
-        </FilterChip>
-        {ORDER.map((s) => (
-          <FilterChip key={s} href={`/admin/promotions?status=${s}`} active={filter === s}>
-            {PROMOTION_STATUS_LABEL[s]} ({count(s)})
+      {/* ไม่แสดงหัวหน้า · ชิปสถานะ + ปุ่มสร้าง อยู่แถวเดียว ติดใต้ header ตอนเลื่อน (พี่ต่อสั่ง 2026-12-08) */}
+      <h1 className="sr-only">โปรโมชัน</h1>
+      <div className={`flex flex-wrap items-center gap-3 md:flex-nowrap ${STICKY_BAR}`}>
+        <div className="flex min-w-0 flex-1 flex-wrap gap-2">
+          <FilterChip href="/admin/promotions" active={!filter}>
+            ทั้งหมด ({rows.length})
           </FilterChip>
-        ))}
+          {ORDER.map((s) => (
+            <FilterChip key={s} href={`/admin/promotions?status=${s}`} active={filter === s}>
+              {PROMOTION_STATUS_LABEL[s]} ({count(s)})
+            </FilterChip>
+          ))}
+        </div>
+        <Link href="/admin/promotions/new" className={buttonStyles()}>
+          <Plus className="size-4" aria-hidden />
+          สร้างโปรโมชัน
+        </Link>
       </div>
+      {sp.saved && <Alert tone="ok" className="mb-3">บันทึกโปรโมชันแล้ว</Alert>}
 
       {shown.length === 0 ? (
         <EmptyState
@@ -75,12 +72,12 @@ export default async function PromotionsPage({ searchParams }: PageProps<'/admin
           {shown.map(({ p, status, u }) => (
             <li key={p.id} className={cn('rounded-card bg-surface p-4 border border-line', status === 'ended' && 'opacity-70')}>
               <div className="flex flex-wrap items-start gap-3">
-                <span className={cn('flex size-10 shrink-0 items-center justify-center rounded-lg', p.type === 'bogo' ? 'bg-brand-soft text-brand' : 'bg-accent-soft text-accent')} aria-hidden>
+                <span className={cn('flex size-10 shrink-0 items-center justify-center rounded-lg', p.type === 'bogo' ? 'bg-sea text-white' : 'bg-accent-soft text-accent')} aria-hidden>
                   <PromoTypeIcon type={p.type} className="size-5" />
                 </span>
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <Link href={`/admin/promotions/${p.id}`} className="font-semibold hover:text-brand">
+                    <Link href={`/admin/promotions/${p.id}`} className="font-semibold hover:text-aqua-deep">
                       {p.name}
                     </Link>
                     <Badge tone={TONE[status]}>{PROMOTION_STATUS_LABEL[status]}</Badge>
@@ -137,7 +134,7 @@ export default async function PromotionsPage({ searchParams }: PageProps<'/admin
 
 function FilterChip({ href, active, children }: { href: string; active: boolean; children: React.ReactNode }) {
   return (
-    <Link href={href} className={cn('rounded-full px-3 py-1.5 text-sm font-medium ring-1 transition-colors', active ? 'bg-brand text-white ring-brand' : 'bg-surface ring-line hover:bg-surface-alt')}>
+    <Link href={href} className={cn('rounded-full px-3 py-1.5 text-sm font-medium ring-1 transition-colors', active ? 'bg-sea text-white ring-aqua' : 'bg-surface ring-line hover:bg-surface-alt')}>
       {children}
     </Link>
   );
@@ -158,7 +155,7 @@ function Usage({ label, used, limit, unit }: { label: string; used: number; limi
         {label} <b className="text-ink">{used}</b>/{limit} {unit}
       </span>
       <span className="h-1.5 overflow-hidden rounded-full bg-surface-alt" role="progressbar" aria-valuenow={used} aria-valuemax={limit} aria-label={label}>
-        <span className={cn('block h-full rounded-full', pct >= 100 ? 'bg-warn' : 'bg-brand')} style={{ width: `${pct}%` }} />
+        <span className={cn('block h-full rounded-full', pct >= 100 ? 'bg-warn' : 'bg-aqua')} style={{ width: `${pct}%` }} />
       </span>
     </span>
   );

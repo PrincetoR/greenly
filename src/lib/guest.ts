@@ -21,6 +21,6 @@ export async function ensureGuestId(): Promise<string> {
   const store = await cookies();
   // hex ล้วน → ความยาวคงที่ 24 ตัว ผ่าน GUEST_ID_RE เสมอ (base64url มี - และ _ ทำให้ความยาวไม่แน่นอน)
   const id = (await readGuestId()) ?? `g-${randomBytes(12).toString('hex')}`;
-  store.set(GUEST_COOKIE, id, { path: '/', httpOnly: true, sameSite: 'lax', maxAge: GUEST_TTL_SEC });
+  store.set(GUEST_COOKIE, id, { path: '/', httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production', maxAge: GUEST_TTL_SEC });
   return id;
 }

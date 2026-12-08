@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { requirePermission, requireSession } from '@/lib/auth/session';
+import { isDemo } from '@/lib/env';
 import { getSettings, saveSettings } from '@/lib/db/settings';
 import type { DashboardRankKey } from '@/lib/types';
 import { isValidRank, RANK_MAX, RANK_MIN } from '@/lib/analytics/ranks';
@@ -88,6 +89,7 @@ export async function updateBeamSettings(formData: FormData): Promise<void> {
 export async function testBeamConnection(): Promise<void> {
   await requirePermission('payment.manage');
   const { payments } = await getSettings();
-  const ok = payments.beam.enabled && payments.beam.merchantId.length > 3 && payments.beam.publicKey.length > 8;
+  // ยังไม่ได้เชื่อม API จริง → นอกโหมดสาธิตต้องบอกตรง ๆ ว่าใช้ไม่ได้ ไม่ใช่ขึ้น "สำเร็จ" หลอก
+  const ok = isDemo() && payments.beam.enabled && payments.beam.merchantId.length > 3 && payments.beam.publicKey.length > 8;
   redirect(`/admin/payments?tab=settings&test=${ok ? 'ok' : 'fail'}`);
 }

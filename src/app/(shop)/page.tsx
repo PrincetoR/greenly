@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import Link from 'next/link';
 import type { Category } from '@/lib/types';
 import { listCategories } from '@/lib/db/categories';
@@ -17,7 +18,7 @@ import { PromoProductCard } from '@/components/shop/promo-product-card';
 import { PromoCard } from '@/components/shop/promo-card';
 import { Section } from '@/components/shop/section';
 import { buttonStyles } from '@/components/ui/button';
-import { CategoryIcon } from '@/components/category-icon';
+import { SideIcon } from '@/components/side-icons';
 import { ProductImage } from '@/components/product-image';
 
 /** คอลัมน์ต่อแถวของแถวเลื่อนข้าง (มือถือ / sm / lg) — 2 แถวต่อหน้า */
@@ -55,7 +56,7 @@ export default async function HomePage({ searchParams }: PageProps<'/'>) {
   }
 
   return (
-    // ไม่มี scroll snap แนวตั้ง (พี่ต่อลองปิด 2026-11-07 แล้วลื่นกว่ามาก — เอาออกทุกหน้า)
+    // ไม่มี scroll snap แนวตั้งทุกหน้า รวมแถบแบนเนอร์ (พี่ต่อลอง CSS snap 2026-11-07 และ JS ยุบจังหวะเดียว 2026-11-28 — ไม่เอาทั้งคู่ เลื่อนแล้วค้าง/หงุดหงิด)
     <div className="pb-8">
       {/* ป๊อปอัปตอนเข้าเว็บ (ตั้งค่าที่หลังบ้าน › หน้าแรก) · ?popup=1 บังคับโชว์เพื่อดูตัวอย่าง */}
       <WelcomePopup popup={home.popup} force={sp.popup === '1'} />
@@ -69,7 +70,7 @@ export default async function HomePage({ searchParams }: PageProps<'/'>) {
           <HeroSlider slides={slides} side={sideBanners} autoplaySeconds={home.autoplaySeconds} />
         </div>
       ) : (
-        <section className="bg-gradient-to-br from-brand-soft via-page to-accent-soft">
+        <section className="bg-gradient-to-br from-brand-soft via-surface to-page">
           <div className="mx-auto flex max-w-6xl flex-col items-start gap-4 px-4 py-14 sm:py-20">
             <h1 className="text-3xl font-bold sm:text-5xl">{settings.storeName}</h1>
             <p className="max-w-lg text-lg text-muted">{settings.tagline}</p>
@@ -94,7 +95,7 @@ export default async function HomePage({ searchParams }: PageProps<'/'>) {
         <HScroller ariaLabel="หมวดหมู่" gridClassName="grid auto-cols-[calc((100%-24px)/3)] gap-3 sm:auto-cols-[calc((100%-36px)/4)] lg:auto-cols-[calc((100%-84px)/8)]">
           {categories.map((c, i) => (
             <div key={c.id} className={`hs-cell ${pageSnapClass(i, CAT_COLS)}`} style={gridCell(i, CAT_COLS)}>
-              <CategoryCard c={c} />
+              <CategoryCard c={c} index={i} />
             </div>
           ))}
           {/* ช่องว่างเติมหน้าสุดท้ายให้เต็ม — เลื่อนแล้วเห็นหน้าถัดไปเต็ม ๆ ไม่ค้างครึ่งหน้า (พี่ต่อสั่ง) */}
@@ -152,18 +153,31 @@ export default async function HomePage({ searchParams }: PageProps<'/'>) {
   );
 }
 
-function CategoryCard({ c }: { c: Category }) {
+/**
+ * จังหวะของไอคอนหมวดหน้าแรก [รอบละกี่วินาที, เริ่มกลางรอบตรงไหน] — ขยับตลอดแบบสุ่ม (พี่ต่อสั่ง)
+ * รอบยาวไม่เท่ากันและไม่ลงตัวกัน จังหวะจึงเหลื่อมกันไปเรื่อย ๆ ไม่พร้อมเพรียง โดยไม่ต้องใช้ JS สุ่ม
+ */
+const PACE = [
+  [2.9, 0.4], [3.7, 2.6], [2.5, 1.5], [4.3, 0.9], [3.1, 2.1], [3.9, 3.3], [2.7, 0.2], [4.7, 1.8], [3.3, 1.1],
+];
+
+function CategoryCard({ c, index }: { c: Category; index: number }) {
+  const [duration, offset] = PACE[index % PACE.length];
   return (
-    <Link href={`/category/${c.slug}`} className="group card-hover flex h-full flex-col items-center gap-2 rounded-card bg-surface p-3 text-center border border-line">
+    <Link href={`/products/category/${c.slug}`} className="group card-hover flex h-full flex-col items-center gap-2 rounded-card bg-surface p-3 text-center border border-line">
       {/* รูปหมวด = สี่เหลี่ยมธรรมดา ไม่มีกรอบวงกลม (พี่ต่อ: ให้อัปโหลด PNG ไม่มีพื้นหลัง/พื้นสีเดียวกับการ์ด จะได้ไม่ถูกตัด) · ไม่มีรูป = ไอคอนในวงกลม */}
       {c.image ? (
         <ProductImage src={c.image} alt="" fit="contain" className="size-14" />
       ) : (
-        <span className="flex size-14 items-center justify-center rounded-full bg-brand-soft text-brand" aria-hidden>
-          <CategoryIcon icon={c.icon} className="size-7" />
+        <span
+          className="icon-live flex size-14 items-center justify-center rounded-full bg-aqua text-white [&>svg]:size-7"
+          style={{ '--si-duration': `${duration}s`, '--si-offset': `${offset}s` } as CSSProperties}
+          aria-hidden
+        >
+          <SideIcon name={c.icon ?? 'shopping-bag'} />
         </span>
       )}
-      <span className="line-clamp-2 text-xs leading-5 font-medium group-hover:text-brand sm:text-sm">{c.name}</span>
+      <span className="line-clamp-2 text-xs leading-5 font-medium group-hover:text-aqua-deep sm:text-sm">{c.name}</span>
     </Link>
   );
 }

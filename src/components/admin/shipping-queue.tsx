@@ -24,7 +24,7 @@ export function ShippingQueue({ ids, canPack, children }: { ids: string[]; canPa
     >
       <div className="mb-3 flex flex-wrap items-center gap-2 text-sm">
         <label className="flex items-center gap-2">
-          <input type="checkbox" checked={all} onChange={(e) => setSelected(e.target.checked ? ids : [])} aria-label="เลือกทั้งหมด" className="accent-brand" />
+          <input type="checkbox" checked={all} onChange={(e) => setSelected(e.target.checked ? ids : [])} aria-label="เลือกทั้งหมด" />
           เลือกทั้งหมด ({ids.length})
         </label>
         <span className="text-muted">เลือกแล้ว {selected.length}</span>
@@ -61,5 +61,5 @@ const SelectedContext = createContext<string[]>([]);
 /** checkbox ต่อแถว — อ่าน state จาก ShippingQueue ให้ "เลือกทั้งหมด" สะท้อนลงมา */
 export function RowCheckbox({ id }: { id: string }) {
   const selected = useContext(SelectedContext);
-  return <input type="checkbox" data-order-id={id} checked={selected.includes(id)} onChange={() => {}} aria-label={`เลือก ${id}`} className="accent-brand" />;
+  return <input type="checkbox" data-order-id={id} checked={selected.includes(id)} onChange={() => {}} aria-label={`เลือก ${id}`} />;
 }

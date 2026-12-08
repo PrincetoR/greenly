@@ -4,13 +4,13 @@ import { requirePermission } from '@/lib/auth/session';
 import { listArticles } from '@/lib/db/articles';
 import { toggleArticlePublished } from '@/lib/actions/articles';
 import { formatDateTime } from '@/lib/datetime';
-import { PageHeader } from '@/components/admin/page-header';
 import { ArticleCover } from '@/components/shop/article-card';
 import { Table, Td, Th } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Alert } from '@/components/ui/alert';
 import { Button, buttonStyles } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
+import { STICKY_BAR } from '@/components/admin/sticky-bar';
 
 export const metadata = { title: 'บทความ' };
 
@@ -24,24 +24,27 @@ function statusOf(published: boolean, publishedAt: string, now: Date) {
 export default async function AdminArticlesPage({ searchParams }: PageProps<'/admin/articles'>) {
   await requirePermission('article.manage');
   const sp = await searchParams;
-  const articles = await listArticles();
+  const q = typeof sp.q === 'string' ? sp.q.trim() : '';
+  const all = await listArticles();
+  const articles = q ? all.filter((a) => a.title.toLowerCase().includes(q.toLowerCase())) : all;
   const now = new Date();
 
   return (
     <div>
-      <PageHeader
-        title="บทความ"
-        description={`ทั้งหมด ${articles.length} บทความ`}
-        action={
-          <Link href="/admin/articles/new" className={buttonStyles()}>
-            <Plus className="size-4" aria-hidden />
-            เพิ่มบทความ
-          </Link>
-        }
-      />
+      <h1 className="sr-only">บทความ</h1>
+      <form className={`grid gap-3 sm:grid-cols-[1fr_auto_auto] ${STICKY_BAR}`}>
+        <input type="search" name="q" defaultValue={q} placeholder="ค้นหาหัวข้อบทความ" aria-label="ค้นหาบทความ" />
+        <Button type="submit" variant="secondary" className="h-auto! min-h-10">
+          กรอง
+        </Button>
+        <Link href="/admin/articles/new" className={buttonStyles({ className: 'h-auto! min-h-10' })}>
+          <Plus className="size-4" aria-hidden />
+          เพิ่มบทความ
+        </Link>
+      </form>
 
       {sp.saved && (
-        <Alert tone="ok" className="mb-4">
+        <Alert tone="ok" className="mb-3">
           บันทึกบทความแล้ว
         </Alert>
       )}
@@ -49,7 +52,7 @@ export default async function AdminArticlesPage({ searchParams }: PageProps<'/ad
       {articles.length === 0 ? (
         <EmptyState
           icon={<Newspaper />}
-          title="ยังไม่มีบทความ"
+          title={q ? 'ไม่พบบทความ' : 'ยังไม่มีบทความ'}
           description="เขียนบทความแรกเพื่อให้ลูกค้าอ่านเรื่องน่ารู้เกี่ยวกับสินค้า"
           action={
             <Link href="/admin/articles/new" className={buttonStyles()}>
@@ -78,12 +81,14 @@ export default async function AdminArticlesPage({ searchParams }: PageProps<'/ad
                     <tr key={a.id} className="hover:bg-surface-alt/50">
                       <Td className="font-medium">
                         <span className="flex items-center gap-3">
-                          <ArticleCover src={a.cover} alt="" className="w-16 shrink-0 rounded-md" />
+                          <span className="w-16 shrink-0 overflow-hidden rounded-md">
+                            <ArticleCover src={a.cover} alt="" />
+                          </span>
                           <span className="min-w-0">{a.title}</span>
                         </span>
                       </Td>
                       <Td className="font-mono text-xs text-muted">{a.slug}</Td>
-                      <Td className="text-sm text-muted">{formatDateTime(a.publishedAt)}</Td>
+                      <Td className="text-sm whitespace-nowrap text-muted">{formatDateTime(a.publishedAt)}</Td>
                       <Td>
                         <Badge tone={s.tone}>{s.label}</Badge>
                       </Td>

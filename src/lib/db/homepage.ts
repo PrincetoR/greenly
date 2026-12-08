@@ -1,6 +1,7 @@
 import 'server-only';
 import type { HeroSlide, HomePopup, Homepage } from '@/lib/types';
-import { newId, nowIso, readDocument, updateDocument } from './store';
+import { readDocument, updateDocument } from './documents';
+import { newId, nowIso } from './ids';
 
 const NAME = 'homepage';
 

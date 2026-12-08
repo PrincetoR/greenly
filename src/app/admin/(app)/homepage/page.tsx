@@ -2,7 +2,6 @@ import Link from 'next/link';
 import { requirePermission } from '@/lib/auth/session';
 import { getHomepage } from '@/lib/db/homepage';
 import { deleteSlide, updateAutoplay } from '@/lib/actions/homepage';
-import { PageHeader } from '@/components/admin/page-header';
 import { PopupForm, SlideForm } from '@/components/admin/homepage-forms';
 import { ProductImage } from '@/components/product-image';
 import { Card, CardHeader } from '@/components/ui/card';
@@ -25,16 +24,8 @@ export default async function HomepageAdminPage({ searchParams }: PageProps<'/ad
 
   return (
     <div>
-      <PageHeader
-        title="หน้าแรก"
-        description="สไลด์แบนเนอร์ด้านบนของหน้าแรก และป๊อปอัปที่เด้งตอนลูกค้าเข้าเว็บ"
-        action={
-          <Link href="/" target="_blank" className={buttonStyles({ variant: 'secondary' })}>
-            เปิดหน้าแรก
-          </Link>
-        }
-      />
-      {typeof sp.saved === 'string' && SAVED[sp.saved] && <Alert tone="ok" className="mb-4">{SAVED[sp.saved]}</Alert>}
+      <h1 className="sr-only">หน้าแรก</h1>
+      {typeof sp.saved === 'string' && SAVED[sp.saved] && <Alert tone="ok" className="mb-3">{SAVED[sp.saved]}</Alert>}
 
       <div className="flex flex-col gap-3">
         <Card>
@@ -51,6 +42,9 @@ export default async function HomepageAdminPage({ searchParams }: PageProps<'/ad
                 <Button type="submit" variant="secondary" size="sm">
                   บันทึก
                 </Button>
+                <Link href="/" target="_blank" className={buttonStyles({ variant: 'ghost', size: 'sm' })}>
+                  เปิดหน้าแรก
+                </Link>
               </form>
             }
           />

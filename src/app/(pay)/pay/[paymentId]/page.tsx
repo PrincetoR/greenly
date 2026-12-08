@@ -5,6 +5,7 @@ import { findOrder } from '@/lib/db/orders';
 import { getSettings } from '@/lib/db/settings';
 import { availableChannels } from '@/lib/payments/beam';
 import { isExpired } from '@/lib/payments/service';
+import { isDemo } from '@/lib/env';
 import { formatBaht } from '@/lib/money';
 import { PAYMENT_STATUS_LABEL } from '@/lib/orders/labels';
 import { buttonStyles } from '@/components/ui/button';
@@ -15,6 +16,8 @@ export const metadata = { title: 'ชำระเงิน' };
 
 /** หน้าชำระเงินของแอป — ลูกค้าเลือกวิธีชำระ แล้ว "จำลอง" ผลสำเร็จ/ไม่สำเร็จ (ของจริงหลังบ้านเชื่อม API Beam เอง ไม่โชว์แบรนด์ให้ลูกค้าเห็น) */
 export default async function PayPage({ params, searchParams }: PageProps<'/pay/[paymentId]'>) {
+  // หน้านี้ทั้งหน้าเป็นตัวจำลอง (ฟอร์มบัตร/QR ปลอม) — นอกโหมดสาธิตไม่มีให้เข้า
+  if (!isDemo()) notFound();
   const { paymentId } = await params;
   const sp = await searchParams;
   const [payment, settings] = await Promise.all([findPayment(paymentId), getSettings()]);
@@ -27,7 +30,7 @@ export default async function PayPage({ params, searchParams }: PageProps<'/pay/
     const succeeded = payment.status === 'succeeded';
     return (
       <div className="mx-auto max-w-md px-4 py-16 text-center">
-        <span className={`mx-auto flex size-16 items-center justify-center rounded-full ${succeeded ? 'bg-ok-soft text-ok' : expired ? 'bg-surface-alt text-muted' : 'bg-danger-soft text-danger'}`} aria-hidden>
+        <span className={`mx-auto flex size-16 items-center justify-center rounded-full ${succeeded ? 'bg-ok-soft text-ok-ink' : expired ? 'bg-surface-alt text-muted' : 'bg-danger-soft text-danger-ink'}`} aria-hidden>
           {succeeded ? <CheckCircle2 className="size-8" /> : expired ? <Clock className="size-8" /> : <XCircle className="size-8" />}
         </span>
         <h1 className="mt-4 text-2xl font-bold">{succeeded ? 'ชำระเงินสำเร็จ' : expired ? 'รายการชำระหมดอายุ' : PAYMENT_STATUS_LABEL[payment.status]}</h1>

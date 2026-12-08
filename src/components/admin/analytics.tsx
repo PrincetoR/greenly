@@ -32,7 +32,7 @@ export function Delta({ value, label = 'เทียบช่วงก่อน'
   const rounded = Math.round(value * 10) / 10;
   const Icon = rounded > 0 ? TrendingUp : rounded < 0 ? TrendingDown : Minus;
   return (
-    <span className={cn('inline-flex items-center gap-1 text-xs font-semibold', rounded > 0 ? 'text-ok' : rounded < 0 ? 'text-danger' : 'text-muted', className)}>
+    <span className={cn('inline-flex items-center gap-1 text-xs font-semibold', rounded > 0 ? 'text-ok-ink' : rounded < 0 ? 'text-danger-ink' : 'text-muted', className)}>
       <Icon className="size-3.5" aria-hidden />
       {rounded > 0 ? '+' : ''}
       {rounded.toLocaleString('th-TH', { maximumFractionDigits: 1 })}%<span className="font-normal text-muted"> {label}</span>
@@ -85,7 +85,7 @@ export function BarChart({ points, labelEvery = 1 }: { points: SalesPoint[]; lab
           <ul className="absolute inset-0 flex items-end gap-[3px]" aria-label="ยอดขายต่อช่วง">
             {points.map((p, i) => (
               <li key={p.key} className="flex h-full flex-1 items-end" title={`${p.label} · ${formatBaht(p.revenue)} · ${p.orders} ออเดอร์`}>
-                <div className={cn('w-full bg-brand', i < points.length - 1 && 'opacity-55')} style={{ height: `${Math.max(p.revenue > 0 ? 1 : 0, (p.revenue / max) * 100)}%` }} />
+                <div className={cn('w-full bg-aqua', i < points.length - 1 && 'opacity-55')} style={{ height: `${Math.max(p.revenue > 0 ? 1 : 0, (p.revenue / max) * 100)}%` }} />
               </li>
             ))}
           </ul>

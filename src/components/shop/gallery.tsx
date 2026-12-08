@@ -57,7 +57,7 @@ export function Gallery({ images, alt }: { images: string[]; alt: string }) {
                   onClick={() => go(i)}
                   aria-label={`รูปที่ ${i + 1}`}
                   aria-current={i === index}
-                  className={cn('block size-16 overflow-hidden rounded-lg ring-2 transition-colors', i === index ? 'ring-brand' : 'ring-line hover:ring-muted')}
+                  className={cn('block size-16 overflow-hidden rounded-lg ring-2 transition-colors', i === index ? 'ring-aqua' : 'ring-line hover:ring-muted')}
                 >
                   <ProductImage src={src} alt="" className="size-16" />
                 </button>

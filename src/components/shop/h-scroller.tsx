@@ -78,7 +78,7 @@ export function HScroller({ children, className, gridClassName, ariaLabel }: { c
                 aria-selected={i === page}
                 aria-label={`หน้า ${i + 1}`}
                 onClick={() => ref.current?.scrollTo({ left: i * ref.current.clientWidth, behavior: 'smooth' })}
-                className={cn('h-1.5 rounded-full transition-all', i === page ? 'w-5 bg-brand' : 'w-1.5 bg-line hover:bg-muted')}
+                className={cn('h-1.5 rounded-full transition-all', i === page ? 'w-5 bg-sea' : 'w-1.5 bg-line hover:bg-muted')}
               />
             ))}
           </div>

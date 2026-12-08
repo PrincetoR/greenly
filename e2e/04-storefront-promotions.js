@@ -1,8 +1,7 @@
-const { BASE, launch, login, shot, ok, DATA, SHOT } = require('./lib');
+const { BASE, launch, login, shot, ok, SHOT, read, write } = require('./lib');
 const fs = require('fs');
-const PROMOS = DATA + '/promotions.json';
-const readPromos = () => JSON.parse(fs.readFileSync(PROMOS, 'utf8'));
-const writePromos = (p) => fs.writeFileSync(PROMOS, JSON.stringify(p, null, 2) + '\n');
+const readPromos = () => read('promotions');
+const writePromos = (p) => write('promotions', p);
 
 (async () => {
   const { browser, page } = await launch();
@@ -68,10 +67,11 @@ const writePromos = (p) => fs.writeFileSync(PROMOS, JSON.stringify(p, null, 2) +
   // โครงเดียวกับหน้ารายการสินค้า (พี่ต่อสั่ง 2026-09-15): card หมวดซ้าย ตัวเลข = จำนวนโปรที่เข้าร่วม · โปรทั้งร้านนับทุกหมวด · เลือกหมวดแล้วกรอง
   const pl = await page.evaluate(() => {
     const rows = [...document.querySelectorAll('main aside nav ul a')].map((a) => { const [n, c] = a.querySelectorAll('span'); return { label: n.textContent, count: Number(c.textContent) }; });
-    return { title: document.querySelector('main aside nav p').textContent, rows, asideTop: document.querySelector('main aside nav').getBoundingClientRect().top, h1Top: document.querySelector('main h1').getBoundingClientRect().top };
+    const nav = document.querySelector('main aside nav');
+    return { title: nav.getAttribute('aria-label'), rows, asideTop: nav.getBoundingClientRect().top, searchTop: document.querySelector('main input[type=search]').getBoundingClientRect().top };
   });
   const row = (l) => pl.rows.find((r) => r.label === l)?.count;
-  ok(pl.title === 'หมวดหมู่สินค้า' && pl.asideTop === pl.h1Top && row('ทั้งหมด') === 5, `promotions: card หมวดซ้ายเหมือนหน้ารายการ · ทั้งหมด ${row('ทั้งหมด')}`);
+  ok(pl.title === 'หมวดหมู่สินค้า' && pl.asideTop === pl.searchTop && row('ทั้งหมด') === 5, `promotions: ขอบบน card หมวดหมู่ตรงกับช่องค้นหา · ทั้งหมด ${row('ทั้งหมด')}`);
   // SAVE100 (ทั้งร้าน) นับทุกหมวด → ทุกหมวด ≥ 1 · เครื่องดื่ม = SAVE100 + ลด 20% + MATCHA50 (สินค้า p-002 อยู่หมวดเครื่องดื่ม) = 3 · อาหารเสริม = SAVE100 + Flash Sale = 2
   ok(pl.rows.every((r) => r.count >= 1) && row('เครื่องดื่มสุขภาพ') === 3 && row('อาหารเสริม') === 2 && row('ชาและกาแฟ') === 1, `promotions: จำนวนต่อหมวด (เครื่องดื่ม ${row('เครื่องดื่มสุขภาพ')} · อาหารเสริม ${row('อาหารเสริม')} · ชา ${row('ชาและกาแฟ')})`);
   await page.click('main aside nav a:has-text("อาหารเสริม")');
@@ -90,7 +90,7 @@ const writePromos = (p) => fs.writeFileSync(PROMOS, JSON.stringify(p, null, 2) +
   ok((await page.locator('main a[href^="/product/"]').count()) === 4 && (await page.textContent('h1')).includes('ซื้อ 2 แถม 1'), 'products?promo= filters to scope');
 
   // product detail: price tag lg + promo box + remaining quota
-  await page.goto(`${BASE}/product/คอมบูชารสขิงมะนาว-330-มล-p-003`);
+  await page.goto(`${BASE}/product/sku-0003`);
   ok(await page.locator('text=-20%').first().isVisible(), 'detail: -20% chip');
   ok(await page.locator('text=ราคาโปรเหลือ 5 ชิ้น').isVisible(), 'detail: per-product quota remaining 5');
   ok((await page.locator('span.line-through:has-text("฿95")').count()) === 1, 'detail: original strikethrough');
@@ -102,7 +102,7 @@ const writePromos = (p) => fs.writeFileSync(PROMOS, JSON.stringify(p, null, 2) +
   const orig = { s: drinks.startsAt, e: drinks.endsAt };
   drinks.startsAt = new Date(Date.now() + 3600e3).toISOString();
   writePromos(promos);
-  await page.goto(`${BASE}/product/คอมบูชารสขิงมะนาว-330-มล-p-003`);
+  await page.goto(`${BASE}/product/sku-0003`);
   ok((await page.locator('text=-20%').count()) === 0 && (await page.locator('span.line-through').count()) === 0, 'future startsAt → no discount');
   await page.goto(`${BASE}/promotions`);
   ok((await page.locator('article', { hasText: 'ลด 20% เครื่องดื่มสุขภาพ' }).locator('text=เริ่มใน').count()) === 1, 'future → listed under upcoming');
@@ -115,7 +115,6 @@ const writePromos = (p) => fs.writeFileSync(PROMOS, JSON.stringify(p, null, 2) +
   writePromos(promos);
 
   // quota exhausted via fake orders → promo disappears
-  const ORDERS = DATA + '/orders.json';
   const fakeOrders = Array.from({ length: 50 }, (_, i) => ({
     id: `fake-${i}`, orderNo: `FAKE-${i}`, status: 'paid',
     customer: { name: 'x', phone: `08${String(i).padStart(8, '0')}`, email: '', address: '' },
@@ -123,18 +122,18 @@ const writePromos = (p) => fs.writeFileSync(PROMOS, JSON.stringify(p, null, 2) +
     promotionUsages: [{ promotionId: 'promo-save100', productId: null, qty: 1 }],
     paymentMethod: 'cod', note: '', createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
   }));
-  fs.writeFileSync(ORDERS, JSON.stringify(fakeOrders, null, 2));
+  write('orders', fakeOrders);
   await page.goto(`${BASE}/promotions`);
   ok((await page.locator('main article', { hasText: 'SAVE100' }).count()) === 0, 'coupon quota 50/50 → hidden from storefront');
   await login(page, 'admin');
   await page.goto(`${BASE}/admin/promotions`);
   ok(await page.locator('li', { hasText: 'SAVE100' }).locator('span:has-text("ครบสิทธิ์แล้ว")').first().isVisible(), 'admin: status ครบสิทธิ์แล้ว + progress');
   ok((await page.locator('li', { hasText: 'SAVE100' }).textContent()).includes('50/50'), 'admin: usage 50/50');
-  fs.writeFileSync(ORDERS, '[]\n');
+  write('orders', '[]');
 
   // mobile
   await page.setViewportSize({ width: 375, height: 800 });
-  for (const path of ['/', '/promotions', '/product/คอมบูชารสขิงมะนาว-330-มล-p-003']) {
+  for (const path of ['/', '/promotions', '/product/sku-0003']) {
     await page.goto(BASE + path);
     const sw = await page.evaluate(() => document.documentElement.scrollWidth);
     ok(sw <= 375, `mobile no h-scroll ${path} (${sw})`);

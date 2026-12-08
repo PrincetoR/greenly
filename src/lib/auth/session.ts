@@ -5,6 +5,7 @@ import { findUser } from '@/lib/db/users';
 import type { Role, User } from '@/lib/types';
 import { isStaffRole, roleCan, type Permission } from './roles';
 import { SESSION_TTL_SEC, decodeToken, encodeToken } from './token';
+import { isOpenAdmin } from '@/lib/env';
 
 export const SESSION_COOKIE = 'ec_session';
 
@@ -12,6 +13,9 @@ export interface Session {
   user: Pick<User, 'id' | 'username' | 'name' | 'role'>;
   role: Role;
 }
+
+/** ตัวตนสมมติตอนเปิดหลังบ้านโดยไม่ login — ใช้แค่ใน requireSession หน้าร้านจึงยังเห็นเป็น guest */
+const OPEN_ADMIN_SESSION: Session = { user: { id: 'open-admin', username: 'open-admin', name: 'ผู้ดูแล (โหมดพัฒนา)', role: 'admin' }, role: 'admin' };
 
 /**
  * อ่าน session ปัจจุบัน — server component / server action เท่านั้น
@@ -35,6 +39,8 @@ export async function createSession(user: User): Promise<void> {
     path: '/',
     httpOnly: true,
     sameSite: 'lax',
+    // production ส่งผ่าน HTTPS เท่านั้น (localhost เป็น http เลยเปิดเฉพาะ production)
+    secure: process.env.NODE_ENV === 'production',
     maxAge: SESSION_TTL_SEC,
   });
 }
@@ -46,7 +52,10 @@ export async function destroySession(): Promise<void> {
 /** ใช้บนสุดของ layout/page หลังบ้าน — ยังไม่ล็อกอินให้เด้งไปหน้า login · ลูกค้าที่ login ไม่ใช่พนักงาน → กลับโปรไฟล์ */
 export async function requireSession(): Promise<Session> {
   const session = await getSession();
-  if (!session) redirect('/admin/login');
+  if (!session) {
+    if (isOpenAdmin()) return OPEN_ADMIN_SESSION;
+    redirect('/admin/login');
+  }
   if (!isStaffRole(session.role)) redirect('/account');
   return session;
 }

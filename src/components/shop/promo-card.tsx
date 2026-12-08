@@ -10,7 +10,7 @@ import { PromoCardView, type PromoCardData } from './promo-card-view';
 export function promoHref(promo: Promotion, categories: Category[]): string {
   if (promo.scope.kind === 'categories' && promo.scope.ids.length === 1) {
     const c = categories.find((c) => c.id === promo.scope.ids[0]);
-    if (c) return `/category/${c.slug}`;
+    if (c) return `/products/category/${c.slug}`;
   }
   return `/products?promo=${promo.id}`;
 }
@@ -43,7 +43,7 @@ export function PromoCard({
     promo.scope.kind === 'products'
       ? promo.scope.ids.map((id) => products.find((p) => p.id === id)).filter((p): p is Product => Boolean(p)).map((p) => ({ label: p.name, sub: formatBaht(p.price), href: `/product/${p.slug}` }))
       : promo.scope.kind === 'categories'
-        ? promo.scope.ids.map((id) => categories.find((c) => c.id === id)).filter((c): c is Category => Boolean(c)).map((c) => ({ label: c.name, sub: `${products.filter((p) => p.categoryId === c.id && p.active).length} สินค้า`, href: `/category/${c.slug}` }))
+        ? promo.scope.ids.map((id) => categories.find((c) => c.id === id)).filter((c): c is Category => Boolean(c)).map((c) => ({ label: c.name, sub: `${products.filter((p) => p.categoryId === c.id && p.active).length} สินค้า`, href: `/products/category/${c.slug}` }))
         : [];
 
   const conditions: string[] = [];

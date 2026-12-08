@@ -5,11 +5,12 @@ import { redirect } from 'next/navigation';
 import { requirePermission } from '@/lib/auth/session';
 import { findOrder, listOrders, updateOrder, withEvent } from '@/lib/db/orders';
 import { restoreStock } from '@/lib/db/products';
-import { nowIso } from '@/lib/db/store';
+import { nowIso } from '@/lib/db/ids';
 import { getSettings, saveSettings } from '@/lib/db/settings';
 import { NEXT_STATUS, ORDER_STATUS_LABEL } from '@/lib/orders/labels';
 import { carrierById, isCarrierId } from '@/lib/shipping/carriers';
 import { isMockDelivered } from '@/lib/shipping/tracking';
+import { isDemo } from '@/lib/env';
 import { refundPayment } from '@/lib/payments/service';
 import { updatePayment } from '@/lib/db/payments';
 import type { Order, OrderStatus } from '@/lib/types';
@@ -124,6 +125,7 @@ export async function bulkStartPacking(formData: FormData): Promise<void> {
  */
 export async function syncTrackingMock(): Promise<void> {
   await requirePermission('order.manage');
+  if (!isDemo()) redirect('/admin/shipping');
   const orders = await listOrders({ status: 'shipped' });
   const now = new Date();
   let n = 0;

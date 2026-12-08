@@ -1,6 +1,6 @@
-const { BASE, launch, login, shot, ok, DATA, SHOT } = require('./lib');
+const { BASE, launch, login, shot, ok, SHOT, read } = require('./lib');
 const fs = require('fs');
-const readPromos = () => JSON.parse(fs.readFileSync(DATA + '/promotions.json', 'utf8'));
+const readPromos = () => read('promotions');
 
 (async () => {
   const { browser, page } = await launch();

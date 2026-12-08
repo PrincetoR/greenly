@@ -13,7 +13,7 @@ export function TrackingTimeline({ events }: { events: TrackingEvent[] }) {
         const latest = i === 0;
         return (
           <li key={e.at + e.title} className="relative text-sm">
-            <span className={cn('absolute -left-[29px] top-0.5 flex size-4 items-center justify-center rounded-full bg-surface', latest ? (e.kind === 'returned' ? 'text-danger' : e.kind === 'delivered' ? 'text-ok' : 'text-brand') : 'text-muted')} aria-hidden>
+            <span className={cn('absolute -left-[29px] top-0.5 flex size-4 items-center justify-center rounded-full bg-surface', latest ? (e.kind === 'returned' ? 'text-danger-ink' : e.kind === 'delivered' ? 'text-ok-ink' : 'text-brand') : 'text-muted')} aria-hidden>
               <Icon className="size-4" />
             </span>
             <p className={cn('leading-tight', latest ? 'font-semibold' : '')}>{e.title}</p>

@@ -1,38 +1,43 @@
 @import "tailwindcss";
+@import './side-icons.css';
 
 /*
  * Design tokens — ที่เดียวของสี/ระยะ/ความมน
  * ร้านค้าใช้โทนสว่างโทนเดียว (color-scheme: light) เพื่อให้แบรนด์คงที่ทุกอุปกรณ์
- * เปลี่ยนแบรนด์ = แก้ --brand / --accent ที่นี่
+ * สีแบรนด์และสีสื่อสถานะกำหนดจากที่นี่
  */
 :root {
   color-scheme: light;
 
-  --bg: #f7f8f6;
+  --bg: #f8fdfd;
   --surface: #ffffff;
-  --surface-alt: #eef1ec;
-  --line: #dde3d9;
-  --ink: #1b2420;
-  --muted: #64706a;
+  --surface-alt: #f1fafa;
+  --line: #e3f1f2;
+  --ink: #1d3b41;
+  --muted: #58757a;
 
-  --brand: #1e8a4c;
-  --brand-hover: #176f3d;
-  --brand-soft: #e3f3ea;
+  /* สีหลัก Aqua Splash สำหรับจอ */
+  --aqua-splash: #85cfd1;
+  --aqua-deep: #4aaeb3; /* เฉดเดียวกับ aqua-splash แต่เข้มขึ้น สำหรับตัวอักษรลิงก์ */
+  --brand: #0d747c;
+  --brand-bar: var(--aqua-splash);
+  --brand-soft: color-mix(in oklch, var(--aqua-splash) 24%, var(--surface));
 
-  /* สีของโปรโมชัน/ป้ายลด — ตั้งใจให้ตัดกับ brand */
-  --accent: #e0562b;
-  --accent-soft: #fdeae3;
-  /* สีเน้นของโลโก้ ("ly") — ทอง/อำพัน ตัดกับเขียวแบรนด์ แยกจาก accent ของป้ายโปร */
-  --logo-accent: #d98a0c;
+  /* สีโปรโมชันและสถานะใช้พื้นอ่อนกับข้อความเฉดเดียวกัน · แดง/เขียว: --danger/--ok ใช้กับขอบและพื้น ส่วนตัวอักษร/ไอคอนใช้ -ink (สีสดอ่านบนพื้นอ่อนไม่ออก) */
+  --accent: #995b46;
+  --accent-soft: #fcf0ea;
+  --logo-accent: var(--aqua-splash);
 
-  --danger: #d13438;
-  --danger-soft: #fde8e8;
-  --ok: #17855c;
-  --ok-soft: #e1f4ec;
-  --warn: #b7791f;
-  --warn-soft: #fdf3dc;
-  --info: #2563eb;
-  --info-soft: #e5edff;
+  --danger: #ff8399;
+  --danger-ink: #c2304e;
+  --danger-soft: #fff4f4;
+  --ok: #39dca8;
+  --ok-ink: #0c7a58;
+  --ok-soft: #f1fcf6;
+  --warn: #886522;
+  --warn-soft: #fbf3e3;
+  --info: #446986;
+  --info-soft: #eaf3f9;
 
   /* มุมมนเดียวทั้งระบบ 6px (พี่ต่อสั่ง) — การ์ด ปุ่ม ช่องกรอก แถบเมนู ใช้ค่านี้หมด · วงกลม/pill ยังเป็น rounded-full */
   --radius: 6px;
@@ -43,6 +48,20 @@
    * ตรงกับขอบขวาของ card หมวดหมู่เป๊ะ (พี่ต่อ perfectionist)
    */
   --aside-w: 220px;
+
+  /* ความสูงแถบสถานะที่ค้างบนจอ (md+) — header และของ sticky ทุกตัวบวกค่านี้ · html.bar-tucked = หดแล้ว (StatusBarTuck) */
+  --bar-h: 0px;
+}
+@media (min-width: 48rem) {
+  :root {
+    --bar-h: 24px;
+  }
+  html.bar-tucked {
+    --bar-h: 0px;
+  }
+  html.bar-tucked .status-bar {
+    transform: translateY(-100%);
+  }
 }
 
 @theme inline {
@@ -52,15 +71,19 @@
   --color-line: var(--line);
   --color-ink: var(--ink);
   --color-muted: var(--muted);
+  --color-aqua: var(--aqua-splash);
+  --color-aqua-deep: var(--aqua-deep);
   --color-brand: var(--brand);
-  --color-brand-hover: var(--brand-hover);
+  --color-brand-bar: var(--brand-bar);
   --color-brand-soft: var(--brand-soft);
   --color-accent: var(--accent);
   --color-accent-soft: var(--accent-soft);
   --color-logo-accent: var(--logo-accent);
   --color-danger: var(--danger);
+  --color-danger-ink: var(--danger-ink);
   --color-danger-soft: var(--danger-soft);
   --color-ok: var(--ok);
+  --color-ok-ink: var(--ok-ink);
   --color-ok-soft: var(--ok-soft);
   --color-warn: var(--warn);
   --color-warn-soft: var(--warn-soft);
@@ -72,6 +95,23 @@
   --radius-lg: var(--radius);
   --radius-xl: var(--radius);
   --font-sans: var(--font-thai), ui-sans-serif, system-ui, sans-serif;
+}
+
+/*
+ * พื้นสีหลัก #85CFD1 เรียบ — ตัวหนังสือ/ไอคอนบนพื้นนี้เป็นสีขาวเสมอ (พี่ต่อสั่ง 2026-12-08)
+ * ห้ามไล่เฉดบนของชิ้นเล็ก (ดูนูน)
+ */
+@utility bg-sea {
+  background-color: var(--aqua-splash);
+}
+
+/* เส้นบนสุด + แถบสถานะ: สีหลักเรียบ (มีตัวหนังสือขาว จึงไล่เฉดไปทางสีอ่อนไม่ได้) */
+@utility bg-sea-bar {
+  background-color: var(--aqua-splash);
+}
+
+@utility brand-action {
+  @apply bg-aqua text-white hover:brightness-95;
 }
 
 @layer base {
@@ -119,15 +159,49 @@
     user-select: text;
   }
   body {
+    /* พื้นเรียบเท่านั้น — แถบ sticky หน้ารายการใช้ bg-page ทึบ ถ้าไล่เฉดจะเห็นเป็นกล่อง */
     background: var(--bg);
     color: var(--ink);
     /* ข้อความไทยหายใจได้ดีขึ้นที่ line-height สูงกว่าค่าเริ่มต้นเล็กน้อย */
     line-height: 1.6;
   }
   :focus-visible {
-    outline: 2px solid var(--brand);
+    outline: 2px solid var(--aqua-splash);
     outline-offset: 2px;
     border-radius: 6px;
+  }
+  /*
+   * checkbox / radio สีหลัก เครื่องหมายสีขาว (พี่ต่อสั่ง 2026-12-08)
+   * ต้องวาดเอง — ใช้ accent-color กับสีอ่อน เบราว์เซอร์จะเลือกเครื่องหมายสีดำให้เอง
+   */
+  input[type="checkbox"],
+  input[type="radio"] {
+    appearance: none;
+    width: 1rem;
+    height: 1rem;
+    flex-shrink: 0;
+    border: 1.5px solid color-mix(in oklch, var(--muted) 45%, transparent);
+    border-radius: 4px;
+    background: var(--surface) center / 100% no-repeat;
+    cursor: pointer;
+  }
+  input[type="radio"] {
+    border-radius: 9999px;
+  }
+  input[type="checkbox"]:checked {
+    border-color: var(--aqua-splash);
+    background-color: var(--aqua-splash);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='white' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 8.5l3 3 6-7'/%3E%3C/svg%3E");
+  }
+  input[type="radio"]:checked {
+    border-color: var(--aqua-splash);
+    background-color: var(--aqua-splash);
+    background-image: radial-gradient(circle, #fff 0 28%, transparent 34%);
+  }
+  input[type="checkbox"]:disabled,
+  input[type="radio"]:disabled {
+    cursor: default;
+    opacity: 0.5;
   }
   /* ช่องกรอกทุกชนิดหน้าตาเดียวกัน ไม่ต้องใส่ class ซ้ำทุกที่ */
   input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
@@ -140,14 +214,17 @@
     padding: 0.5rem 0.75rem;
     font: inherit;
     color: var(--ink);
-    transition: border-color 120ms, box-shadow 120ms;
+    transition: border-color 120ms;
+  }
+  input::placeholder,
+  textarea::placeholder {
+    color: var(--muted);
   }
   input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):focus,
   select:focus,
   textarea:focus {
     outline: none;
-    border-color: var(--brand);
-    box-shadow: 0 0 0 3px var(--brand-soft);
+    border-color: var(--aqua-splash);
   }
   input[aria-invalid="true"],
   select[aria-invalid="true"],
@@ -173,39 +250,20 @@
 }
 
 @layer utilities {
-  /*
-   * เส้นคั่นที่มีหัวลูกศรชี้ลง (ใช้ใต้หัว "หมวดหมู่สินค้า") — ตัวเส้นคือ border-top ที่ตำแหน่งเดิม
-   * ลูกศร = สี่เหลี่ยม 8px หมุน 45° วางคร่อมเส้น ครึ่งบนพื้นขาวบังเส้น ครึ่งล่างโชว์ขอบ 2 ด้านเป็นรูป V
-   */
-  .divider-caret {
-    position: relative;
-  }
-  .divider-caret::after {
-    content: '';
-    position: absolute;
-    left: 20px;
-    top: -1px;
-    width: 8px;
-    height: 8px;
-    background: var(--surface);
-    border-right: 1px solid var(--line);
-    border-bottom: 1px solid var(--line);
-    transform: translateY(-50%) rotate(45deg);
-  }
   /* หน้าแรกขณะแถบแบนเนอร์ยังอยู่ใต้ header (class จาก HeroHeaderSync): เส้นล่าง header โปร่ง — เส้นล่างของแถบทำหน้าที่แทนจนเลื่อนขึ้นมาถึง · ยังกินที่ 1px เท่าเดิม ไม่ให้ layout ขยับ */
   html.hero-at-top .site-header {
     border-bottom-color: transparent;
   }
   /*
-   * hover ของการ์ดที่คลิกได้ทั้งเว็บ (พี่ต่อชอบแบบการ์ดหมวดหมู่หน้าแรก): ขอบเป็นสีแบรนด์ + พื้นอมเขียวจาง
-   * ใช้คู่กับ `group` แล้ว `group-hover:text-brand` ที่ชื่อ/หัวข้อได้ · ไม่ใช้เงา (เคยเป็น shadow-md/lg)
+   * hover ของการ์ดที่คลิกได้ทั้งเว็บ (พี่ต่อชอบแบบการ์ดหมวดหมู่หน้าแรก): ขอบเป็นสีแบรนด์ + พื้นสี aqua จาง
+   * ใช้คู่กับ `group` แล้ว `group-hover:text-aqua-deep` ที่ชื่อ/หัวข้อได้ · ไม่ใช้เงา (เคยเป็น shadow-md/lg)
    */
   .card-hover {
     transition-property: border-color, background-color;
     transition-duration: 150ms;
   }
   .card-hover:hover {
-    border-color: var(--brand);
+    border-color: var(--aqua-splash);
     background-color: color-mix(in srgb, var(--brand-soft) 40%, var(--surface));
   }
   /*
@@ -228,7 +286,7 @@
       grid-column: var(--c-l);
     }
   }
-  /* แถบขาววิ่งบนเส้นเขียว 2px ตอนกำลังโหลดหน้า (TopLine) */
+  /* แถบขาววิ่งบนเส้นสีแบรนด์ตอนกำลังโหลดหน้า (TopLine) */
   .top-line-sweep {
     animation: top-line-sweep 1s linear infinite;
   }

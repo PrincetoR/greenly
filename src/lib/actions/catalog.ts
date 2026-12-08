@@ -7,7 +7,7 @@ import type { Category } from '@/lib/types';
 import * as categories from '@/lib/db/categories';
 import * as products from '@/lib/db/products';
 import { categorySchema, productSchema } from '@/lib/validation/catalog';
-import { fieldErrors, formValues, type FormState } from '@/lib/validation/common';
+import { fieldErrors, formValues, slugify, type FormState } from '@/lib/validation/common';
 
 function revalidateCatalog() {
   // ทั้งหน้าร้านและหลังบ้านอ่านชุดข้อมูลเดียวกัน
@@ -21,7 +21,6 @@ export async function saveCategory(_prev: FormState, formData: FormData): Promis
   const id = String(formData.get('id') ?? '');
   const parsed = categorySchema.safeParse({
     name: formData.get('name'),
-    slug: formData.get('slug'),
     sortOrder: formData.get('sortOrder') ?? '0',
     active: formData.get('active'),
     image: formData.get('image') ?? '',
@@ -29,14 +28,15 @@ export async function saveCategory(_prev: FormState, formData: FormData): Promis
   });
   if (!parsed.success) return { errors: fieldErrors(parsed.error), values: formValues(formData) };
 
-  const dup = await categories.findCategoryBySlug(parsed.data.slug);
-  if (dup && dup.id !== id) return { errors: { slug: 'slug นี้ถูกใช้แล้ว' }, values: formValues(formData) };
+  const slug = slugify(parsed.data.name);
+  const dup = await categories.findCategoryBySlug(slug);
+  if (dup && dup.id !== id) return { errors: { name: 'มีหมวดหมู่ชื่อนี้แล้ว' }, values: formValues(formData) };
 
-  const data = { ...parsed.data, icon: parsed.data.icon as Category['icon'] };
+  const data = { ...parsed.data, slug, icon: parsed.data.icon as Category['icon'] };
   if (id) await categories.updateCategory(id, data);
   else await categories.createCategory(data);
   revalidateCatalog();
-  redirect('/admin/categories');
+  redirect('/admin/categories?saved=1');
 }
 
 export async function deleteCategory(formData: FormData): Promise<void> {
@@ -58,7 +58,6 @@ export async function saveProduct(_prev: FormState, formData: FormData): Promise
   const parsed = productSchema.safeParse({
     name: formData.get('name'),
     sku: formData.get('sku'),
-    slug: formData.get('slug'),
     description: formData.get('description') ?? '',
     categoryId: formData.get('categoryId'),
     price: formData.get('price'),
@@ -70,12 +69,14 @@ export async function saveProduct(_prev: FormState, formData: FormData): Promise
   const values = formValues(formData);
   if (!parsed.success) return { errors: fieldErrors(parsed.error), values };
 
-  const dup = await products.findProductBySlug(parsed.data.slug);
-  if (dup && dup.id !== id) return { errors: { slug: 'slug นี้ถูกใช้แล้ว' }, values };
+  // คอลัมน์ slug คือส่วนท้ายของ URL — มาจาก SKU (ตัวเล็ก) ดังนั้น SKU ที่ต่างกันแค่ตัวพิมพ์/เครื่องหมายก็ถือว่าซ้ำ
+  const slug = slugify(parsed.data.sku);
+  const dup = await products.findProductBySlug(slug);
+  if (dup && dup.id !== id) return { errors: { sku: 'SKU นี้ถูกใช้แล้ว' }, values };
   if (!(await categories.findCategory(parsed.data.categoryId))) return { errors: { categoryId: 'ไม่พบหมวดหมู่นี้' }, values };
 
-  if (id) await products.updateProduct(id, parsed.data);
-  else await products.createProduct(parsed.data);
+  if (id) await products.updateProduct(id, { ...parsed.data, slug });
+  else await products.createProduct({ ...parsed.data, slug });
   revalidateCatalog();
   redirect('/admin/products?saved=1');
 }

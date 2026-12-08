@@ -7,7 +7,10 @@ import { findPayment } from '@/lib/db/payments';
 import { readGuestId } from '@/lib/guest';
 import { requirePermission } from '@/lib/auth/session';
 import { isBeamChannelId } from '@/lib/payments/beam';
-import { isExpired, refundPayment, settleMockPayment, startBeamPayment } from '@/lib/payments/service';
+import { isExpired, onlinePaymentAvailable, refundPayment, startBeamPayment } from '@/lib/payments/service';
+import { settleMockPayment } from '@/lib/payments/mock';
+import { getSettings } from '@/lib/db/settings';
+import { isDemo } from '@/lib/env';
 
 /** ลูกค้ากด "ชำระเงิน" จากหน้าออเดอร์ที่ยังรอชำระ — ใช้รายการเดิมถ้ายังไม่หมดอายุ ไม่งั้นสร้างใหม่ */
 export async function payOrder(formData: FormData): Promise<void> {
@@ -15,6 +18,8 @@ export async function payOrder(formData: FormData): Promise<void> {
   const [order, guestId] = await Promise.all([findOrderByNo(orderNo), readGuestId()]);
   if (!order || !guestId || !order.guestIds.includes(guestId)) redirect('/orders');
   if (order.status !== 'pending' || order.paymentMethod !== 'beam') redirect(`/order/${order.orderNo}`);
+  // ปิดรับชำระออนไลน์อยู่ (production ที่ยังไม่ต่อ Beam จริง) → ไม่สร้างรายการ ให้ติดต่อร้าน
+  if (!onlinePaymentAvailable(await getSettings())) redirect(`/order/${order.orderNo}?failed=1`);
   const current = order.payment?.paymentId ? await findPayment(order.payment.paymentId) : undefined;
   if (current && current.status === 'pending' && !isExpired(current)) redirect(`/pay/${current.id}`);
   const payment = await startBeamPayment(order);
@@ -23,6 +28,7 @@ export async function payOrder(formData: FormData): Promise<void> {
 
 /** ผลจากหน้า Beam (mock) — ของจริงคือ webhook จาก Beam ไม่ใช่ปุ่มที่ลูกค้ากด */
 export async function settleMockPaymentAction(formData: FormData): Promise<void> {
+  if (!isDemo()) redirect('/');
   const paymentId = String(formData.get('paymentId') ?? '');
   const channel = String(formData.get('channel') ?? '');
   const outcome = String(formData.get('outcome') ?? '') === 'failed' ? 'failed' : 'succeeded';

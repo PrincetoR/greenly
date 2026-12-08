@@ -1,11 +1,11 @@
 // แดชบอร์ด = KPI 4 ใบ + สถิติ (ยอดขายราย วัน/เดือน/ปี · โปรกระตุ้นยอด · หมวด/สินค้าขายดี) — ใช้ seed เต็ม (มีประวัติออเดอร์ 24 เดือน)
 const { execSync } = require('node:child_process');
 const path = require('node:path');
-const { BASE, DATA, launch, login, shot, ok } = require('./lib');
+const { BASE, launch, login, shot, ok, read } = require('./lib');
 
 (async () => {
   execSync('npm run -s seed', { cwd: path.resolve(__dirname, '..'), stdio: 'ignore' });
-  const orders = JSON.parse(require('node:fs').readFileSync(`${DATA}/orders.json`, 'utf8'));
+  const orders = read('orders');
   ok(orders.length > 300, `seed เต็มมีประวัติออเดอร์ (${orders.length})`);
 
   const { browser, page } = await launch();
@@ -68,9 +68,12 @@ const { BASE, DATA, launch, login, shot, ok } = require('./lib');
   ok((await fade()) === 1 && (await hb()) === 'rgba(0, 0, 0, 0)', 'กลับบนสุด: ชัด 100% เส้นโปร่งอีกครั้ง');
   ok(hero.left === 80 && hero.right === 1200 && hero.bandLeft === 0 && hero.bandRight === 1280 && hero.bandTop === hero.headerBottom && hero.borderTop === '0px', `แถบแบนเนอร์ขาวสุดจอ ต่อจาก header ไม่มีเส้นบน · เนื้อหา 80–1200 (${JSON.stringify(hero)})`);
   await page.hover('[aria-roledescription=carousel]');
+  // สไลด์เลื่อนเองทุก 5 วิ — เทสต์ด้านบนใช้เวลานานพอให้เลื่อนไปแล้ว จึงเทียบกับใบปัจจุบัน (hover แล้วหยุดเลื่อนเอง)
+  const cur = await page.locator('[role=tab][aria-label^="สไลด์"]').evaluateAll((els) => els.findIndex((e) => e.getAttribute('aria-selected') === 'true'));
   await page.click('button[aria-label="สไลด์ถัดไป"]');
   await page.waitForTimeout(800);
-  ok((await page.getAttribute('[role=tab][aria-label="สไลด์ 2"]', 'aria-selected')) === 'true', 'กดถัดไป → สไลด์ 2');
+  const nextNo = ((cur + 1) % 3) + 1;
+  ok((await page.getAttribute(`[role=tab][aria-label="สไลด์ ${nextNo}"]`, 'aria-selected')) === 'true', `กดถัดไป → สไลด์ ${nextNo}`);
   ok((await page.locator('[aria-roledescription=slide]').nth(1).locator('a[href="/products?sort=newest"]').count()) === 1 && (await page.locator('[aria-roledescription=slide] a button, [aria-roledescription=slide] a span[class*="bg-brand"]').count()) === 0, 'สไลด์ 2 คลิกทั้งภาพไป /products?sort=newest ไม่มีปุ่ม');
   ok((await page.locator('h1').count()) === 1, 'หน้าแรกยังมี h1 (ซ่อนไว้)');
 
@@ -119,7 +122,7 @@ const { BASE, DATA, launch, login, shot, ok } = require('./lib');
   await page.click('form[role=dialog] button:has-text("10")');
   await page.waitForFunction(() => [...document.querySelectorAll('main h2')].some((h) => h.textContent.trim() === 'สินค้าขายดี 10 อันดับ'));
   ok((await page.locator('main ol').nth(1).locator('> li').count()) === 10 && (await page.locator('form[role=dialog]').count()) === 0, 'เฟืองสินค้า: กด 10 → หัวข้อ+รายการเป็น 10 อันดับ ป๊อปอัปปิด');
-  ok(JSON.parse(require('node:fs').readFileSync(`${DATA}/settings.json`, 'utf8')).dashboard.topProducts === 10, 'settings.json เก็บ topProducts = 10');
+  ok(read('settings').dashboard.topProducts === 10, 'settings.json เก็บ topProducts = 10');
   await page.click('button[aria-label="ตั้งค่าจำนวนอันดับหมวดหมู่"]');
   await page.click('form[role=dialog] button:has-text("10")');
   await page.waitForFunction(() => [...document.querySelectorAll('main h2')].some((h) => h.textContent.trim() === 'หมวดหมู่ขายดี 10 อันดับ'));

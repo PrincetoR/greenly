@@ -10,7 +10,6 @@ import { formatDateTime } from '@/lib/datetime';
 import { PAYMENT_CHANNEL_LABEL, PAYMENT_STATUS_LABEL, PAYMENT_STATUS_TONE } from '@/lib/orders/labels';
 import { BEAM_CHANNELS, BEAM_FEATURES, BEAM_GROUP_LABEL } from '@/lib/payments/beam';
 import type { PaymentStatus } from '@/lib/types';
-import { PageHeader } from '@/components/admin/page-header';
 import { Card, CardHeader } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Alert } from '@/components/ui/alert';
@@ -19,7 +18,9 @@ import { Table, Td, Th } from '@/components/ui/table';
 import { Field } from '@/components/ui/field';
 import { Select } from '@/components/ui/select';
 import { cn } from '@/lib/cn';
+import { isDemo } from '@/lib/env';
 import { CheckCircle2, Circle } from 'lucide-react';
+import { STICKY_BAR } from '@/components/admin/sticky-bar';
 
 export const metadata = { title: 'การชำระเงิน' };
 
@@ -75,23 +76,21 @@ export default async function PaymentsPage({ searchParams }: PageProps<'/admin/p
 
   return (
     <div>
-      <PageHeader
-        title="การชำระเงิน"
-        description={`Beam · โหมด ${beam.mode === 'live' ? 'ใช้งานจริง' : 'ทดสอบ (sandbox)'} · ${beam.enabled ? 'เปิดรับชำระ' : 'ปิดอยู่'} · ${BEAM_CHANNELS.filter((c) => beam.channels[c.id] !== false).length} ช่องทาง`}
-      />
-      {sp.saved && <Alert tone="ok" className="mb-4">บันทึกการตั้งค่า Beam แล้ว</Alert>}
-      {sp.refunded && <Alert tone="ok" className="mb-4">คืนเงินแล้ว (จำลอง)</Alert>}
-      {sp.test === 'ok' && <Alert tone="ok" className="mb-4">เชื่อมต่อ Beam สำเร็จ (จำลอง) — merchant {beam.merchantId} · latency 142 ms</Alert>}
-      {sp.test === 'fail' && <Alert tone="danger" className="mb-4">เชื่อมต่อไม่สำเร็จ — ตรวจ Merchant ID / Public key และเปิดใช้งาน Beam ก่อน</Alert>}
-      {typeof sp.error === 'string' && <Alert tone="danger" className="mb-4">{sp.error}</Alert>}
-
-      <nav aria-label="หน้าย่อยการชำระเงิน" className="mb-4 flex flex-wrap gap-2">
+      <h1 className="sr-only">การชำระเงิน</h1>
+      <nav aria-label="หน้าย่อยการชำระเงิน" className={`flex flex-wrap items-center gap-2 ${STICKY_BAR}`}>
         {TABS.map((t) => (
-          <Link key={t.key} href={`/admin/payments?tab=${t.key}`} aria-current={t.key === tab ? 'page' : undefined} className={cn('rounded-full px-3 py-1.5 text-sm font-medium border transition-colors', t.key === tab ? 'bg-brand text-white border-brand' : 'bg-surface border-line hover:bg-surface-alt')}>
+          <Link key={t.key} href={`/admin/payments?tab=${t.key}`} aria-current={t.key === tab ? 'page' : undefined} className={cn('rounded-full px-3 py-1.5 text-sm font-medium border transition-colors', t.key === tab ? 'bg-sea text-white border-aqua' : 'bg-surface border-line hover:bg-surface-alt')}>
             {t.label}
           </Link>
         ))}
       </nav>
+      {/* ยังไม่ได้ต่อ Beam API จริง — นอกโหมดสาธิตลูกค้าเห็นแค่ COD (lib/payments/service.ts onlinePaymentAvailable) */}
+      {!isDemo() && <Alert tone="info" className="mb-3">ยังไม่เปิดรับชำระออนไลน์ — ระบบยังไม่ได้เชื่อม Beam API จริง ลูกค้าเลือกได้เฉพาะเก็บเงินปลายทาง (COD)</Alert>}
+      {sp.saved && <Alert tone="ok" className="mb-3">บันทึกการตั้งค่า Beam แล้ว</Alert>}
+      {sp.refunded && <Alert tone="ok" className="mb-3">คืนเงินแล้ว (จำลอง)</Alert>}
+      {sp.test === 'ok' && <Alert tone="ok" className="mb-3">เชื่อมต่อ Beam สำเร็จ (จำลอง) — merchant {beam.merchantId} · latency 142 ms</Alert>}
+      {sp.test === 'fail' && <Alert tone="danger" className="mb-3">เชื่อมต่อไม่สำเร็จ — ตรวจ Merchant ID / Public key และเปิดใช้งาน Beam ก่อน</Alert>}
+      {typeof sp.error === 'string' && <Alert tone="danger" className="mb-3">{sp.error}</Alert>}
 
       {tab === 'overview' && (
         <div className="flex flex-col gap-3">
@@ -112,7 +111,7 @@ export default async function PaymentsPage({ searchParams }: PageProps<'/admin/p
                     </p>
                     <p className="text-sm font-semibold tabular-nums">{formatBaht(b.amount)}</p>
                     <div className="col-span-2 h-2 overflow-hidden rounded-full bg-surface-alt" aria-hidden>
-                      <div className="h-full rounded-full bg-brand" style={{ width: `${(b.amount / maxAmount) * 100}%` }} />
+                      <div className="h-full rounded-full bg-aqua" style={{ width: `${(b.amount / maxAmount) * 100}%` }} />
                     </div>
                     <p className="text-xs text-muted">
                       {b.count.toLocaleString('th-TH')} รายการ · ค่าธรรมเนียม {formatBaht(b.fee)} ({b.channel.feePct}%)
@@ -190,7 +189,7 @@ export default async function PaymentsPage({ searchParams }: PageProps<'/admin/p
                     <tr key={p.id} className="hover:bg-surface-alt/50">
                       <Td className="whitespace-nowrap text-muted">{formatDateTime(p.paidAt ?? p.createdAt)}</Td>
                       <Td>
-                        <Link href={`/admin/orders/${p.orderId}`} className="font-mono font-medium hover:text-brand">
+                        <Link href={`/admin/orders/${p.orderId}`} className="font-mono font-medium hover:text-aqua-deep">
                           {p.orderNo}
                         </Link>
                         <span className="block text-xs text-muted">{p.customer.name}</span>
@@ -206,7 +205,7 @@ export default async function PaymentsPage({ searchParams }: PageProps<'/admin/p
                         <Badge tone={PAYMENT_STATUS_TONE[p.status]}>{PAYMENT_STATUS_LABEL[p.status]}</Badge>
                         {refundedAmt > 0 && <span className="block text-xs text-muted">คืน {formatBaht(refundedAmt)}</span>}
                       </Td>
-                      <Td className="font-mono text-xs text-muted">{p.reference ?? '—'}</Td>
+                      <Td className="max-w-24 truncate font-mono text-xs text-muted" title={p.reference ?? undefined}>{p.reference ?? '—'}</Td>
                       <Td>
                         {refundable > 0 && (
                           <details className="relative">
@@ -257,7 +256,7 @@ export default async function PaymentsPage({ searchParams }: PageProps<'/admin/p
               <CardHeader title="บัญชี Beam" description="ค่าจากแดชบอร์ด Beam (Developers › API keys) · Secret key ของจริงต้องเก็บใน environment ไม่ใช่ไฟล์ตั้งค่า" />
               <div className="grid gap-4 p-5 sm:grid-cols-2">
                 <label className="flex items-center gap-2 text-sm font-medium sm:col-span-2">
-                  <input type="checkbox" name="beamEnabled" defaultChecked={beam.enabled} className="accent-brand" />
+                  <input type="checkbox" name="beamEnabled" defaultChecked={beam.enabled} />
                   เปิดรับชำระผ่าน Beam
                 </label>
                 <Field label="โหมด" htmlFor="mode" hint="sandbox = ทดสอบ ไม่ตัดเงินจริง">
@@ -287,7 +286,7 @@ export default async function PaymentsPage({ searchParams }: PageProps<'/admin/p
                 {BEAM_CHANNELS.map((c) => (
                   <li key={c.id} className="flex flex-wrap items-center gap-3 px-5 py-3">
                     <label className="flex min-w-0 flex-1 basis-60 cursor-pointer items-center gap-3">
-                      <input type="checkbox" name={`channel:${c.id}`} defaultChecked={beam.channels[c.id] !== false} className="accent-brand" />
+                      <input type="checkbox" name={`channel:${c.id}`} defaultChecked={beam.channels[c.id] !== false} />
                       <span className="min-w-0">
                         <span className="block text-sm font-medium">
                           {c.name} <span className="text-xs font-normal text-muted">· {BEAM_GROUP_LABEL[c.group]}</span>
@@ -308,7 +307,7 @@ export default async function PaymentsPage({ searchParams }: PageProps<'/admin/p
               <CardHeader title="เก็บเงินปลายทาง" description="ทางเลือกนอก Beam — ขนส่งเก็บเงินสดแล้วโอนคืนร้าน" />
               <div className="grid gap-4 p-5 sm:grid-cols-2">
                 <label className="flex items-center gap-2 text-sm font-medium">
-                  <input type="checkbox" name="codEnabled" defaultChecked={settings.payments.cod.enabled} className="accent-brand" />
+                  <input type="checkbox" name="codEnabled" defaultChecked={settings.payments.cod.enabled} />
                   เปิดรับ COD
                 </label>
                 <Field label="ค่าธรรมเนียม COD (บาท/ออเดอร์)" htmlFor="codFee" hint="0 = ร้านรับภาระเอง">
@@ -330,7 +329,7 @@ export default async function PaymentsPage({ searchParams }: PageProps<'/admin/p
             <ul className="flex flex-col gap-3 p-5 text-sm">
               {BEAM_FEATURES.map((f) => (
                 <li key={f.title} className="flex gap-2">
-                  {f.mocked ? <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-ok" aria-hidden /> : <Circle className="mt-0.5 size-4 shrink-0 text-muted" aria-hidden />}
+                  {f.mocked ? <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-ok-ink" aria-hidden /> : <Circle className="mt-0.5 size-4 shrink-0 text-muted" aria-hidden />}
                   <span>
                     <span className="font-medium">{f.title}</span>
                     <span className="block text-xs text-muted">{f.desc}</span>
@@ -358,7 +357,7 @@ function Kpi({ label, value, sub, tone }: { label: string; value: string; sub?: 
 
 function Chip({ href, active, children }: { href: string; active: boolean; children: React.ReactNode }) {
   return (
-    <Link href={href} className={cn('rounded-full px-3 py-1.5 text-sm font-medium border transition-colors', active ? 'bg-brand text-white border-brand' : 'bg-surface border-line hover:bg-surface-alt')}>
+    <Link href={href} className={cn('rounded-full px-3 py-1.5 text-sm font-medium border transition-colors', active ? 'bg-sea text-white border-aqua' : 'bg-surface border-line hover:bg-surface-alt')}>
       {children}
     </Link>
   );

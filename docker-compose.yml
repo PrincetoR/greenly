@@ -1,0 +1,22 @@
+# Postgres สำหรับรันในเครื่อง (dev + e2e) — production ใช้ Neon ผ่าน DATABASE_URL ใน Vercel
+#   docker compose up -d     แล้ว npm run db:migrate && npm run seed
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: ecommerce
+    ports:
+      - '5432:5432'
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres -d ecommerce']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  pgdata:

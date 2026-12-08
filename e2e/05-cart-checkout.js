@@ -1,8 +1,7 @@
-const { BASE, launch, login, shot, ok, pick, DATA, SHOT } = require('./lib');
+const { BASE, launch, login, shot, ok, pick, SHOT, read, write } = require('./lib');
 const fs = require('fs');
-const read = (n) => JSON.parse(fs.readFileSync(`${DATA}/${n}.json`, 'utf8'));
-const KOMBUCHA = '/product/คอมบูชารสขิงมะนาว-330-มล-p-003';
-const GRANOLA = '/product/กราโนล่าน้ำผึ้งอัลมอนด์-300-กรัม-p-009';
+const KOMBUCHA = '/product/sku-0003';
+const GRANOLA = '/product/sku-0009';
 
 async function add(page, path, qty) {
   await page.goto(BASE + path);
@@ -17,7 +16,7 @@ async function add(page, path, qty) {
 }
 
 (async () => {
-  fs.writeFileSync(DATA + '/orders.json', '[]\n');
+  write('orders', '[]');
   const { browser, page } = await launch();
 
   // empty cart

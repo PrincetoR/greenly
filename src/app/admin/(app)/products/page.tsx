@@ -5,7 +5,6 @@ import { listProducts } from '@/lib/db/products';
 import { getSettings } from '@/lib/db/settings';
 import { toggleProductActive } from '@/lib/actions/catalog';
 import { formatBaht } from '@/lib/money';
-import { PageHeader } from '@/components/admin/page-header';
 import { ProductImage } from '@/components/product-image';
 import { Table, Td, Th } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
@@ -14,6 +13,7 @@ import { Button, buttonStyles } from '@/components/ui/button';
 import { Select } from '@/components/ui/select';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Package, Plus } from 'lucide-react';
+import { STICKY_BAR } from '@/components/admin/sticky-bar';
 
 export const metadata = { title: 'สินค้า' };
 
@@ -39,21 +39,11 @@ export default async function ProductsPage({ searchParams }: PageProps<'/admin/p
 
   return (
     <div>
-      <PageHeader
-        title="สินค้า"
-        description={`ทั้งหมด ${all.length} รายการ`}
-        action={
-          <Link href="/admin/products/new" className={buttonStyles()}>
-            <Plus className="size-4" aria-hidden />
-            เพิ่มสินค้า
-          </Link>
-        }
-      />
+      {/* ไม่แสดงหัวหน้า/จำนวนรายการ (พี่ต่อสั่ง 2026-12-08) — เมนูซ้ายบอกอยู่แล้ว · h1 คงไว้ให้โปรแกรมอ่านหน้าจอ */}
+      <h1 className="sr-only">สินค้า</h1>
 
-      {sp.saved && <Alert tone="ok" className="mb-4">บันทึกสินค้าแล้ว</Alert>}
-
-      <form className="mb-4 grid gap-2 sm:grid-cols-[1fr_180px_160px_auto]">
-        <input type="search" name="q" defaultValue={q} placeholder="ค้นหาชื่อ / SKU" aria-label="ค้นหาสินค้า" />
+      <form className={`grid gap-3 sm:grid-cols-[1fr_1fr_auto_auto] lg:grid-cols-[1fr_180px_160px_auto_auto] ${STICKY_BAR}`}>
+        <input type="search" name="q" defaultValue={q} placeholder="ค้นหาชื่อ / SKU" aria-label="ค้นหาสินค้า" className="sm:col-span-4 lg:col-span-1" />
         <Select name="category" defaultValue={categoryId} aria-label="กรองหมวดหมู่" options={[{ value: '', label: 'ทุกหมวดหมู่' }, ...categories.map((c) => ({ value: c.id, label: c.name }))]} />
         <Select
           name="status"
@@ -66,10 +56,16 @@ export default async function ProductsPage({ searchParams }: PageProps<'/admin/p
             { value: 'low', label: `ใกล้หมด (≤ ${settings.lowStockThreshold})` },
           ]}
         />
-        <Button type="submit" variant="secondary">
+        <Button type="submit" variant="secondary" className="h-auto! min-h-10">
           กรอง
         </Button>
+        <Link href="/admin/products/new" className={buttonStyles({ className: 'h-auto! min-h-10' })}>
+          <Plus className="size-4" aria-hidden />
+          เพิ่มสินค้า
+        </Link>
       </form>
+
+      {sp.saved && <Alert tone="ok" className="mb-3">บันทึกสินค้าแล้ว</Alert>}
 
       {products.length === 0 ? (
         <EmptyState
@@ -103,13 +99,13 @@ export default async function ProductsPage({ searchParams }: PageProps<'/admin/p
                     <Td>
                       <ProductImage src={p.images[0]} alt="" className="size-12 rounded-md" />
                     </Td>
-                    <Td>
-                      <Link href={`/admin/products/${p.id}`} className="font-medium hover:text-brand">
+                    <Td className="min-w-48">
+                      <Link href={`/admin/products/${p.id}`} className="font-medium hover:text-aqua-deep">
                         {p.name}
                       </Link>
                       <p className="font-mono text-xs text-muted">{p.sku}</p>
                     </Td>
-                    <Td className="text-muted">{catName.get(p.categoryId) ?? '—'}</Td>
+                    <Td className="whitespace-nowrap text-muted">{catName.get(p.categoryId) ?? '—'}</Td>
                     <Td className="text-right font-medium">{formatBaht(p.price)}</Td>
                     <Td className="text-right">
                       <StockCell stock={p.stock} threshold={settings.lowStockThreshold} />
@@ -131,7 +127,7 @@ export default async function ProductsPage({ searchParams }: PageProps<'/admin/p
               <li key={p.id} className="flex gap-3 rounded-card bg-surface p-3 border border-line">
                 <ProductImage src={p.images[0]} alt="" className="size-20 shrink-0 rounded-md" />
                 <div className="min-w-0 flex-1">
-                  <Link href={`/admin/products/${p.id}`} className="line-clamp-2 font-medium hover:text-brand">
+                  <Link href={`/admin/products/${p.id}`} className="line-clamp-2 font-medium hover:text-aqua-deep">
                     {p.name}
                   </Link>
                   <p className="text-xs text-muted">
@@ -156,7 +152,7 @@ export default async function ProductsPage({ searchParams }: PageProps<'/admin/p
 }
 
 function StockCell({ stock, threshold }: { stock: number; threshold: number }) {
-  if (stock === 0) return <span className="font-semibold text-danger">หมด</span>;
+  if (stock === 0) return <span className="font-semibold text-danger-ink">หมด</span>;
   if (stock <= threshold) return <span className="font-semibold text-warn">{stock} ใกล้หมด</span>;
   return <span>{stock}</span>;
 }

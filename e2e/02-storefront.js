@@ -6,9 +6,9 @@ const { BASE, launch, shot, ok, SHOT } = require('./lib');
   ok((await page.locator('h2:has-text("สินค้าแนะนำ")').count()) === 1, 'home: featured section');
   // seed:clean ไม่มีออเดอร์ → ไม่มีอะไรให้จัดอันดับ ส่วน "สินค้าขายดี" ต้องซ่อน (ตรวจตอนมีข้อมูลใน e2e/14)
   ok((await page.locator('h2:has-text("สินค้าขายดี")').count()) === 0, 'home: ไม่มีออเดอร์ → ซ่อนสินค้าขายดี');
-  // เส้นเขียว 2px ตรึงบนสุด + วิ่งตอนโหลดหน้า
+  // เส้น aqua 3px ตรึงบนสุด + วิ่งตอนโหลดหน้า
   const topLine = await page.evaluate(() => { const el = document.querySelector('header')?.previousElementSibling?.previousElementSibling ?? document.querySelector('.fixed.top-0'); const r = el.getBoundingClientRect(); return { top: r.top, h: r.height, bg: getComputedStyle(el).backgroundColor }; });
-  ok(topLine.top === 0 && topLine.h === 3 && topLine.bg === 'rgb(30, 138, 76)', `เส้นเขียว 3px ตรึงบนสุด (${JSON.stringify(topLine)})`);
+  ok(topLine.top === 0 && topLine.h === 3 && topLine.bg === 'rgb(133, 207, 209)', `เส้น aqua 3px ตรึงบนสุด (${JSON.stringify(topLine)})`);
   // รอ hydrate ก่อน (listener คลิกอยู่ฝั่ง client) · จับด้วย MutationObserver ก่อนคลิก — หน้า prefetch ไว้แล้วเปลี่ยนเร็วมาก แถบอาจโผล่แค่ไม่กี่เฟรม
   await page.waitForLoadState('networkidle');
   const shown = await page.evaluate(
@@ -26,14 +26,14 @@ const { BASE, launch, shot, ok, SHOT } = require('./lib');
         document.querySelector('header a[href="/promotions"]').dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 }));
       }),
   );
-  ok(shown, 'คลิกลิงก์ → แถบวิ่งบนเส้นเขียวขึ้นทันที');
+  ok(shown, 'คลิกลิงก์ → แถบวิ่งบนเส้น aquaขึ้นทันที');
   await page.waitForURL(/promotions/);
   await page.waitForTimeout(300);
   ok((await page.locator('.top-line-sweep').count()) === 0, 'หน้าใหม่มาแล้ว → แถบวิ่งหาย');
   await page.goto(`${BASE}/`);
   // ไม่มี scroll snap แนวตั้ง (พี่ต่อเอาออกทุกหน้า 2026-11-07 — ลื่นกว่ามาก)
   ok((await page.evaluate(() => getComputedStyle(document.documentElement).scrollSnapType)) === 'none', 'home: ไม่มี scroll snap แนวตั้ง');
-  ok((await page.locator('a[href^="/category/"]').count()) >= 6, 'home: category chips');
+  ok((await page.locator('a[href^="/products/category/"]').count()) >= 6, 'home: category chips');
   await shot(page, 'p3-home');
 
   // ไม่มีช่องค้นหาใน header แล้ว — ค้นหาจากหน้ารายการ (พิมพ์แล้วมีผลทันที)
@@ -54,10 +54,10 @@ const { BASE, launch, shot, ok, SHOT } = require('./lib');
   ok(nums.length === 30 && nums.every((n, i) => i === 0 || n >= nums[i - 1]), `sort price asc (${nums.slice(0, 4).join(',')}…)`);
 
   // category page + chip active
-  await page.click('main a[href^="/category/"]:has-text("ธัญพืชและถั่ว")');
+  await page.click('main a[href^="/products/category/"]:has-text("ธัญพืชและถั่ว")');
   await page.waitForURL(/\/category\//);
   ok((await page.locator('a[href^="/product/"]').count()) === 4, 'category page → 4 products');
-  ok((await page.getAttribute('main a[aria-current=page]', 'href')).startsWith('/category/'), 'active chip marked');
+  ok((await page.getAttribute('main a[aria-current=page]', 'href')).startsWith('/products/category/'), 'active chip marked');
   // search within category keeps basePath
   await page.fill('main input[type=search]', 'เจีย'); // พิมพ์แล้วค้นทันที ไม่มีปุ่ม
   await page.waitForURL(/\/category\/.*\?q=/);
@@ -90,7 +90,7 @@ const { BASE, launch, shot, ok, SHOT } = require('./lib');
 
   // mobile
   await page.setViewportSize({ width: 375, height: 800 });
-  for (const path of ['/', '/products', '/category/ธัญพืชและถั่ว', '/product/เมล็ดเจีย-500-กรัม-p-006']) {
+  for (const path of ['/', '/products', '/products/category/ธัญพืชและถั่ว', '/product/sku-0006']) {
     await page.goto(BASE + path);
     const sw = await page.evaluate(() => document.documentElement.scrollWidth);
     ok(sw <= 375, `mobile no h-scroll ${path} (${sw})`);

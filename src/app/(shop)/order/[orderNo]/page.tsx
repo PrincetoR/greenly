@@ -9,6 +9,7 @@ import { formatDate, formatDateTime } from '@/lib/datetime';
 import { ORDER_STATUS_HINT, ORDER_STATUS_LABEL, ORDER_STATUS_TONE, PAYMENT_CHANNEL_LABEL, PAYMENT_LABEL, PAYMENT_STATUS_LABEL, PAYMENT_STATUS_TONE } from '@/lib/orders/labels';
 import { carrierById } from '@/lib/shipping/carriers';
 import { guessProvince, trackingTimeline } from '@/lib/shipping/tracking';
+import { isDemo } from '@/lib/env';
 import { payOrder } from '@/lib/actions/payments';
 import { StatusStepper } from '@/components/orders/status-stepper';
 import { TrackingTimeline } from '@/components/orders/tracking-timeline';
@@ -29,7 +30,7 @@ export default async function OrderPage({ params, searchParams }: PageProps<'/or
   // รู้แค่เลขที่ยังไม่พอ — ต้องเป็นเครื่องที่สั่ง หรือยืนยันด้วยเบอร์โทรก่อน (กันคนเดาเลขมาดูที่อยู่ลูกค้า)
   if (!guestId || !order.guestIds.includes(guestId)) {
     return (
-      <div className="mx-auto max-w-md px-4 py-12">
+      <div className="mx-auto max-w-md px-4 pt-4 pb-8">
         <span className="flex size-14 items-center justify-center rounded-full bg-surface-alt text-muted" aria-hidden>
           <Lock className="size-7" />
         </span>
@@ -38,7 +39,7 @@ export default async function OrderPage({ params, searchParams }: PageProps<'/or
           คำสั่งซื้อ <span className="font-mono font-semibold text-ink">{order.orderNo}</span> ไม่ได้สั่งจากเครื่องนี้ กรอกเบอร์โทรที่ใช้สั่งเพื่อดูรายละเอียด
           — ระบบจะจำเครื่องนี้ไว้ให้
         </p>
-        <div className="mt-6 rounded-card bg-surface p-5 border border-line">
+        <div className="mt-4 rounded-card bg-surface p-5 border border-line">
           <OrderLookupForm orderNo={order.orderNo} compact />
         </div>
         <Link href="/orders" className="mt-4 block text-sm text-muted hover:text-ink">
@@ -49,7 +50,7 @@ export default async function OrderPage({ params, searchParams }: PageProps<'/or
   }
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-8">
+    <div className="mx-auto max-w-3xl px-4 pt-4 pb-8">
       {sp.new && (
         <Alert tone="ok" className="mb-6 flex items-center gap-2 text-base">
           <CheckCircle2 className="size-5 shrink-0" aria-hidden />
@@ -76,7 +77,7 @@ export default async function OrderPage({ params, searchParams }: PageProps<'/or
       </div>
 
       {/* ขั้นตอน + คำอธิบายสถานะปัจจุบัน */}
-      <section className="mt-6 rounded-card bg-surface p-5 border border-line">
+      <section className="mt-3 rounded-card bg-surface p-5 border border-line">
         <StatusStepper status={order.status} />
         <p className="mt-4 text-sm text-muted">{ORDER_STATUS_HINT[order.status]}</p>
       </section>
@@ -128,13 +129,13 @@ export default async function OrderPage({ params, searchParams }: PageProps<'/or
             </a>
           </div>
           <div className="mt-4">
-            <TrackingTimeline events={trackingTimeline(order.shipment, order.status, new Date(), guessProvince(order.customer.address))} />
+            <TrackingTimeline events={trackingTimeline(order.shipment, order.status, new Date(), guessProvince(order.customer.address), isDemo())} />
           </div>
-          <p className="mt-3 text-xs text-muted">ข้อมูลพัสดุเป็นการจำลอง — ของจริงจะดึงจากระบบขนส่งโดยตรง</p>
+          {isDemo() && <p className="mt-3 text-xs text-muted">ข้อมูลพัสดุเป็นการจำลอง — ของจริงจะดึงจากระบบขนส่งโดยตรง</p>}
         </section>
       )}
 
-      <section className="mt-6 rounded-card bg-surface p-5 border border-line">
+      <section className="mt-3 rounded-card bg-surface p-5 border border-line">
         <h2 className="font-semibold">รายการสินค้า</h2>
         <ul className="mt-3 divide-y divide-line">
           {order.lines.map((l, i) => (
@@ -193,7 +194,7 @@ export default async function OrderPage({ params, searchParams }: PageProps<'/or
         </div>
       </section>
 
-      <div className="mt-6 flex flex-wrap gap-2">
+      <div className="mt-4 flex flex-wrap gap-2">
         <Link href="/products" className={buttonStyles()}>
           เลือกซื้อสินค้าต่อ
         </Link>

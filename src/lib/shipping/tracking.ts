@@ -19,7 +19,12 @@ const H = 3_600_000;
 export const MOCK_OUT_FOR_DELIVERY_H = 40;
 export const MOCK_DELIVERED_H = 44;
 
-export function trackingTimeline(shipment: Shipment, status: OrderStatus, now: Date, destinationHint = ''): TrackingEvent[] {
+/**
+ * ไทม์ไลน์ที่แสดง — `simulate` (โหมดสาธิต) เติมจุดกลางทางแบบจำลอง · ปิด = แสดงเฉพาะเหตุการณ์ที่ร้านบันทึกจริง
+ * (ส่งออก / ส่งถึง / ตีกลับ) ลูกค้ากดดูสถานะละเอียดที่เว็บขนส่งเอง — ห้ามโชว์จุดปลอมบน production
+ */
+export function trackingTimeline(shipment: Shipment, status: OrderStatus, now: Date, destinationHint = '', simulate = false): TrackingEvent[] {
+  if (!simulate) return recordedTimeline(shipment, status);
   const carrier = carrierById(shipment.carrier);
   const t0 = new Date(shipment.shippedAt).getTime();
   const at = (h: number) => new Date(t0 + h * H).toISOString();
@@ -44,6 +49,15 @@ export function trackingTimeline(shipment: Shipment, status: OrderStatus, now: D
   }
   if (status === 'done' && shipment.deliveredAt) events.push({ at: shipment.deliveredAt, title: 'จัดส่งสำเร็จ ผู้รับเซ็นรับแล้ว', location: dest, kind: 'delivered' });
   if (status === 'returned' && shipment.returnedAt) events.push({ at: shipment.returnedAt, title: `พัสดุตีกลับ${shipment.returnReason ? ` — ${shipment.returnReason}` : ''}`, location: dest, kind: 'returned' });
+  return events.reverse();
+}
+
+/** เฉพาะเหตุการณ์จริงที่อยู่ในออเดอร์ (ไม่เดาอะไรเพิ่ม) */
+function recordedTimeline(shipment: Shipment, status: OrderStatus): TrackingEvent[] {
+  const carrier = carrierById(shipment.carrier);
+  const events: TrackingEvent[] = [{ at: shipment.shippedAt, title: `ร้านส่งพัสดุกับ ${carrier.short} แล้ว · เลขพัสดุ ${shipment.trackingNo}`, location: 'ร้านค้า', kind: 'transit' }];
+  if (status === 'done' && shipment.deliveredAt) events.push({ at: shipment.deliveredAt, title: 'จัดส่งสำเร็จ', location: '', kind: 'delivered' });
+  if (status === 'returned' && shipment.returnedAt) events.push({ at: shipment.returnedAt, title: `พัสดุตีกลับ${shipment.returnReason ? ` — ${shipment.returnReason}` : ''}`, location: '', kind: 'returned' });
   return events.reverse();
 }
 

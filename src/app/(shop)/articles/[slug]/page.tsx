@@ -24,7 +24,7 @@ export default async function ArticlePage({ params }: PageProps<'/articles/[slug
   const others = (await listArticles({ visibleOnly: true })).filter((a) => a.id !== article.id).slice(0, 3);
 
   return (
-    <div className="mx-auto max-w-3xl px-4 pt-4 pb-10">
+    <div className="mx-auto max-w-3xl px-4 pt-4 pb-8">
       <BackButton fallback="/articles" />
 
       <article className="mt-3">
@@ -45,7 +45,7 @@ export default async function ArticlePage({ params }: PageProps<'/articles/[slug
             <h2 id="other-articles" className="text-lg font-bold">
               บทความอื่น
             </h2>
-            <Link href="/articles" className={buttonStyles({ variant: 'ghost', size: 'sm' })}>
+            <Link href="/articles" className={buttonStyles({ variant: 'ghost', size: 'sm', className: 'text-aqua-deep!' })}>
               ดูทั้งหมด
             </Link>
           </div>

@@ -59,7 +59,7 @@ export default async function AdminDashboard({ searchParams }: PageProps<'/admin
     // ระยะระหว่างการ์ดทุกช่องเท่ากัน 12px (เท่าการ์ดหน้าร้าน — พี่ต่อสั่ง) · gap คอลัมน์ซ้าย/ขวายัง 16
     // เป็น flex คอลัมน์ ไม่ใช่ grid: track ของ grid จะถ่างตาม min-content ของตารางข้างใน (overflow-x-auto ไม่ช่วย) จนหน้าเลื่อนข้างได้
     <div className="flex flex-col gap-3">
-      {/* ไม่มีหัวข้อ/บรรทัดทักทาย (พี่ต่อเอาออก) — แถว KPI เริ่มที่ขอบบนเดียวกับ card "จัดการสินค้า" · ชื่อหน้าอยู่ใน metadata.title */}
+      {/* ไม่มีหัวข้อ/บรรทัดทักทาย (พี่ต่อเอาออก) — แถว KPI เริ่มที่ขอบบนเดียวกับ แผงเมนูซ้าย · ชื่อหน้าอยู่ใน metadata.title */}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Kpi label="ยอดขายวันนี้" value={formatBaht(revenueToday)} sub={`${today.length} ออเดอร์`} href={canOrders ? '/admin/orders' : undefined} />
         <Kpi label="รอยืนยัน/ชำระ" value={String(pending.length)} sub={`ออเดอร์ · รอแพ็ค/กำลังแพ็ค ${toShip}`} href={canOrders ? '/admin/orders?status=pending' : undefined} tone={pending.length > 0 ? 'warn' : undefined} />
@@ -164,7 +164,7 @@ export default async function AdminDashboard({ searchParams }: PageProps<'/admin
                 </p>
                 <p className="text-sm font-semibold tabular-nums">{formatBaht(c.revenue)}</p>
                 <div className="col-span-2 h-2 overflow-hidden rounded-full bg-surface-alt" aria-hidden>
-                  <div className="h-full rounded-full bg-brand" style={{ width: `${c.share}%` }} />
+                  <div className="h-full rounded-full bg-aqua" style={{ width: `${c.share}%` }} />
                 </div>
                 <p className="text-xs text-muted">
                   {c.share.toLocaleString('th-TH', { maximumFractionDigits: 1 })}% · {c.qty.toLocaleString('th-TH')} ชิ้น · {c.orders.toLocaleString('th-TH')} ออเดอร์
@@ -211,7 +211,7 @@ function Kpi({ label, value, sub, href, tone }: { label: string; value: string; 
   const body = (
     <>
       <p className="text-xs font-semibold tracking-wide text-muted uppercase">{label}</p>
-      <p className={`mt-1 text-2xl font-bold ${tone === 'warn' ? 'text-warn' : tone === 'danger' ? 'text-danger' : ''}`}>{value}</p>
+      <p className={`mt-1 text-2xl font-bold ${tone === 'warn' ? 'text-warn' : tone === 'danger' ? 'text-danger-ink' : ''}`}>{value}</p>
       {sub && <p className="text-xs text-muted">{sub}</p>}
     </>
   );

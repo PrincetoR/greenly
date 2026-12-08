@@ -1,12 +1,12 @@
 // รายการโปรด (ไม่ต้อง login, อยู่ข้ามการปิดเบราว์เซอร์) + ไอคอน header เรียง wishlist · cart · profile + ไม่มี emoji/ลูกศรในเมนู
-const { BASE, launch, ok, shot, DATA } = require('./lib');
+const { BASE, launch, ok, shot, write } = require('./lib');
 const { chromium } = require('playwright');
 const fs = require('fs');
 const EMOJI = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u;
-const GRANOLA = '/product/กราโนล่าน้ำผึ้งอัลมอนด์-300-กรัม-p-009';
+const GRANOLA = '/product/sku-0009';
 
 (async () => {
-  fs.writeFileSync(`${DATA}/wishlists.json`, '{}\n');
+  write('wishlists', '{}');
   let { browser, ctx, page } = await launch();
 
   // แถบสถานะบนสุด (แบบ Shopee): ขวา = รายการโปรด · ประวัติการสั่งซื้อ · guest/ชื่อ login · แถบหลักมีแค่ตะกร้า
@@ -87,5 +87,5 @@ const GRANOLA = '/product/กราโนล่าน้ำผึ้งอัล
   ok((await page.locator('nav[aria-label="เมนูมือถือ"] a[href="/admin"]').count()) === 1, 'แถบเมนูล่าง: admin login เห็น การจัดการ');
   await page.screenshot({ path: `${require('./lib').SHOT}/p10-mobile-header.png`, caret: 'initial' });
   await browser.close();
-  fs.writeFileSync(`${DATA}/wishlists.json`, '{}\n');
+  write('wishlists', '{}');
 })().catch((e) => { console.error('💥', e); process.exit(1); });

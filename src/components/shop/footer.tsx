@@ -17,13 +17,13 @@ export function ShopFooter({ settings }: { settings: Settings }) {
         <div className="text-sm">
           <p className="font-semibold">เมนู</p>
           <ul className="mt-2 space-y-1 text-muted">
-            <li><Link href="/products" className="hover:text-ink">สินค้าทั้งหมด</Link></li>
-            <li><Link href="/promotions" className="hover:text-ink">โปรโมชัน</Link></li>
-            <li><Link href="/articles" className="hover:text-ink">บทความ</Link></li>
-            <li><Link href="/cart" className="hover:text-ink">ตะกร้าสินค้า</Link></li>
-            <li><Link href="/account" className="hover:text-ink">โปรไฟล์</Link></li>
-            <li><Link href="/wishlist" className="hover:text-ink">รายการโปรด</Link></li>
-            <li><Link href="/orders" className="hover:text-ink">ประวัติการสั่งซื้อ</Link></li>
+            <li><Link href="/products" className="hover:text-aqua-deep">สินค้าทั้งหมด</Link></li>
+            <li><Link href="/promotions" className="hover:text-aqua-deep">โปรโมชัน</Link></li>
+            <li><Link href="/articles" className="hover:text-aqua-deep">บทความ</Link></li>
+            <li><Link href="/cart" className="hover:text-aqua-deep">ตะกร้าสินค้า</Link></li>
+            <li><Link href="/account" className="hover:text-aqua-deep">โปรไฟล์</Link></li>
+            <li><Link href="/wishlist" className="hover:text-aqua-deep">รายการโปรด</Link></li>
+            <li><Link href="/orders" className="hover:text-aqua-deep">ประวัติการสั่งซื้อ</Link></li>
           </ul>
         </div>
         <div className="text-sm">

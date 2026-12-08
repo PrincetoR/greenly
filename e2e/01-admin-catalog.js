@@ -1,8 +1,7 @@
-const { BASE, launch, login, shot, ok, pick, DATA, PUBLIC, UPLOAD_TMP } = require('./lib');
+const { BASE, launch, login, shot, ok, pick, PUBLIC, UPLOAD_TMP, read } = require('./lib');
 const fs = require('fs');
 const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
 fs.writeFileSync(UPLOAD_TMP, png);
-const read = (n) => JSON.parse(fs.readFileSync(`${DATA}/${n}.json`, 'utf8'));
 
 (async () => {
   const { browser, page } = await launch();
@@ -22,33 +21,34 @@ const read = (n) => JSON.parse(fs.readFileSync(`${DATA}/${n}.json`, 'utf8'));
 
   await login(page, 'admin');
 
-  // categories: add
+  // categories: add (ฟอร์มอยู่หน้าแยก)
   await page.goto(`${BASE}/admin/categories`);
+  await page.click('main a[href="/admin/categories/new"]');
   await page.fill('#cat-name', 'ทดสอบหมวด');
-  ok((await page.inputValue('#cat-slug')) === 'ทดสอบหมวด', 'slug auto from name');
+  ok((await page.locator('#cat-slug').count()) === 0, 'ไม่มีช่อง slug ของหมวด');
   await page.click('button[role=radio][title="ของขวัญ"]');
   await page.click('button:has-text("เพิ่มหมวดหมู่")');
-  await page.waitForLoadState('networkidle');
+  await page.waitForURL(/\/admin\/categories\?saved=1/);
   ok(await page.locator('td:has-text("ทดสอบหมวด")').first().isVisible(), 'category added appears in table');
   ok(read('categories').find((c) => c.name === 'ทดสอบหมวด').icon === 'gift', 'category icon saved (gift)');
   // categories: edit
   const row = page.locator('tr', { hasText: 'ทดสอบหมวด' });
   await row.locator('a:has-text("แก้ไข")').click();
-  await page.waitForURL(/edit=/);
+  await page.waitForURL(/\/admin\/categories\/(?!new)[^?]+$/);
   ok(await page.locator('button[role=radio][title="ของขวัญ"][aria-checked=true]').isVisible(), 'edit form: icon preselected');
   await page.fill('#cat-name', 'ทดสอบหมวด 2');
   await page.setInputFiles('input[type=file]', UPLOAD_TMP);
   await page.waitForSelector('input[type=hidden][name=image]', { state: 'attached' });
   await page.click('button:has-text("บันทึกการแก้ไข")');
-  await page.waitForURL(/\/admin\/categories$/);
+  await page.waitForURL(/\/admin\/categories\?saved=1/);
   ok(await page.locator('td:has-text("ทดสอบหมวด 2")').first().isVisible(), 'category edited');
   const catImg = read('categories').find((c) => c.name === 'ทดสอบหมวด 2').image;
   ok(typeof catImg === 'string' && catImg.startsWith('/uploads/'), `category image uploaded (${catImg})`);
   // หน้าแรก: การ์ดหมวดใช้รูปที่อัปโหลด
   await page.goto(`${BASE}/`);
   // หน้าแรกมี 2 ลิสต์ (มือถือแบบเลื่อนข้าง + จอใหญ่ grid) — นับเฉพาะที่มองเห็น
-  ok((await page.locator(`main a[href="/category/ทดสอบหมวด"]:visible img[src="${catImg}"]`).count()) === 1, 'home: category card shows uploaded image');
-  ok((await page.locator('main h2:has-text("หมวดหมู่")').locator('xpath=ancestor::section').locator('a[href^="/category/"]:visible').count()) === 9, 'home: 9 category cards');
+  ok((await page.locator(`main a[href="/products/category/ทดสอบหมวด"]:visible img[src="${catImg}"]`).count()) === 1, 'home: category card shows uploaded image');
+  ok((await page.locator('main h2:has-text("หมวดหมู่")').locator('xpath=ancestor::section').locator('a[href^="/products/category/"]:visible').count()) === 9, 'home: 9 category cards');
   await page.goto(`${BASE}/admin/categories`);
   await shot(page, 'p2-categories');
 
@@ -69,20 +69,20 @@ const read = (n) => JSON.parse(fs.readFileSync(`${DATA}/${n}.json`, 'utf8'));
   await page.click('button:has-text("เพิ่มสินค้า")');
   await page.waitForURL(/\/admin\/products\?saved=1/);
   ok(await page.locator('text=สินค้าทดสอบ E2E').first().isVisible(), 'product appears in list');
-  const products = JSON.parse(fs.readFileSync(DATA + '/products.json', 'utf8'));
+  const products = read('products');
   const created = products.find((p) => p.sku === 'SKU-E2E');
   ok(created && created.price === 123450, `price stored as satang = ${created?.price}`);
   ok(created && created.images[0] === imgPath, 'image path stored');
+  ok(created && created.slug === 'sku-e2e', `URL สินค้ามาจาก SKU = ${created?.slug}`);
 
-  // validation error: duplicate slug
+  // validation error: duplicate SKU (URL มาจาก SKU)
   await page.goto(`${BASE}/admin/products/new`);
-  await page.fill('#name', 'อีกชิ้น'); await page.fill('#sku', 'SKU-X'); await page.fill('#price', '10'); await page.fill('#stock', '1');
-  await page.fill('#slug', created.slug);
+  await page.fill('#name', 'อีกชิ้น'); await page.fill('#sku', 'sku-e2e'); await page.fill('#price', '10'); await page.fill('#stock', '1');
   await page.click('#categoryId');
   await page.locator('[role=listbox] [role=option]').first().click();
   await page.click('button:has-text("เพิ่มสินค้า")');
   await page.waitForSelector('form p[role=alert]');
-  ok((await page.textContent('form p[role=alert]')).includes('slug'), 'duplicate slug error shown under field');
+  ok((await page.textContent('form p[role=alert]')).includes('SKU'), 'duplicate SKU error shown under field');
 
   // toggle active + delete
   await page.goto(`${BASE}/admin/products?q=SKU-E2E`);

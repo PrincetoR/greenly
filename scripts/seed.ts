@@ -1,13 +1,16 @@
 /**
- * สร้างข้อมูลสาธิตใหม่ทั้งหมด: data/*.json + รูป placeholder ใน public/uploads/seed/
+ * ล้าง DB แล้วใส่ข้อมูลสาธิตใหม่ทั้งหมด + รูป placeholder ใน public/seed/
  *   npm run seed
- * ระวัง: เขียนทับ orders/payments/carts/products/promotions ที่มีอยู่ (ใช้เพื่อ reset demo)
+ * ระวัง: **ลบข้อมูลทุกตาราง** (ใช้เพื่อ reset demo/dev) — DB ที่ไม่ใช่ localhost ต้องใส่ --yes-wipe-remote ยืนยันเอง
  *
- * รันด้วย tsx จึง import โมดูลที่มี 'server-only' ไม่ได้ — เขียนไฟล์ตรง ๆ ที่นี่
+ * รันด้วย tsx จึง import โมดูลที่มี 'server-only' ไม่ได้ — เขียนผ่าน lib/db/collections.ts (ไม่มี server-only)
  *
  * ค่าเริ่มต้นสร้างประวัติออเดอร์ย้อนหลัง 24 เดือนให้แดชบอร์ดมีสถิติดู · `--no-history` = orders ว่าง (e2e ใช้ เพราะเทสต์นับออเดอร์)
  */
 import { mkdir, writeFile, rm } from 'node:fs/promises';
+import { closeDb } from '../src/lib/db/client';
+import { replaceCollection } from '../src/lib/db/collections';
+import { env } from '../src/lib/env';
 import path from 'node:path';
 import { hashPassword } from '../src/lib/auth/password';
 import type { Article, Category, Homepage, Order, Payment, Product, Promotion, Settings, User } from '../src/lib/types';
@@ -15,8 +18,7 @@ import { CARRIERS } from '../src/lib/shipping/carriers';
 import { beamFee, mockReference, type BeamChannelId } from '../src/lib/payments/beam';
 
 const ROOT = process.cwd();
-const DATA = path.join(ROOT, 'data');
-const SEED_IMG = path.join(ROOT, 'public', 'uploads', 'seed');
+const SEED_IMG = path.join(ROOT, 'public', 'seed');
 
 const now = new Date();
 const WITH_HISTORY = !process.argv.includes('--no-history');
@@ -43,7 +45,7 @@ const categories: Category[] = categorySeed.map((c, i) => ({
   name: c.name,
   sortOrder: (i + 1) * 10,
   active: true,
-  image: c.withImage ? `/uploads/seed/${c.id}.svg` : null,
+  image: c.withImage ? `/seed/${c.id}.svg` : null,
   icon: c.icon,
 }));
 
@@ -108,14 +110,14 @@ for (const [categoryId, seeds] of Object.entries(productSeed)) {
     products.push({
       id,
       sku: `SKU-${String(sku).padStart(4, '0')}`,
-      slug: `${slugify(name)}-${id}`,
+      slug: slugify(`SKU-${String(sku).padStart(4, '0')}`),
       name,
       description,
       categoryId,
       price: baht * 100,
       stock,
       // 6 ตัวแรกมี 3 รูป (มุมต่าง ๆ จำลองด้วยเฉดสีต่างกัน) ให้ปัดดูแกลเลอรีได้ (พี่ต่อขอเลื่อนดูรูปแบบ Shopee)
-      images: sku <= 6 ? [`/uploads/seed/${id}.svg`, `/uploads/seed/${id}-2.svg`, `/uploads/seed/${id}-3.svg`] : [`/uploads/seed/${id}.svg`],
+      images: sku <= 6 ? [`/seed/${id}.svg`, `/seed/${id}-2.svg`, `/seed/${id}-3.svg`] : [`/seed/${id}.svg`],
       active: true,
       featured: Boolean(featured),
       createdAt,
@@ -495,7 +497,7 @@ function bannerSvg(title: string, sub: string, hue: number, emoji: string, withT
   <defs>
     <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="hsl(${hue} 60% 88%)"/>
-      <stop offset="1" stop-color="hsl(${hue + 40} 55% 70%)"/>
+      <stop offset="1" stop-color="${hue === 150 ? '#85cfd1' : `hsl(${hue + 40} 55% 70%)`}"/>
     </linearGradient>
   </defs>
   <rect width="1600" height="${height}" fill="url(#g)"/>
@@ -517,12 +519,12 @@ const bannerSeed: { id: string; file: string; title: string; subtitle: string; h
 ];
 
 const homepage: Homepage = {
-  slides: bannerSeed.map((b, i) => ({ id: b.id, image: `/uploads/seed/${b.file}.svg`, title: b.title, subtitle: b.subtitle, href: b.href, active: true, sortOrder: (i + 1) * 10, slot: b.slot })),
+  slides: bannerSeed.map((b, i) => ({ id: b.id, image: `/seed/${b.file}.svg`, title: b.title, subtitle: b.subtitle, href: b.href, active: true, sortOrder: (i + 1) * 10, slot: b.slot })),
   autoplaySeconds: 5,
   // ป๊อปอัปเปิดเฉพาะ seed สาธิต — e2e (seed:clean) ปิดไว้ ไม่งั้นบังปุ่มที่เทสต์กด
   popup: {
     enabled: WITH_HISTORY,
-    image: '/uploads/seed/popup-welcome.svg',
+    image: '/seed/popup-welcome.svg',
     title: 'ลูกค้าใหม่รับส่วนลด 100 บาท',
     body: 'ใส่โค้ด SAVE100 ที่หน้าตะกร้า เมื่อสั่งซื้อครบ 500 บาท · ใช้ได้ 1 ครั้งต่อลูกค้า',
     href: '/promotions',
@@ -535,7 +537,7 @@ const homepage: Homepage = {
 /* ---------- settings ---------- */
 const settings: Settings = {
   storeName: 'LOGO',
-  tagline: 'อาหารสุขภาพ ส่งตรงถึงบ้าน',
+  tagline: 'อาหารเพื่อสุขภาพ ส่งตรงถึงหน้าบ้านคุณ',
   shippingFee: 5000,
   freeShippingMin: 100000,
   lowStockThreshold: 5,
@@ -711,7 +713,7 @@ const articles: Article[] = articleSeed.map((a) => ({
   title: a.title,
   excerpt: a.excerpt,
   body: a.body,
-  cover: `/uploads/seed/${a.id}.svg`,
+  cover: `/seed/${a.id}.svg`,
   author: 'ทีมบรรณาธิการ LOGO',
   published: a.published ?? true,
   publishedAt: iso(daysFromNow(a.day)),
@@ -719,7 +721,18 @@ const articles: Article[] = articleSeed.map((a) => ({
   updatedAt: iso(daysFromNow(a.day)),
 }));
 
+/** กันพลาดล้าง DB จริง: host ที่ไม่ใช่เครื่องตัวเองต้องยืนยันด้วย flag */
+function assertSafeTarget() {
+  const host = new URL(env().DATABASE_URL).hostname;
+  const local = host === 'localhost' || host === '127.0.0.1' || host === 'db';
+  if (!local && !process.argv.includes('--yes-wipe-remote')) {
+    console.error(`ไม่ seed: DATABASE_URL ชี้ไปที่ ${host} (ไม่ใช่เครื่องนี้) — seed จะลบข้อมูลทุกตาราง\nถ้าตั้งใจ reset เว็บสาธิตจริง ๆ ให้รันใหม่พร้อม --yes-wipe-remote`);
+    process.exit(1);
+  }
+}
+
 async function main() {
+  assertSafeTarget();
   const users: User[] = [
     {
       id: 'u-admin',
@@ -752,25 +765,23 @@ async function main() {
   ];
   const { orders, payments } = WITH_HISTORY ? demoOrders() : { orders: [] as Order[], payments: [] as Payment[] };
 
-  await mkdir(DATA, { recursive: true });
   await rm(SEED_IMG, { recursive: true, force: true });
   await mkdir(SEED_IMG, { recursive: true });
 
-  const write = (name: string, value: unknown) =>
-    writeFile(path.join(DATA, `${name}.json`), JSON.stringify(value, null, 2) + '\n');
+  // ทีละตาราง (แต่ละตัวเป็น transaction ของตัวเอง) — pool เล็ก ยิงพร้อมกันไม่ได้เร็วขึ้น
+  await replaceCollection('categories', categories);
+  await replaceCollection('products', products);
+  await replaceCollection('promotions', promotions);
+  await replaceCollection('articles', articles);
+  await replaceCollection('orders', orders);
+  await replaceCollection('payments', payments);
+  await replaceCollection('homepage', homepage);
+  await replaceCollection('carts', {});
+  await replaceCollection('wishlists', {});
+  await replaceCollection('users', users);
+  await replaceCollection('settings', settings);
 
   await Promise.all([
-    write('categories', categories),
-    write('products', products),
-    write('promotions', promotions),
-    write('articles', articles),
-    write('orders', orders),
-    write('payments', payments),
-    write('homepage', homepage),
-    write('carts', {}),
-    write('wishlists', {}),
-    write('users', users),
-    write('settings', settings),
     ...products.flatMap((p) => {
       const cat = categorySeed.find((c) => c.id === p.categoryId)!;
       // รูปที่ 2/3 = เฉดสีเลื่อนไป 30°/60° ให้เห็นว่าเป็นคนละรูปตอนปัด
@@ -788,7 +799,9 @@ async function main() {
   );
 }
 
-main().catch((err) => {
-  console.error(err);
-  process.exit(1);
-});
+main()
+  .catch((err) => {
+    console.error(err);
+    process.exitCode = 1;
+  })
+  .finally(() => closeDb());

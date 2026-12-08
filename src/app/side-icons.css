@@ -1,0 +1,172 @@
+/*
+ * ท่าขยับของไอคอน (components/side-icons.tsx)
+ * `.side-nav-icon` = แผงข้าง เล่นตอนชี้ และวนที่แถวที่เลือก · `.icon-live` = หมวดหมู่หน้าแรก ขยับตลอด
+ * หน่วยเป็นพิกัดของ viewBox 24×24 · ทุกอย่างปิดเมื่อเครื่องตั้ง reduce motion
+ */
+.side-nav-icon > svg,
+.icon-live > svg { overflow: visible; }
+.si { transform-box: view-box; }
+.si-hidden { opacity: 0; }
+
+@media (prefers-reduced-motion: no-preference) {
+  a[aria-current='page'] > .side-nav-icon .si,
+  a:hover > .side-nav-icon .si,
+  .icon-live .si {
+    animation-name: var(--m);
+    animation-duration: var(--si-duration, 2.2s);
+    /* easing แบบ Lottie: ออกตัวไว ชะลอนุ่มก่อนถึงแต่ละคีย์เฟรม — แบนล้วน ไม่มีเงา/3 มิติ (พี่ต่อสั่ง) */
+    animation-timing-function: cubic-bezier(0.45, 0, 0.2, 1);
+    animation-iteration-count: infinite;
+  }
+  /* เฟืองหมุนสม่ำเสมอ ไม่ชะลอหัวท้ายรอบ */
+  a[aria-current='page'] > .side-nav-icon [style*='si-gear'],
+  a:hover > .side-nav-icon [style*='si-gear'] { animation-timing-function: linear; }
+}
+
+/* ทั่วไป */
+@keyframes si-pop { 0%, 80%, 100% { transform: scale(1); } 25% { transform: scale(1.28); } 45% { transform: scale(0.9); } }
+@keyframes si-draw { 0% { stroke-dasharray: 1; stroke-dashoffset: 1; } 45%, 100% { stroke-dasharray: 1; stroke-dashoffset: 0; } }
+@keyframes si-squish { 0%, 80%, 100% { transform: scale(1, 1); } 20% { transform: scale(1.14, 0.84); } 40% { transform: scale(0.9, 1.12); } 58% { transform: scale(1.04, 0.96); } }
+@keyframes si-swing { 0%, 80%, 100% { transform: rotate(0); } 20% { transform: rotate(24deg); } 38% { transform: rotate(-18deg); } 54% { transform: rotate(10deg); } 68% { transform: rotate(-4deg); } }
+@keyframes si-stem { 0%, 80%, 100% { transform: rotate(0); } 20% { transform: rotate(22deg); } 40% { transform: rotate(-18deg); } 60% { transform: rotate(10deg); } }
+@keyframes si-hop { 0%, 80%, 100% { transform: translateY(0) scale(1, 1); } 15% { transform: scale(1.1, 0.86); } 35% { transform: translateY(-3px) scale(0.95, 1.08); } 52% { transform: scale(1.08, 0.9); } }
+/* แก้วน้ำ กาแฟ ธัญพืช */
+@keyframes si-straw { 0%, 80%, 100% { transform: translateY(0) rotate(0); } 25% { transform: translateY(3px) rotate(-14deg); } 55% { transform: translateY(-2px) rotate(12deg); } }
+@keyframes si-slosh { 0%, 80%, 100% { transform: translateY(0) rotate(0); } 25% { transform: translateY(2px) rotate(9deg); } 50% { transform: translateY(4px) rotate(-9deg); } 68% { transform: translateY(1px) rotate(4deg); } }
+@keyframes si-steam { 0% { transform: translateY(2px) scaleY(0.4); opacity: 0; } 30% { transform: translateY(0) scaleY(1.5); opacity: 1; } 70%, 100% { transform: translateY(-4px) scaleY(1); opacity: 0; } }
+/* คุกกี้ ของขวัญ */
+@keyframes si-munch { 0%, 80%, 100% { transform: scale(1) rotate(0); } 15% { transform: scale(0.86) rotate(-8deg); } 30% { transform: scale(1.06) rotate(4deg); } 45% { transform: scale(0.92) rotate(-4deg); } }
+@keyframes si-crumb-up { 0% { transform: translate(0, 0); opacity: 0; } 15% { transform: translate(0, 0); opacity: 1; } 55%, 100% { transform: translate(-1px, -5px); opacity: 0; } }
+@keyframes si-crumb-out { 0% { transform: translate(0, 0); opacity: 0; } 15% { transform: translate(0, 0); opacity: 1; } 55%, 100% { transform: translate(4px, -4px); opacity: 0; } }
+@keyframes si-crumb-down { 0% { transform: translate(0, 0); opacity: 0; } 15% { transform: translate(0, 0); opacity: 1; } 55%, 100% { transform: translate(5px, 2px); opacity: 0; } }
+@keyframes si-unwrap { 0%, 80%, 100% { transform: translateY(0) rotate(0); } 20% { transform: translateY(1px) rotate(0); } 40%, 55% { transform: translateY(-4px) rotate(-18deg); } 70% { transform: translateY(0) rotate(3deg); } }
+/* เชอร์รี แครอต */
+@keyframes si-dangle { 0%, 80%, 100% { transform: rotate(0); } 25% { transform: rotate(28deg); } 50% { transform: rotate(-22deg); } 68% { transform: rotate(9deg); } }
+@keyframes si-flap { 0%, 80%, 100% { transform: rotate(0) scale(1, 1); } 25% { transform: rotate(-16deg) scale(1, 0.6); } 45% { transform: rotate(8deg) scale(1.05, 1.1); } 62% { transform: rotate(-4deg); } }
+@keyframes si-pull { 0%, 80%, 100% { transform: translate(0, 0); } 15% { transform: translate(-1px, 1px); } 35%, 55% { transform: translate(3px, -3px); } 68% { transform: translate(-1px, 1px); } }
+/* แคปซูล หม้อ */
+@keyframes si-capsule-low { 0%, 80%, 100% { transform: translate(0, 0) rotate(0); } 25%, 55% { transform: translate(-3px, 3px) rotate(-8deg); } 68% { transform: translate(0.5px, -0.5px); } }
+@keyframes si-capsule-high { 0%, 80%, 100% { transform: translate(0, 0) rotate(0); } 25%, 55% { transform: translate(3px, -3px) rotate(8deg); } 68% { transform: translate(-0.5px, 0.5px); } }
+@keyframes si-grain { 0%, 15% { transform: translate(0, 0); opacity: 0; } 28% { transform: translate(0, 0); opacity: 1; } 60% { transform: translate(1px, 7px); opacity: 0; } 100% { transform: translate(1px, 7px); opacity: 0; } }
+@keyframes si-lid { 0%, 85%, 100% { transform: translateY(0) rotate(0); } 12% { transform: translateY(2px) rotate(14deg); } 35%, 55% { transform: translateY(-1px) rotate(-26deg); } 68% { transform: translateY(2px) rotate(14deg); } 74% { transform: translateY(0.5px) rotate(11deg); } }
+@keyframes si-puff { 0%, 25% { transform: translateY(2px); opacity: 0; } 40% { transform: translateY(-1px); opacity: 1; } 65%, 100% { transform: translateY(-6px); opacity: 0; } }
+/* ช้อนส้อม ใบไม้ ดาว หัวใจ */
+@keyframes si-clink-left { 0%, 80%, 100% { transform: rotate(0); } 25% { transform: rotate(-14deg); } 40% { transform: rotate(12deg); } 52% { transform: rotate(-4deg); } 62% { transform: rotate(8deg); } }
+@keyframes si-clink-right { 0%, 80%, 100% { transform: rotate(0); } 25% { transform: rotate(14deg); } 40% { transform: rotate(-12deg); } 52% { transform: rotate(4deg); } 62% { transform: rotate(-8deg); } }
+@keyframes si-flutter { 0%, 80%, 100% { transform: rotate(0) scale(1, 1); } 20% { transform: rotate(12deg) scale(0.88, 1); } 42% { transform: rotate(-12deg) scale(1.08, 1); } 62% { transform: rotate(6deg) scale(0.95, 1); } }
+@keyframes si-flare { 0% { transform: rotate(0) scale(1); } 30% { transform: rotate(45deg) scale(0.6); } 55% { transform: rotate(90deg) scale(1.2); } 75%, 100% { transform: rotate(90deg) scale(1); } }
+@keyframes si-twinkle { 0%, 100% { transform: scale(1) rotate(0); opacity: 1; } 30% { transform: scale(0.2) rotate(45deg); opacity: 0.2; } 55% { transform: scale(1.5) rotate(90deg); opacity: 1; } }
+@keyframes si-beat { 0%, 80%, 100% { transform: scale(1); } 12% { transform: scale(1.3); } 24% { transform: scale(0.95); } 36% { transform: scale(1.24); } 50% { transform: scale(1); } }
+/* ถุง เสื้อ เด็ก เวท บ้าน */
+@keyframes si-drop-in { 0% { transform: translateY(-6px); opacity: 0; } 15% { transform: translateY(-4px); opacity: 1; } 40% { transform: translateY(5px); opacity: 1; } 50%, 100% { transform: translateY(7px); opacity: 0; } }
+@keyframes si-handle { 0%, 80%, 100% { transform: scaleY(1); } 30% { transform: scaleY(1.45); } 50% { transform: scaleY(0.7); } 65% { transform: scaleY(1.15); } }
+@keyframes si-hang { 0%, 80%, 100% { transform: rotate(0) scaleX(1); } 20% { transform: rotate(13deg) scaleX(0.82); } 42% { transform: rotate(-11deg) scaleX(1.06); } 62% { transform: rotate(5deg) scaleX(0.94); } }
+@keyframes si-tilt { 0%, 80%, 100% { transform: rotate(0); } 30% { transform: rotate(-11deg); } 60% { transform: rotate(11deg); } }
+@keyframes si-blink { 0%, 80%, 100% { transform: scaleY(1); } 40%, 55% { transform: scaleY(1); } 47% { transform: scaleY(0.1) scaleX(2); } }
+@keyframes si-smile { 0%, 80%, 100% { transform: scale(1); } 30%, 60% { transform: scale(1.35, 2.2); } }
+@keyframes si-rep { 0%, 80%, 100% { transform: translateY(1px) rotate(0); } 20%, 35% { transform: translateY(-4px) rotate(45deg) scale(1.1); } 52% { transform: translateY(2px) rotate(45deg); } 66% { transform: translateY(-3px) rotate(45deg); } }
+@keyframes si-door { 0%, 80%, 100% { transform: scaleX(1) skewY(0); } 30%, 55% { transform: scaleX(0.28) skewY(-18deg); } 70% { transform: scaleX(1.05) skewY(0); } }
+/* หลังบ้าน */
+@keyframes si-shrink { 0%, 80%, 100% { transform: scaleY(1); } 30%, 55% { transform: scaleY(0.56); } }
+@keyframes si-grow { 0%, 80%, 100% { transform: scaleY(1); } 30%, 55% { transform: scaleY(1.8); } }
+@keyframes si-fade { 0%, 85%, 100% { opacity: 1; } 20%, 65% { opacity: 0; } }
+@keyframes si-flap-left { 0%, 10% { transform: rotate(60deg) scale(0.5); opacity: 0; } 30%, 60% { transform: rotate(0) scale(1); opacity: 1; } 80%, 100% { transform: rotate(60deg) scale(0.5); opacity: 0; } }
+@keyframes si-flap-right { 0%, 10% { transform: rotate(-60deg) scale(0.5); opacity: 0; } 30%, 60% { transform: rotate(0) scale(1); opacity: 1; } 80%, 100% { transform: rotate(-60deg) scale(0.5); opacity: 0; } }
+@keyframes si-folder { 0%, 80%, 100% { transform: scaleY(1) skewX(0); } 30%, 60% { transform: scaleY(0.72) skewX(-16deg); } 72% { transform: scaleY(1.06); } }
+@keyframes si-paper { 0%, 12% { transform: translateY(3px); opacity: 0; } 35%, 58% { transform: translateY(-2px); opacity: 1; } 75%, 100% { transform: translateY(3px); opacity: 0; } }
+@keyframes si-wipe { 0% { transform: scaleX(0.1); opacity: 0.3; } 30%, 100% { transform: scaleX(1); opacity: 1; } }
+@keyframes si-photo-front { 0%, 80%, 100% { transform: translate(0, 0) scale(1); } 30%, 50% { transform: translate(-4px, 4px) scale(1.06); } }
+@keyframes si-photo-back { 0%, 80%, 100% { transform: translate(0, 0); } 30%, 50% { transform: translate(1px, -2px); } }
+@keyframes si-sunrise { 0% { transform: translateY(5px) scale(0.6); } 45%, 100% { transform: translateY(0) scale(1.4); } }
+@keyframes si-print { 0% { transform: scaleY(0.25); } 45%, 100% { transform: scaleY(1); } }
+@keyframes si-rumble { 0%, 50%, 100% { transform: translateY(0); } 25%, 75% { transform: translateY(-1px); } }
+@keyframes si-wheel { 0% { transform: rotate(0); } 100% { transform: rotate(1440deg); } }
+@keyframes si-wind { 0% { transform: translateX(3px); opacity: 0; } 30% { transform: translateX(0); opacity: 1; } 70%, 100% { transform: translateX(-5px); opacity: 0; } }
+@keyframes si-swipe { 0%, 80%, 100% { transform: translateX(0) skewX(0); } 20% { transform: translateX(-4px) skewX(8deg); } 45% { transform: translateX(4px) skewX(-10deg); } 62% { transform: translateX(-1px); } }
+@keyframes si-chip { 0%, 40%, 100% { transform: scaleX(1); opacity: 1; } 55% { transform: scaleX(3.5); opacity: 1; } 70% { transform: scaleX(1); opacity: 0.2; } }
+@keyframes si-greet { 0%, 80%, 100% { transform: translateY(0) rotate(0); } 18% { transform: translateY(-3px) rotate(-5deg); } 36% { transform: translateY(1px); } 50% { transform: translateY(-1px); } }
+@keyframes si-gear { 0% { transform: rotate(0); } 100% { transform: rotate(360deg); } }
+@keyframes si-tile { 0%, 85%, 100% { transform: translate(0, 0) rotate(0) scale(1); } 12% { transform: translate(0, 0) rotate(0) scale(0.75); } 35% { transform: translate(1.5px, -1.5px) rotate(135deg) scale(1.08); } 55% { transform: translate(1.5px, -1.5px) rotate(135deg) scale(1); } 74% { transform: translate(-0.5px, 0.5px) rotate(360deg) scale(1); } 85% { transform: translate(0, 0) rotate(360deg) scale(1); } }
+@keyframes si-sprout-1 { 0%, 36%, 100% { transform: scale(1); } 10%, 14% { transform: scale(0); } 28% { transform: scale(1.14); } }
+@keyframes si-sprout-2 { 0%, 48%, 100% { transform: scale(1); } 10%, 26% { transform: scale(0); } 40% { transform: scale(1.14); } }
+@keyframes si-sprout-3 { 0%, 60%, 100% { transform: scale(1); } 10%, 38% { transform: scale(0); } 52% { transform: scale(1.14); } }
+@keyframes si-sprout-4 { 0%, 72%, 100% { transform: scale(1); } 10%, 50% { transform: scale(0); } 64% { transform: scale(1.14); } }
+
+/* สโลแกนบนแถบสถานะ: ข้อความกับรางรถใช้จังหวะและ linear ชุดเดียวกัน ข้อความจึงโผล่ติดท้ายรถพอดี */
+.delivery-track { transform: translateX(100%); }
+/*
+ * ออกตัวต้องนิ่ง (พี่ต่อเห็นกระตุก): เข้าจากซ้ายถึงจุดจอดเป็นการเคลื่อนช่วงเดียว easing เดียว
+ * รางรถกับ clip ข้อความไล่จาก -2.125rem ด้วยจังหวะเดียวกันจึงตรงกันตลอด · ตัวรถไม่สั่นขึ้นลง เหลือแค่ล้อหมุน
+ */
+.delivery-truck [style*='si-rumble'] { animation: none !important; }
+/* เส้นลมในตัวไอคอนจะทับตัวหนังสือที่เพิ่งโผล่ ใช้เส้นความเร็วของสโลแกนเองแทน */
+.delivery-truck .si-hidden { display: none; }
+/* เผื่อบน-ล่าง ไม่ให้สระ/วรรณยุกต์ถูกตัด */
+/*
+ * รอบละ 11 วิ: วิ่ง 1.1 วิ → จอด ~8 วิ → รถหันตัวเป็นขีดแล้วจาง → ข้อความจาง → พอเกือบหาย (~96%) รถแล่นเข้าจากซ้ายแล้ววิ่งออกมา
+ * รอยต่อรอบ (100% กับ 0%) ต้องเหมือนกัน และข้อความต้องปิด clip ตอน opacity 0 ไม่งั้นกะพริบ
+ */
+@keyframes delivery-reveal { 0% { clip-path: inset(-6px calc(100% + 2.125rem) -6px 0); opacity: 1; animation-timing-function: cubic-bezier(0.45, 0, 0.25, 1); } 12%, 88% { clip-path: inset(-6px 0% -6px 0); opacity: 1; } 98% { clip-path: inset(-6px 0% -6px 0); opacity: 0; } 99%, 100% { clip-path: inset(-6px calc(100% + 2.125rem) -6px 0); opacity: 0; } }
+@keyframes delivery-drive { 0% { transform: translateX(-2.125rem); animation-timing-function: cubic-bezier(0.45, 0, 0.25, 1); } 12%, 93% { transform: translateX(100%); } 94%, 100% { transform: translateX(-2.125rem); } }
+/* ตัวรถหันตัว 90° จนเห็นเป็นขีดตั้ง (.delivery-edge) แล้วขีดหดเล็กลงจนหาย · ไม่เอียง ไม่ขยับ ไม่กลับด้าน · รอบใหม่ออกตัวจากซ้าย */
+@keyframes delivery-edge { 0%, 85% { opacity: 0; transform: scale(1); } 86.5%, 87.5% { opacity: 1; transform: scale(1); animation-timing-function: cubic-bezier(0.4, 0, 0.6, 1); } 95% { opacity: 1; transform: scale(0.4, 0); } 95.5%, 100% { opacity: 0; transform: scale(0.4, 0); } }
+@keyframes delivery-turn { 0% { transform: scaleX(1); opacity: 0; } 3%, 80% { transform: scaleX(1); opacity: 1; } 81% { transform: scaleX(0.97); opacity: 1; } 82% { transform: scaleX(0.87); opacity: 1; } 83% { transform: scaleX(0.71); opacity: 1; } 84% { transform: scaleX(0.50); opacity: 1; } 85% { transform: scaleX(0.31); opacity: 1; } 86% { transform: scaleX(0.14); opacity: 1; } 87%, 93% { transform: scaleX(0.06); opacity: 0; } 94%, 100% { transform: scaleX(1); opacity: 0; } }
+@keyframes delivery-lines { 0%, 2% { opacity: 0; } 4.5%, 9% { opacity: 1; } 12.5%, 100% { opacity: 0; } }
+/* แต่ละเส้นยืดหดไม่พร้อมกัน ให้ดูเป็นลมที่พัดผ่าน */
+@keyframes delivery-streak { 0%, 100% { transform: scaleX(1) translateX(0); } 50% { transform: scaleX(0.45) translateX(-3px); } }
+@media (prefers-reduced-motion: no-preference) {
+  .delivery-text { animation: delivery-reveal 11s linear infinite; }
+  .delivery-track { animation: delivery-drive 11s linear infinite; }
+  .delivery-lines { animation: delivery-lines 11s linear infinite; }
+  .delivery-truck { animation: delivery-turn 11s linear infinite; }
+  .delivery-edge { animation: delivery-edge 11s linear infinite; }
+  .delivery-lines > i { transform-origin: right; animation: delivery-streak 0.24s linear infinite; }
+  .delivery-lines > i:nth-child(2) { animation-delay: -0.08s; }
+  .delivery-lines > i:nth-child(3) { animation-delay: -0.16s; }
+}
+
+/* แถบส่งฟรีในตะกร้า: ขยับเฉพาะตอนยอดเปลี่ยน ไม่วนตลอด */
+.freeship-truck .si-hidden { display: none; }
+@keyframes freeship-lines { 0% { opacity: 0; } 15%, 70% { opacity: 1; } 100% { opacity: 0; } }
+/* ประกายพุ่งออกรอบรถหนึ่งครั้งหลังรถถึงเส้นชัย */
+.freeship-party > i { position: absolute; width: 3px; height: 7px; margin: -3.5px 0 0 -1.5px; border-radius: 2px; background: var(--aqua-deep); opacity: 0; }
+.freeship-party > i:nth-child(odd) { background: var(--ok); }
+@keyframes freeship-party { 0% { opacity: 0; transform: rotate(var(--a)) translateY(-6px) scaleY(0.4); } 20% { opacity: 1; } 100% { opacity: 0; transform: rotate(var(--a)) translateY(-24px) scaleY(1); } }
+@media (prefers-reduced-motion: no-preference) {
+  .freeship-move { transition: transform 0.9s cubic-bezier(0.45, 0, 0.2, 1), width 0.9s cubic-bezier(0.45, 0, 0.2, 1); }
+  .freeship-truck .si { animation-iteration-count: 1 !important; }
+  .freeship-lines { animation: freeship-lines 0.9s linear; }
+  .freeship-party > i { animation: freeship-party 0.7s ease-out 0.85s; }
+}
+
+/* ปุ่มใส่ตะกร้าบนการ์ด: รถเข็นวิ่งออกทางขวา เครื่องหมายถูกตามหลังเข้ามา แล้วรถเข็นวิ่งกลับเข้ามาจากซ้าย (พี่ต่อสั่ง) */
+.add-check,
+.add-button[data-phase='sent'] .add-cart { opacity: 0; }
+.add-button[data-phase='sent'] .add-check { opacity: 1; }
+@keyframes add-cart-out { 0% { transform: translateX(0) rotate(0); opacity: 1; } 25% { transform: translateX(-3px) rotate(-8deg); opacity: 1; } 100% { transform: translateX(30px) rotate(6deg); opacity: 1; } }
+@keyframes add-check-in { 0% { transform: translateX(-30px) scale(0.7); opacity: 1; } 70% { transform: translateX(2px) scale(1.12); opacity: 1; } 100% { transform: translateX(0) scale(1); opacity: 1; } }
+@keyframes add-check-out { 0% { transform: translateX(0); opacity: 1; } 100% { transform: translateX(30px); opacity: 1; } }
+@keyframes add-cart-in { 0% { transform: translateX(-30px) rotate(0); } 65% { transform: translateX(3px) rotate(7deg); } 85% { transform: translateX(-1px) rotate(-3deg); } 100% { transform: translateX(0) rotate(0); } }
+@media (prefers-reduced-motion: no-preference) {
+  .add-button[data-phase='sent'] .add-cart { animation: add-cart-out 0.32s cubic-bezier(0.5, 0, 0.8, 0.4) both; }
+  .add-button[data-phase='sent'] .add-check { animation: add-check-in 0.38s cubic-bezier(0.2, 0.7, 0.3, 1) 0.24s both; }
+  .add-button[data-phase='back'] .add-check { animation: add-check-out 0.24s cubic-bezier(0.5, 0, 0.8, 0.4) both; }
+  .add-button[data-phase='back'] .add-cart { animation: add-cart-in 0.45s cubic-bezier(0.2, 0.7, 0.3, 1) 0.18s both; }
+}
+
+/* ปุ่มหัวใจ: กดถูกใจ = หัวใจเด้ง มีวงแหวนกับประกายแตกออก · เอาออก = หัวใจหดแล้วส่ายเบา ๆ */
+.like-burst > b,
+.like-burst > i { position: absolute; top: 50%; left: 50%; opacity: 0; }
+.like-burst > b { width: 34px; height: 34px; margin: -17px 0 0 -17px; border: 2px solid var(--danger); border-radius: 9999px; }
+.like-burst > i { width: 4px; height: 4px; margin: -2px 0 0 -2px; border-radius: 9999px; background: var(--danger); }
+.like-burst > i:nth-of-type(even) { background: var(--aqua-splash); }
+@keyframes like-pop { 0% { transform: scale(0.2); } 45% { transform: scale(1.45) rotate(-10deg); } 65% { transform: scale(0.88) rotate(6deg); } 82% { transform: scale(1.12) rotate(-2deg); } 100% { transform: scale(1) rotate(0); } }
+@keyframes like-ring { 0% { transform: scale(0.2); opacity: 0.9; } 100% { transform: scale(1.35); opacity: 0; } }
+@keyframes like-spark { 0% { transform: rotate(var(--a)) translateY(-8px) scale(0.4); opacity: 0; } 25% { opacity: 1; } 100% { transform: rotate(var(--a)) translateY(-25px) scale(1); opacity: 0; } }
+@keyframes like-drop { 0% { transform: scale(1) rotate(0); } 30% { transform: scale(0.65) rotate(-16deg); } 55% { transform: scale(1.1) rotate(12deg); } 78% { transform: scale(0.97) rotate(-5deg); } 100% { transform: scale(1) rotate(0); } }
+@media (prefers-reduced-motion: no-preference) {
+  .like-button[data-fx='like'] .like-heart { animation: like-pop 0.55s ease-out both; }
+  .like-button[data-fx='unlike'] .like-heart { animation: like-drop 0.45s ease-out both; }
+  .like-burst > b { animation: like-ring 0.45s ease-out both; }
+  .like-burst > i { animation: like-spark 0.6s ease-out 0.08s both; }
+}

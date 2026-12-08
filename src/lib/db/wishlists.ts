@@ -1,28 +1,21 @@
 import 'server-only';
-import { readDocument, updateDocument } from './store';
+import { and, asc, eq } from 'drizzle-orm';
+import { db } from './client';
+import { wishlistItems } from './schema';
 
-/** รายการโปรดผูก guest id — เก็บแค่ productId เรียงตามเวลาที่กด */
-type WishlistsDoc = Record<string, string[]>;
-const NAME = 'wishlists';
-
+/** รายการโปรดผูก guest id — คืน productId เรียงตามเวลาที่กด */
 export async function readWishlist(guestId: string): Promise<string[]> {
-  const doc = await readDocument<WishlistsDoc>(NAME, {});
-  return doc[guestId] ?? [];
+  const rows = await db().select({ productId: wishlistItems.productId }).from(wishlistItems).where(eq(wishlistItems.guestId, guestId)).orderBy(asc(wishlistItems.createdAt));
+  return rows.map((r) => r.productId);
 }
 
-/** สลับสถานะ — คืน true ถ้าตอนนี้อยู่ในรายการโปรด */
+/** สลับสถานะ — คืน true ถ้าตอนนี้อยู่ในรายการโปรด (ลบได้ = เคยมี → ตอนนี้ไม่มี · ไม่งั้นเพิ่ม) */
 export async function toggleWishlistItem(guestId: string, productId: string): Promise<boolean> {
-  let saved = false;
-  await updateDocument<WishlistsDoc>(NAME, {}, (doc) => {
-    const cur = doc[guestId] ?? [];
-    const next = cur.includes(productId) ? cur.filter((id) => id !== productId) : [...cur, productId];
-    saved = next.includes(productId);
-    if (next.length === 0) {
-      const rest = { ...doc };
-      delete rest[guestId];
-      return rest;
-    }
-    return { ...doc, [guestId]: next };
-  });
-  return saved;
+  const removed = await db()
+    .delete(wishlistItems)
+    .where(and(eq(wishlistItems.guestId, guestId), eq(wishlistItems.productId, productId)))
+    .returning({ productId: wishlistItems.productId });
+  if (removed.length > 0) return false;
+  await db().insert(wishlistItems).values({ guestId, productId }).onConflictDoNothing();
+  return true;
 }

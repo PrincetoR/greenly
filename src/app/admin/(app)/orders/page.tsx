@@ -6,12 +6,12 @@ import { formatDateTime } from '@/lib/datetime';
 import { ORDER_STATUS_LABEL, ORDER_STATUS_TONE, PAYMENT_CHANNEL_LABEL, PAYMENT_LABEL, PAYMENT_STATUS_LABEL, PAYMENT_STATUS_TONE } from '@/lib/orders/labels';
 import { carrierById } from '@/lib/shipping/carriers';
 import type { OrderStatus } from '@/lib/types';
-import { PageHeader } from '@/components/admin/page-header';
 import { Table, Td, Th } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { EmptyState } from '@/components/ui/empty-state';
 import { cn } from '@/lib/cn';
 import { Receipt } from 'lucide-react';
+import { STICKY_BAR } from '@/components/admin/sticky-bar';
 
 export const metadata = { title: 'คำสั่งซื้อ' };
 
@@ -43,9 +43,9 @@ export default async function OrdersPage({ searchParams }: PageProps<'/admin/ord
 
   return (
     <div>
-      <PageHeader title="คำสั่งซื้อ" description={`ทั้งหมด ${all.length.toLocaleString('th-TH')} รายการ · รอชำระ/ยืนยัน ${count('pending')} · รอแพ็ค ${count('paid')} · กำลังแพ็ค ${count('packing')} · ระหว่างส่ง ${count('shipped')}`} />
+      <h1 className="sr-only">คำสั่งซื้อ</h1>
 
-      <div className="mb-4 flex flex-wrap items-center gap-2">
+      <div className={`flex flex-wrap items-center gap-2 ${STICKY_BAR}`}>
         <Chip href="/admin/orders" active={!status}>
           ทั้งหมด
         </Chip>
@@ -54,9 +54,9 @@ export default async function OrdersPage({ searchParams }: PageProps<'/admin/ord
             {ORDER_STATUS_LABEL[s]} ({count(s)})
           </Chip>
         ))}
-        <form className="ml-auto flex gap-2">
+        <form className="flex w-full gap-2">
           {status && <input type="hidden" name="status" value={status} />}
-          <input type="search" name="q" defaultValue={q} placeholder="เลขที่ / ชื่อ / เบอร์" aria-label="ค้นหาคำสั่งซื้อ" className="w-56!" />
+          <input type="search" name="q" defaultValue={q} placeholder="เลขที่ / ชื่อ / เบอร์" aria-label="ค้นหาคำสั่งซื้อ" className="sm:w-72!" />
         </form>
       </div>
 
@@ -80,12 +80,12 @@ export default async function OrdersPage({ searchParams }: PageProps<'/admin/ord
               <tbody>
                 {orders.map((o) => (
                   <tr key={o.id} className="hover:bg-surface-alt/50">
-                    <Td>
-                      <Link href={`/admin/orders/${o.id}`} className="font-mono font-medium hover:text-brand">
+                    <Td className="whitespace-nowrap">
+                      <Link href={`/admin/orders/${o.id}`} className="font-mono font-medium hover:text-aqua-deep">
                         {o.orderNo}
                       </Link>
                     </Td>
-                    <Td className="text-muted">{formatDateTime(o.createdAt)}</Td>
+                    <Td className="whitespace-nowrap text-muted">{formatDateTime(o.createdAt)}</Td>
                     <Td>
                       {o.customer.name}
                       <span className="block text-xs text-muted">{o.customer.phone}</span>
@@ -171,7 +171,7 @@ function PageLink({ href, disabled, children }: { href: string; disabled: boolea
 
 function Chip({ href, active, children }: { href: string; active: boolean; children: React.ReactNode }) {
   return (
-    <Link href={href} className={cn('rounded-full px-3 py-1.5 text-sm font-medium ring-1 transition-colors', active ? 'bg-brand text-white ring-brand' : 'bg-surface ring-line hover:bg-surface-alt')}>
+    <Link href={href} className={cn('rounded-full px-3 py-1.5 text-sm font-medium ring-1 transition-colors', active ? 'bg-sea text-white ring-aqua' : 'bg-surface ring-line hover:bg-surface-alt')}>
       {children}
     </Link>
   );

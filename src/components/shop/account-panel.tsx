@@ -14,8 +14,9 @@ import { cn } from '@/lib/cn';
  * โฟกัสช่องชื่อผู้ใช้เองด้วย preventScroll — autoFocus ธรรมดาจะทำให้ container overflow-hidden เลื่อน scrollLeft ไปอีก 1 บาน (เลื่อนซ้อนกับ translate → จอว่าง)
  * ปุ่ม "สมัครสมาชิก" บนสุด + login ด้วย Facebook/Google/Apple = **ปุ่มหลอก** (พี่ต่อสั่ง 2026-09-15 — สาธิตว่าไม่ต้องสมัครก็เข้าได้) กดแล้วแค่แจ้งว่ายังไม่เปิดใช้
  * `initialOpen` (?login=1 จากแถบสถานะ) = เปิดบาน login ทันที
+ * `demo` = DEMO_MODE จาก server — ปุ่มหลอกและบัญชีสาธิตแสดงเฉพาะโหมดสาธิต (production เหลือฟอร์มชื่อผู้ใช้/รหัสผ่านอย่างเดียว)
  */
-export function AccountPanel({ name, sub, guest, initialOpen = false, children }: { name: string; sub: string; guest: boolean; initialOpen?: boolean; children: ReactNode }) {
+export function AccountPanel({ name, sub, guest, demo, initialOpen = false, children }: { name: string; sub: string; guest: boolean; demo: boolean; initialOpen?: boolean; children: ReactNode }) {
   const [open, setOpen] = useState(guest && initialOpen);
   const [note, setNote] = useState<string | null>(null);
   const box = useRef<HTMLDivElement>(null);
@@ -36,7 +37,7 @@ export function AccountPanel({ name, sub, guest, initialOpen = false, children }
       <div className={cn('flex w-[200%] transition-transform duration-300 ease-out', open && '-translate-x-1/2')}>
         <section className="w-1/2 shrink-0" aria-hidden={open} inert={open}>
           <div className="flex items-center gap-4">
-            <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-brand-soft text-brand" aria-hidden>
+            <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-sea text-white" aria-hidden>
               <User className="size-7" />
             </span>
             <div className="min-w-0 flex-1">
@@ -66,20 +67,23 @@ export function AccountPanel({ name, sub, guest, initialOpen = false, children }
               <ArrowLeft className="size-4" aria-hidden />
               กลับไปโปรไฟล์
             </button>
-            {/* ปุ่มหลอก: สมัครสมาชิก (บนสุด) */}
-            <Button variant="secondary" size="sm" onClick={() => fake('สมัครสมาชิก')}>
-              <UserPlus className="size-4" aria-hidden />
-              สมัครสมาชิก
-            </Button>
+            {/* ปุ่มหลอก: สมัครสมาชิก (บนสุด) — โหมดสาธิตเท่านั้น */}
+            {demo && (
+              <Button variant="secondary" size="sm" onClick={() => fake('สมัครสมาชิก')}>
+                <UserPlus className="size-4" aria-hidden />
+                สมัครสมาชิก
+              </Button>
+            )}
           </div>
           {/* card เดียว กว้างเท่าโปรไฟล์ (พี่ต่อ: เดิม max-w-sm เบี้ยว): ซ้าย = ฟอร์มชื่อผู้ใช้ · ขวา = ปุ่มบัญชีอื่น · มือถือซ้อนกัน */}
-          <div className="mt-4 grid gap-6 rounded-card bg-surface p-5 border border-line md:grid-cols-2 md:gap-0 md:p-6">
-            <div className="md:pr-6">
+          <div className={cn('mt-4 grid gap-6 rounded-card bg-surface p-5 border border-line md:gap-0 md:p-6', demo && 'md:grid-cols-2')}>
+            <div className={cn(demo && 'md:pr-6')}>
               <h2 className="text-lg font-bold">เข้าสู่ระบบ</h2>
               <p className="mt-0.5 mb-4 text-sm text-muted">ด้วยชื่อผู้ใช้และรหัสผ่าน</p>
               {/* mount เฉพาะตอนเปิด — ฟอร์มสั้น ไม่ต้องอยู่ใน DOM ตลอด */}
               {open && <LoginForm autoFocus={false} />}
             </div>
+            {demo && (
             <div className="border-t border-line pt-6 md:border-t-0 md:border-l md:pt-0 md:pl-6">
               <h2 className="text-lg font-bold">เข้าด้วยบัญชีอื่น</h2>
               <p className="mt-0.5 mb-4 text-sm text-muted">เข้าได้เลยไม่ต้องสมัครสมาชิก</p>
@@ -101,8 +105,10 @@ export function AccountPanel({ name, sub, guest, initialOpen = false, children }
                 </p>
               )}
             </div>
+            )}
           </div>
-          {/* บัญชีสาธิตทั้ง 3 role พร้อมรหัส (พี่ต่อสั่ง 2026-09-15) */}
+          {/* บัญชีสาธิตทั้ง 3 role พร้อมรหัส (พี่ต่อสั่ง 2026-09-15) — โหมดสาธิตเท่านั้น ห้ามโชว์รหัสบน production */}
+          {demo && (
           <div className="mt-3 text-xs text-muted">
             <p className="font-medium">บัญชีสาธิต</p>
             <ul className="mt-1 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5">
@@ -111,6 +117,7 @@ export function AccountPanel({ name, sub, guest, initialOpen = false, children }
               <li className="contents"><span>พนักงาน</span><code className="font-mono">staff / staff1234</code></li>
             </ul>
           </div>
+          )}
         </section>
       </div>
     </div>

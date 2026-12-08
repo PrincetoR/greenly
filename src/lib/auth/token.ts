@@ -1,12 +1,12 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import type { Role } from '@/lib/types';
+import { env } from '@/lib/env';
 
 /**
  * session token = base64url(payload JSON) + "." + HMAC-SHA256
  * ไฟล์นี้ต้องใช้ได้ทั้งใน proxy (Node runtime) และ server component จึงไม่แตะ next/headers
- * SESSION_SECRET ตั้งใน .env สำหรับใช้จริง · prototype มีค่า fallback เพื่อให้รันได้ทันที
+ * SESSION_SECRET ตรวจที่ lib/env.ts — production ไม่ตั้ง/สั้นเกิน = แอปไม่ขึ้น (dev มีค่าสำรองให้รันได้ทันที)
  */
-const SECRET = process.env.SESSION_SECRET ?? 'dev-only-secret-change-me';
 export const SESSION_TTL_SEC = 60 * 60 * 24 * 7;
 
 export interface SessionPayload {
@@ -17,7 +17,7 @@ export interface SessionPayload {
 }
 
 function sign(data: string): string {
-  return createHmac('sha256', SECRET).update(data).digest('base64url');
+  return createHmac('sha256', env().SESSION_SECRET).update(data).digest('base64url');
 }
 
 export function encodeToken(payload: SessionPayload): string {

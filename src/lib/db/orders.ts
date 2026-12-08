@@ -1,29 +1,22 @@
 import 'server-only';
+import { arrayContains, desc, eq, sql } from 'drizzle-orm';
 import type { Order, OrderEvent, OrderStatus } from '@/lib/types';
 import { normalizeCustomerKey } from '@/lib/pricing/usage';
-import { newId, nowIso, readCollection, updateCollection } from './store';
+import { db, type DbOrTx } from './client';
+import { newId, nowIso } from './ids';
+import { fromOrder, toOrder } from './mappers';
+import { decrementStockTx } from './products';
+import { orderCounters, orders } from './schema';
 
-const NAME = 'orders';
-
-/** order รุ่นแรกไม่มี guestIds/payment/shipment/history — เติมให้ตอนอ่านเพื่อไม่ต้อง migrate ไฟล์ */
-function normalize(o: Order): Order {
-  return { ...o, guestIds: o.guestIds ?? [], payment: o.payment ?? null, shipment: o.shipment ?? null, history: o.history ?? [] };
-}
-async function readOrders(): Promise<Order[]> {
-  return (await readCollection<Order>(NAME)).map(normalize);
-}
-
-/** แก้ order หนึ่งใบแบบ atomic (ผ่าน write queue) — ทุกการเปลี่ยนสถานะ/ชำระ/จัดส่งใช้ตัวนี้ */
+/** แก้ order หนึ่งใบแบบ atomic — ล็อกแถว (FOR UPDATE) ระหว่างคิด ทุกการเปลี่ยนสถานะ/ชำระ/จัดส่งใช้ตัวนี้ */
 export async function updateOrder(id: string, fn: (order: Order) => Order): Promise<Order | undefined> {
-  let updated: Order | undefined;
-  await updateCollection<Order>(NAME, (items) =>
-    items.map((o) => {
-      if (o.id !== id) return o;
-      updated = { ...fn(normalize(o)), updatedAt: nowIso() };
-      return updated;
-    }),
-  );
-  return updated;
+  return db().transaction(async (tx) => {
+    const [row] = await tx.select().from(orders).where(eq(orders.id, id)).for('update');
+    if (!row) return undefined;
+    const next: Order = { ...fn(toOrder(row)), id, updatedAt: nowIso() };
+    const [saved] = await tx.update(orders).set(fromOrder(next)).where(eq(orders.id, id)).returning();
+    return toOrder(saved);
+  });
 }
 
 /** เพิ่มเหตุการณ์ในไทม์ไลน์ของออเดอร์ (ใช้ร่วมกับ updateOrder) */
@@ -32,24 +25,25 @@ export function withEvent(order: Order, type: OrderEvent['type'], by: string, no
 }
 
 export async function listOrders(opts: { status?: OrderStatus } = {}): Promise<Order[]> {
-  const items = await readOrders();
-  return items
-    .filter((o) => !opts.status || o.status === opts.status)
-    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const q = db().select().from(orders);
+  const rows = opts.status ? await q.where(eq(orders.status, opts.status)).orderBy(desc(orders.createdAt)) : await q.orderBy(desc(orders.createdAt));
+  return rows.map(toOrder);
 }
 
 /** คำสั่งซื้อของลูกค้าคนนี้ (guest id) ล่าสุดก่อน */
 export async function listOrdersByGuest(guestId: string): Promise<Order[]> {
-  return (await readOrders()).filter((o) => o.guestIds.includes(guestId)).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const rows = await db().select().from(orders).where(arrayContains(orders.guestIds, [guestId])).orderBy(desc(orders.createdAt));
+  return rows.map(toOrder);
 }
 
 export async function findOrder(id: string): Promise<Order | undefined> {
-  return (await readOrders()).find((o) => o.id === id);
+  const [r] = await db().select().from(orders).where(eq(orders.id, id));
+  return r && toOrder(r);
 }
 
 export async function findOrderByNo(orderNo: string): Promise<Order | undefined> {
-  const needle = orderNo.trim().toUpperCase();
-  return (await readOrders()).find((o) => o.orderNo === needle);
+  const [r] = await db().select().from(orders).where(eq(orders.orderNo, orderNo.trim().toUpperCase()));
+  return r && toOrder(r);
 }
 
 /**
@@ -59,52 +53,70 @@ export async function findOrderByNo(orderNo: string): Promise<Order | undefined>
 export async function claimOrder(orderNo: string, phone: string, guestId: string): Promise<Order | undefined> {
   const key = normalizeCustomerKey(phone);
   if (!key) return undefined;
-  let claimed: Order | undefined;
-  await updateCollection<Order>(NAME, (items) =>
-    items.map((o) => {
-      if (o.orderNo !== orderNo.trim().toUpperCase() || normalizeCustomerKey(o.customer.phone) !== key) return o;
-      const guestIds = o.guestIds ?? [];
-      claimed = guestIds.includes(guestId) ? { ...o, guestIds } : { ...o, guestIds: [...guestIds, guestId], updatedAt: nowIso() };
-      return claimed;
-    }),
-  );
-  return claimed;
+  const order = await findOrderByNo(orderNo);
+  if (!order || normalizeCustomerKey(order.customer.phone) !== key) return undefined;
+  if (order.guestIds.includes(guestId)) return order;
+  const [r] = await db()
+    .update(orders)
+    .set({ guestIds: sql`array_append(${orders.guestIds}, ${guestId})`, updatedAt: sql`now()` })
+    .where(sql`${orders.id} = ${order.id} AND NOT (${guestId} = ANY(${orders.guestIds}))`)
+    .returning();
+  return r ? toOrder(r) : findOrder(order.id);
 }
 
-/** เลขที่ order อ่านง่าย: OD-20260912-0007 (running ต่อวัน) */
-function nextOrderNo(existing: Order[], now: Date): string {
+/**
+ * เลขที่ order อ่านง่าย: OD-20260912-0007 (running ต่อวัน UTC) — นับด้วยแถว order_counters ที่ถูกล็อกใน transaction
+ * แถวของวันนั้นยังไม่มี (เช่นเพิ่งนำเข้าข้อมูล) → เริ่มต่อจากจำนวนออเดอร์ของวันนั้นที่มีอยู่
+ */
+async function nextOrderNo(tx: DbOrTx, now: Date): Promise<string> {
   const ymd = now.toISOString().slice(0, 10).replace(/-/g, '');
   const prefix = `OD-${ymd}-`;
-  const todayCount = existing.filter((o) => o.orderNo.startsWith(prefix)).length;
-  return `${prefix}${String(todayCount + 1).padStart(4, '0')}`;
+  const [{ last }] = await tx
+    .insert(orderCounters)
+    .values({ day: ymd, last: sql`(SELECT count(*)::int FROM ${orders} WHERE ${orders.orderNo} LIKE ${prefix + '%'}) + 1` })
+    .onConflictDoUpdate({ target: orderCounters.day, set: { last: sql`${orderCounters.last} + 1` } })
+    .returning({ last: orderCounters.last });
+  return `${prefix}${String(last).padStart(4, '0')}`;
 }
 
-export async function createOrder(
-  input: Omit<Order, 'id' | 'orderNo' | 'createdAt' | 'updatedAt'>,
-): Promise<Order> {
-  let created!: Order;
-  await updateCollection<Order>(NAME, (items) => {
-    const now = new Date();
-    created = {
-      id: newId('o'),
-      orderNo: nextOrderNo(items, now),
-      ...input,
-      createdAt: now.toISOString(),
-      updatedAt: now.toISOString(),
-    };
-    return [...items, created];
-  });
-  return created;
+type NewOrder = Omit<Order, 'id' | 'orderNo' | 'createdAt' | 'updatedAt'>;
+
+async function insertOrder(tx: DbOrTx, input: NewOrder): Promise<Order> {
+  const now = new Date();
+  const order: Order = { id: newId('o'), orderNo: await nextOrderNo(tx, now), ...input, createdAt: now.toISOString(), updatedAt: now.toISOString() };
+  await tx.insert(orders).values(fromOrder(order));
+  return order;
+}
+
+export async function createOrder(input: NewOrder): Promise<Order> {
+  return db().transaction((tx) => insertOrder(tx, input));
+}
+
+class StockShortage extends Error {
+  constructor(public ids: string[]) {
+    super('stock shortage');
+  }
+}
+
+/**
+ * checkout: ตัด stock + สร้างออเดอร์ใน transaction เดียว — ตัวใดไม่พอ rollback ทั้งหมด (ไม่มี stock หายแบบไม่มีออเดอร์)
+ * คืน { order } หรือ { shortage: id สินค้าที่ไม่พอ }
+ */
+export async function createOrderWithStock(input: NewOrder, stock: { productId: string; qty: number }[]): Promise<{ order: Order; shortage?: undefined } | { order?: undefined; shortage: string[] }> {
+  try {
+    const order = await db().transaction(async (tx) => {
+      const shortage = await decrementStockTx(tx, stock);
+      if (shortage.length > 0) throw new StockShortage(shortage);
+      return insertOrder(tx, input);
+    });
+    return { order };
+  } catch (e) {
+    if (e instanceof StockShortage) return { shortage: e.ids };
+    throw e;
+  }
 }
 
 export async function updateOrderStatus(id: string, status: OrderStatus): Promise<Order | undefined> {
-  let updated: Order | undefined;
-  await updateCollection<Order>(NAME, (items) =>
-    items.map((o) => {
-      if (o.id !== id) return o;
-      updated = { ...o, status, updatedAt: nowIso() };
-      return updated;
-    }),
-  );
-  return updated;
+  const [r] = await db().update(orders).set({ status, updatedAt: sql`now()` }).where(eq(orders.id, id)).returning();
+  return r && toOrder(r);
 }

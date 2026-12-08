@@ -6,6 +6,7 @@ import { formatBaht } from '@/lib/money';
 import { ProductImage } from '@/components/product-image';
 import { OrderSummary } from '@/components/shop/order-summary';
 import { CouponBox } from '@/components/shop/coupon-box';
+import { FreeShippingProgress } from '@/components/shop/free-shipping-progress';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -21,8 +22,8 @@ export default async function CartPage() {
 
   if (lines.length === 0) {
     return (
-      <div className="mx-auto max-w-3xl px-4 py-12">
-        <h1 className="mb-6 text-2xl font-bold sm:text-3xl">ตะกร้าสินค้า</h1>
+      <div className="mx-auto max-w-3xl px-4 pt-4 pb-8">
+        <h1 className="mb-4 text-2xl leading-10 font-bold">ตะกร้าสินค้า</h1>
         <EmptyState
           icon={<ShoppingCart />}
           title="ตะกร้ายังว่างอยู่"
@@ -38,8 +39,8 @@ export default async function CartPage() {
   }
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8">
-      <h1 className="text-2xl font-bold sm:text-3xl">ตะกร้าสินค้า</h1>
+    <div className="mx-auto max-w-6xl px-4 pt-4 pb-8">
+      <h1 className="text-2xl leading-10 font-bold">ตะกร้าสินค้า</h1>
 
       {removed.length > 0 && (
         <Alert tone="warn" className="mt-4">
@@ -47,17 +48,20 @@ export default async function CartPage() {
         </Alert>
       )}
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_360px] lg:items-start">
+      <div className="mt-4 grid gap-4 lg:grid-cols-[1fr_360px] lg:items-start">
         <div className="flex flex-col gap-3">
+          {settings.freeShippingMin !== null && settings.shippingFee > 0 && (
+            <FreeShippingProgress paid={quote.subtotal - quote.discountTotal} min={settings.freeShippingMin} free={quote.shippingFee === 0} />
+          )}
           {quote.lines.map((l) => {
             const input = lines.find((x) => x.product.id === l.productId)!;
             return (
-              <div key={`${l.productId}-${l.isGift}`} className={`flex gap-3 rounded-card p-3 ring-1 sm:gap-4 sm:p-4 ${l.isGift ? 'bg-brand-soft/40 ring-brand/30' : 'bg-surface ring-line'}`}>
+              <div key={`${l.productId}-${l.isGift}`} className={`flex gap-3 rounded-card p-3 ring-1 sm:gap-4 sm:p-4 ${l.isGift ? 'bg-brand-soft/40 ring-aqua' : 'bg-surface ring-line'}`}>
                 <ProductImage src={l.image} alt="" className="size-20 shrink-0 rounded-lg sm:size-24" />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <Link href={`/product/${input.product.slug}`} className="line-clamp-2 font-medium hover:text-brand">
+                      <Link href={`/product/${input.product.slug}`} className="line-clamp-2 font-medium hover:text-aqua-deep">
                         {l.name}
                       </Link>
                       {l.isGift ? (
@@ -76,7 +80,7 @@ export default async function CartPage() {
                     {!l.isGift && (
                       <form action={removeFromCart}>
                         <input type="hidden" name="productId" value={l.productId} />
-                        <button type="submit" aria-label={`นำ ${l.name} ออก`} className="rounded-md p-1 text-muted hover:bg-danger-soft hover:text-danger">
+                        <button type="submit" aria-label={`นำ ${l.name} ออก`} className="rounded-md p-1 text-muted hover:bg-danger-soft hover:text-danger-ink">
                           <X className="size-4" aria-hidden />
                         </button>
                       </form>
@@ -108,7 +112,7 @@ export default async function CartPage() {
                     )}
                     <div className="text-right">
                       {l.discount > 0 && !l.isGift && <p className="text-xs text-muted line-through">{formatBaht(l.unitPrice * l.qty)}</p>}
-                      <p className={`font-bold ${l.discount > 0 ? 'text-accent' : ''}`}>{l.isGift ? formatBaht(0) : formatBaht(l.total)}</p>
+                      <p className={`font-bold ${l.discount > 0 ? 'rounded bg-danger-soft px-1.5 text-danger-ink' : ''}`}>{l.isGift ? formatBaht(0) : formatBaht(l.total)}</p>
                       {!l.isGift && l.qty > 1 && <p className="text-xs text-muted">{formatBaht(l.unitPrice)} / ชิ้น</p>}
                     </div>
                   </div>
@@ -126,9 +130,9 @@ export default async function CartPage() {
           )}
         </div>
 
-        <aside className="flex flex-col gap-4 rounded-card bg-surface p-5 border border-line lg:sticky lg:top-20">
+        <aside className="flex flex-col gap-4 rounded-card bg-surface p-5 border border-line lg:sticky lg:top-[calc(80px+var(--bar-h))]">
           <CouponBox coupon={quote.coupon} />
-          <OrderSummary quote={quote} freeShippingMin={settings.freeShippingMin} />
+          <OrderSummary quote={quote} freeShippingMin={settings.freeShippingMin} hint={false} />
           <Link href="/checkout" className={buttonStyles({ size: 'lg' })}>
             ไปชำระเงิน
           </Link>

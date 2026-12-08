@@ -45,8 +45,8 @@ export function ResetPasswordForm({ userId }: { userId: string }) {
       <Button type="submit" variant="secondary" size="sm" disabled={pending}>
         ตั้งรหัสใหม่
       </Button>
-      {error && <span className="text-xs text-danger">{error}</span>}
-      {state.ok && <span className="text-xs text-ok">{state.message}</span>}
+      {error && <span className="text-xs text-danger-ink">{error}</span>}
+      {state.ok && <span className="text-xs text-ok-ink">{state.message}</span>}
     </form>
   );
 }

@@ -1,8 +1,11 @@
 import 'server-only';
+import { and, count, eq, gte, ilike, inArray, or, sql, type SQL } from 'drizzle-orm';
 import type { Product } from '@/lib/types';
-import { newId, nowIso, readCollection, updateCollection } from './store';
-
-const NAME = 'products';
+import { db, type DbOrTx } from './client';
+import { newId, nowIso } from './ids';
+import { likePattern } from './like';
+import { fromProduct, patchDates, toProduct } from './mappers';
+import { products } from './schema';
 
 export interface ProductQuery {
   /** ค้นหาจากชื่อ / sku / คำอธิบาย (ไม่สนตัวพิมพ์) */
@@ -14,111 +17,100 @@ export interface ProductQuery {
 }
 
 export async function listProducts(query: ProductQuery = {}): Promise<Product[]> {
-  const items = await readCollection<Product>(NAME);
-  const q = query.q?.trim().toLowerCase();
+  const where: SQL[] = [];
+  if (query.activeOnly) where.push(eq(products.active, true));
+  if (query.featuredOnly) where.push(eq(products.featured, true));
+  if (query.categoryId) where.push(eq(products.categoryId, query.categoryId));
+  const q = query.q?.trim();
+  if (q) {
+    const p = likePattern(q);
+    where.push(or(ilike(products.name, p), ilike(products.sku, p), ilike(products.description, p))!);
+  }
+  const items = (await db().select().from(products).where(and(...where))).map(toProduct);
 
-  const filtered = items.filter((p) => {
-    if (query.activeOnly && !p.active) return false;
-    if (query.featuredOnly && !p.featured) return false;
-    if (query.categoryId && p.categoryId !== query.categoryId) return false;
-    if (q) {
-      const hay = `${p.name} ${p.sku} ${p.description}`.toLowerCase();
-      if (!hay.includes(q)) return false;
-    }
-    return true;
-  });
-
+  // เรียงใน JS ให้ได้ลำดับเดียวกับเดิม (ชื่อภาษาไทยใช้ localeCompare('th') — collation ของ DB ขึ้นกับ locale เครื่อง)
   switch (query.sort) {
     case 'price-asc':
-      return filtered.sort((a, b) => a.price - b.price);
+      return items.sort((a, b) => a.price - b.price);
     case 'price-desc':
-      return filtered.sort((a, b) => b.price - a.price);
+      return items.sort((a, b) => b.price - a.price);
     case 'name':
-      return filtered.sort((a, b) => a.name.localeCompare(b.name, 'th'));
+      return items.sort((a, b) => a.name.localeCompare(b.name, 'th'));
     case 'newest':
     default:
-      return filtered.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+      return items.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   }
 }
 
 /** จำนวนสินค้าที่เปิดขายต่อหมวด (ตัวเลขท้ายชื่อหมวดใน card หมวดหมู่) · `all` = รวมทุกหมวด */
 export async function countActiveByCategory(): Promise<{ all: number; byCategory: Record<string, number> }> {
-  const items = (await readCollection<Product>(NAME)).filter((p) => p.active);
+  const rows = await db().select({ categoryId: products.categoryId, n: count() }).from(products).where(eq(products.active, true)).groupBy(products.categoryId);
   const byCategory: Record<string, number> = {};
-  for (const p of items) byCategory[p.categoryId] = (byCategory[p.categoryId] ?? 0) + 1;
-  return { all: items.length, byCategory };
+  let all = 0;
+  for (const r of rows) {
+    byCategory[r.categoryId] = r.n;
+    all += r.n;
+  }
+  return { all, byCategory };
 }
 
 export async function findProduct(id: string): Promise<Product | undefined> {
-  return (await readCollection<Product>(NAME)).find((p) => p.id === id);
+  const [r] = await db().select().from(products).where(eq(products.id, id));
+  return r && toProduct(r);
 }
 
 export async function findProductBySlug(slug: string): Promise<Product | undefined> {
-  return (await readCollection<Product>(NAME)).find((p) => p.slug === slug);
+  const [r] = await db().select().from(products).where(eq(products.slug, slug));
+  return r && toProduct(r);
 }
 
 export async function findProductsByIds(ids: string[]): Promise<Product[]> {
-  const set = new Set(ids);
-  return (await readCollection<Product>(NAME)).filter((p) => set.has(p.id));
+  if (ids.length === 0) return [];
+  return (await db().select().from(products).where(inArray(products.id, ids))).map(toProduct);
 }
 
-export async function createProduct(
-  input: Omit<Product, 'id' | 'createdAt' | 'updatedAt'>,
-): Promise<Product> {
+export async function createProduct(input: Omit<Product, 'id' | 'createdAt' | 'updatedAt'>): Promise<Product> {
   const now = nowIso();
   const product: Product = { id: newId('p'), ...input, createdAt: now, updatedAt: now };
-  await updateCollection<Product>(NAME, (items) => [...items, product]);
+  await db().insert(products).values(fromProduct(product));
   return product;
 }
 
-export async function updateProduct(
-  id: string,
-  patch: Partial<Omit<Product, 'id' | 'createdAt'>>,
-): Promise<Product | undefined> {
-  let updated: Product | undefined;
-  await updateCollection<Product>(NAME, (items) =>
-    items.map((p) => {
-      if (p.id !== id) return p;
-      updated = { ...p, ...patch, updatedAt: nowIso() };
-      return updated;
-    }),
-  );
-  return updated;
+export async function updateProduct(id: string, patch: Partial<Omit<Product, 'id' | 'createdAt'>>): Promise<Product | undefined> {
+  const set = patchDates({ ...patch, updatedAt: nowIso() }, ['updatedAt']);
+  const [r] = await db().update(products).set(set).where(eq(products.id, id)).returning();
+  return r && toProduct(r);
 }
 
 export async function deleteProduct(id: string): Promise<void> {
-  await updateCollection<Product>(NAME, (items) => items.filter((p) => p.id !== id));
+  await db().delete(products).where(eq(products.id, id));
 }
 
 /**
- * ตัด stock หลาย ๆ ตัวใน transaction เดียว — ถ้าตัวใดไม่พอ ไม่ตัดเลยสักตัว
- * คืน id ของสินค้าที่ stock ไม่พอ (ว่าง = สำเร็จ)
+ * ตัด stock ด้วย UPDATE แบบมีเงื่อนไข (stock >= qty) — DB ตัดสินเองแบบ atomic สั่งพร้อมกันกี่คนก็ไม่ติดลบ
+ * คืน id ที่ไม่พอ · ผู้เรียกต้องอยู่ใน transaction และ rollback เมื่อมีตัวไม่พอ (ดู createOrderWithStock ใน orders.ts)
  */
-export async function decrementStock(items: { productId: string; qty: number }[]): Promise<string[]> {
+export async function decrementStockTx(tx: DbOrTx, items: { productId: string; qty: number }[]): Promise<string[]> {
   const shortage: string[] = [];
-  await updateCollection<Product>(NAME, (products) => {
-    const byId = new Map(products.map((p) => [p.id, p]));
-    for (const { productId, qty } of items) {
-      const p = byId.get(productId);
-      if (!p || !p.active || p.stock < qty) shortage.push(productId);
-    }
-    if (shortage.length > 0) return products;
-    const now = nowIso();
-    return products.map((p) => {
-      const line = items.find((i) => i.productId === p.id);
-      return line ? { ...p, stock: p.stock - line.qty, updatedAt: now } : p;
-    });
-  });
+  for (const { productId, qty } of items) {
+    const done = await tx
+      .update(products)
+      .set({ stock: sql`${products.stock} - ${qty}`, updatedAt: sql`now()` })
+      .where(and(eq(products.id, productId), eq(products.active, true), gte(products.stock, qty)))
+      .returning({ id: products.id });
+    if (done.length === 0) shortage.push(productId);
+  }
   return shortage;
 }
 
-/** คืน stock เมื่อยกเลิก order — สินค้าที่ถูกลบไปแล้วข้าม */
+/** คืน stock เมื่อยกเลิก order — สินค้าที่ถูกลบไปแล้วข้าม (UPDATE ไม่เจอแถวก็ไม่เป็นไร) */
 export async function restoreStock(items: { productId: string; qty: number }[]): Promise<void> {
-  await updateCollection<Product>(NAME, (products) => {
-    const now = nowIso();
-    return products.map((p) => {
-      const back = items.filter((i) => i.productId === p.id).reduce((s, i) => s + i.qty, 0);
-      return back > 0 ? { ...p, stock: p.stock + back, updatedAt: now } : p;
-    });
+  const back = new Map<string, number>();
+  for (const i of items) back.set(i.productId, (back.get(i.productId) ?? 0) + i.qty);
+  await db().transaction(async (tx) => {
+    for (const [productId, qty] of back) {
+      if (qty <= 0) continue;
+      await tx.update(products).set({ stock: sql`${products.stock} + ${qty}`, updatedAt: sql`now()` }).where(eq(products.id, productId));
+    }
   });
 }

@@ -1,10 +1,9 @@
 // ลูกค้าไม่ต้อง login: ตะกร้า/คูปอง/ประวัติสั่งซื้ออยู่ครบหลังปิดเบราว์เซอร์ · เครื่องอื่นดูออเดอร์ได้ด้วยเลขที่+เบอร์
-const { BASE, launch, ok, DATA } = require('./lib');
+const { BASE, launch, ok, read, write } = require('./lib');
 const { chromium } = require('playwright');
 const fs = require('fs');
-const read = (n) => JSON.parse(fs.readFileSync(`${DATA}/${n}.json`, 'utf8'));
-const KOMBUCHA = '/product/คอมบูชารสขิงมะนาว-330-มล-p-003';
-const GRANOLA = '/product/กราโนล่าน้ำผึ้งอัลมอนด์-300-กรัม-p-009';
+const KOMBUCHA = '/product/sku-0003';
+const GRANOLA = '/product/sku-0009';
 
 async function add(page, path, qty) {
   await page.goto(BASE + path);
@@ -20,8 +19,8 @@ async function add(page, path, qty) {
 const cartBadge = async (page) => (await page.locator('header a[href="/cart"] span').textContent().catch(() => '0')) ?? '0';
 
 (async () => {
-  fs.writeFileSync(`${DATA}/orders.json`, '[]\n');
-  fs.writeFileSync(`${DATA}/carts.json`, '{}\n');
+  write('orders', '[]');
+  write('carts', '{}');
 
   // ---- เครื่อง A: ใส่ตะกร้า + คูปอง แล้ว "ปิดเบราว์เซอร์" ----
   let { browser, ctx, page } = await launch();
@@ -116,6 +115,6 @@ const cartBadge = async (page) => (await page.locator('header a[href="/cart"] sp
   ok(read('carts')[gC].items.length === 2 && (await cartBadge(page)) === '3', 'ของเก่า + ใหม่รวมอยู่ในตะกร้า server (3 ชิ้น)');
   await browser.close();
 
-  fs.writeFileSync(`${DATA}/orders.json`, '[]\n');
-  fs.writeFileSync(`${DATA}/carts.json`, '{}\n');
+  write('orders', '[]');
+  write('carts', '{}');
 })().catch((e) => { console.error('💥', e); process.exit(1); });

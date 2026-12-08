@@ -10,7 +10,7 @@ type Tab = { href: string; label: string; icon: typeof Home; active: (p: string)
 const TABS: Tab[] = [
   { href: '/', label: 'หน้าแรก', icon: Home, active: (p) => p === '/' },
   // ถุงช้อปปิ้ง — พี่ต่อขอไอคอนที่ดูเป็นสินค้า/น่ากด (เดิมเป็นกล่องพัสดุ)
-  { href: '/products', label: 'สินค้าทั้งหมด', icon: ShoppingBag, active: (p) => p.startsWith('/products') || p.startsWith('/category/') || p.startsWith('/product/') },
+  { href: '/products', label: 'สินค้าทั้งหมด', icon: ShoppingBag, active: (p) => p.startsWith('/products') || p.startsWith('/product/') },
   { href: '/promotions', label: 'โปรโมชัน', icon: Tag, active: (p) => p.startsWith('/promotions') },
 ];
 const PROFILE_TAB: Tab = { href: '/account', label: 'โปรไฟล์', icon: User, active: (p) => p.startsWith('/account') || p.startsWith('/orders') || p.startsWith('/order/') || p.startsWith('/wishlist') };
@@ -29,6 +29,7 @@ const ADMIN_TAB: Tab = { href: '/admin', label: 'การจัดการ', i
 export function MobileTabBar({ staff = false }: { staff?: boolean }) {
   const pathname = usePathname();
   const router = useRouter();
+  // หน้าสินค้ามีแถบปุ่มใส่ตะกร้าติดล่างจอเอง ซ่อนแถบเมนู ไม่งั้นบังปุ่ม
   if (pathname.startsWith('/product/')) return null;
 
   const search = () => {
@@ -39,8 +40,11 @@ export function MobileTabBar({ staff = false }: { staff?: boolean }) {
   const item = (t: Tab) => {
     const on = t.active(pathname);
     return (
-      <Link key={t.href} href={t.href} aria-label={t.label} aria-current={on ? 'page' : undefined} className={cn('flex h-14 items-center justify-center', on ? 'text-brand' : 'text-muted')}>
-        <t.icon className="size-6" aria-hidden />
+      <Link key={t.href} href={t.href} aria-label={t.label} aria-current={on ? 'page' : undefined} className={cn('flex h-14 items-center justify-center', on ? 'text-white' : 'text-muted')}>
+        {/* หน้าที่อยู่ตอนนี้ = เม็ดยาสีหลักหลังไอคอน */}
+        <span className={cn('flex h-8 w-12 items-center justify-center rounded-full', on && 'bg-sea')}>
+          <t.icon className="size-6" aria-hidden />
+        </span>
       </Link>
     );
   };
@@ -58,7 +62,7 @@ export function MobileTabBar({ staff = false }: { staff?: boolean }) {
               type="button"
               onClick={search}
               aria-label="ค้นหา"
-              className="absolute -top-[26px] left-1/2 flex size-16 -translate-x-1/2 items-center justify-center rounded-full bg-brand text-white shadow-lg transition-colors hover:bg-brand-hover active:scale-95"
+              className="brand-action absolute -top-[26px] left-1/2 flex size-16 -translate-x-1/2 items-center justify-center rounded-full transition-colors active:scale-95"
             >
               <Search className="size-7" aria-hidden />
             </button>

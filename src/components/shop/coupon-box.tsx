@@ -39,7 +39,7 @@ export function CouponBox({ coupon }: { coupon: Quote['coupon'] }) {
         </Button>
       </div>
       {coupon && (
-        <p role="alert" className={cn('text-xs', coupon.status === 'applied' ? 'text-ok' : 'text-danger')}>
+        <p role="alert" className={cn('text-xs', coupon.status === 'applied' ? 'text-ok-ink' : 'text-danger-ink')}>
           {coupon.message}
         </p>
       )}

@@ -22,12 +22,12 @@ export default async function MyOrdersPage() {
   const orders = guestId ? await listOrdersByGuest(guestId) : [];
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-8">
-      <h1 className="text-2xl font-bold sm:text-3xl">ประวัติการสั่งซื้อ</h1>
+    <div className="mx-auto max-w-3xl px-4 pt-4 pb-8">
+      <h1 className="text-2xl leading-10 font-bold">ประวัติการสั่งซื้อ</h1>
       <p className="mt-1 text-sm text-muted">ระบบจำเครื่องนี้ไว้ให้โดยไม่ต้องสมัครสมาชิก — คำสั่งซื้อที่ทำจากเครื่องนี้จะแสดงที่นี่</p>
 
       {orders.length === 0 ? (
-        <div className="mt-6 rounded-card border border-dashed border-line bg-surface px-6 py-10 text-center">
+        <div className="mt-4 rounded-card border border-dashed border-line bg-surface px-6 py-10 text-center">
           <span className="mx-auto flex size-14 items-center justify-center rounded-full bg-surface-alt text-muted" aria-hidden>
             <Package className="size-7" />
           </span>
@@ -38,12 +38,12 @@ export default async function MyOrdersPage() {
           </Link>
         </div>
       ) : (
-        <ul className="mt-6 flex flex-col gap-3">
+        <ul className="mt-4 flex flex-col gap-3">
           {orders.map((o) => (
             <li key={o.id}>
               <Link href={`/order/${o.orderNo}`} className="group card-hover block rounded-card bg-surface p-4 border border-line">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-mono font-semibold transition-colors group-hover:text-brand">{o.orderNo}</span>
+                  <span className="font-mono font-semibold transition-colors group-hover:text-aqua-deep">{o.orderNo}</span>
                   <Badge tone={ORDER_STATUS_TONE[o.status]}>{ORDER_STATUS_LABEL[o.status]}</Badge>
                 </div>
                 <p className="mt-1 text-xs text-muted">

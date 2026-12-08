@@ -6,13 +6,13 @@ import { PromoProductCard } from '@/components/shop/promo-product-card';
 import { loadPromotionContext } from '@/lib/promotions/service';
 import { decodeSlug } from '@/lib/validation/common';
 
-export async function generateMetadata({ params }: PageProps<'/category/[slug]'>) {
+export async function generateMetadata({ params }: PageProps<'/products/category/[slug]'>) {
   const { slug } = await params;
   const category = await findCategoryBySlug(decodeSlug(slug));
   return { title: category?.name ?? 'หมวดหมู่' };
 }
 
-export default async function CategoryPage({ params, searchParams }: PageProps<'/category/[slug]'>) {
+export default async function CategoryPage({ params, searchParams }: PageProps<'/products/category/[slug]'>) {
   const { slug } = await params;
   const sp = await searchParams;
   const category = await findCategoryBySlug(decodeSlug(slug));
@@ -34,7 +34,7 @@ export default async function CategoryPage({ params, searchParams }: PageProps<'
       current={category}
       q={q}
       sort={sort}
-      basePath={`/category/${category.slug}`}
+      basePath={`/products/category/${category.slug}`}
       renderCard={(p, i) => <PromoProductCard key={p.id} product={p} ctx={ctx} priority={i < 4} />}
     />
   );

@@ -5,11 +5,11 @@ export type BadgeTone = 'neutral' | 'brand' | 'accent' | 'ok' | 'warn' | 'danger
 
 const TONE: Record<BadgeTone, string> = {
   neutral: 'bg-surface-alt text-muted',
-  brand: 'bg-brand-soft text-brand',
+  brand: 'bg-sea text-white',
   accent: 'bg-accent-soft text-accent',
-  ok: 'bg-ok-soft text-ok',
+  ok: 'bg-ok-soft text-ok-ink',
   warn: 'bg-warn-soft text-warn',
-  danger: 'bg-danger-soft text-danger',
+  danger: 'bg-danger-soft text-danger-ink',
   info: 'bg-info-soft text-info',
 };
 

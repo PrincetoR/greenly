@@ -8,8 +8,8 @@ import { formatBaht } from '@/lib/money';
 import { formatDateTime, timeAgo } from '@/lib/datetime';
 import { CARRIERS, carrierById } from '@/lib/shipping/carriers';
 import { guessProvince, isMockDelivered, MOCK_DELIVERED_H } from '@/lib/shipping/tracking';
+import { isDemo } from '@/lib/env';
 import type { Order, OrderStatus } from '@/lib/types';
-import { PageHeader } from '@/components/admin/page-header';
 import { OrderActions } from '@/components/admin/order-actions';
 import { RowCheckbox, ShippingQueue } from '@/components/admin/shipping-queue';
 import { Card, CardHeader } from '@/components/ui/card';
@@ -21,6 +21,7 @@ import { Field } from '@/components/ui/field';
 import { Select } from '@/components/ui/select';
 import { cn } from '@/lib/cn';
 import { ExternalLink, Printer, RefreshCw } from 'lucide-react';
+import { STICKY_BAR } from '@/components/admin/sticky-bar';
 
 export const metadata = { title: 'จัดส่ง' };
 
@@ -44,40 +45,39 @@ export default async function ShippingPage({ searchParams }: PageProps<'/admin/s
   const count = (s: OrderStatus) => orders.filter((o) => o.status === s).length;
   const rows = tab.status ? orders.filter((o) => o.status === tab.status).sort((a, b) => a.createdAt.localeCompare(b.createdAt)) : [];
   const now = new Date();
-  const deliverable = orders.filter((o) => isMockDelivered(o, now)).length;
+  // ซิงก์/ป้าย "น่าจะถึงแล้ว" เดาจากเวลาล้วน ๆ — ยังไม่ได้ต่อ API ขนส่ง จึงมีเฉพาะโหมดสาธิต (production ปิด "ถึงมือลูกค้า" เองทีละใบ)
+  const demo = isDemo();
+  const deliverable = demo ? orders.filter((o) => isMockDelivered(o, now)).length : 0;
   const canSettings = roleCan(session.role, 'settings.manage');
   const back = `/admin/shipping?tab=${tab.key}`;
 
   return (
     <div>
-      <PageHeader
-        title="จัดส่ง"
-        description={`รอแพ็ค ${count('paid')} · กำลังแพ็ค ${count('packing')} · ระหว่างส่ง ${count('shipped')} · ตีกลับ ${count('returned')}`}
-        action={
+      <h1 className="sr-only">จัดส่ง</h1>
+      <div className={`flex flex-wrap items-center gap-3 md:flex-nowrap ${STICKY_BAR}`}>
+      <nav aria-label="ขั้นตอนจัดส่ง" className="flex min-w-0 flex-1 flex-wrap gap-2">
+        {TABS.map((t) => (
+          <Link key={t.key} href={`/admin/shipping?tab=${t.key}`} aria-current={t.key === tab.key ? 'page' : undefined} className={cn('rounded-full px-3 py-1.5 text-sm font-medium border transition-colors', t.key === tab.key ? 'bg-sea text-white border-aqua' : 'bg-surface border-line hover:bg-surface-alt')}>
+            {t.label}
+            {t.status && ` (${count(t.status)})`}
+          </Link>
+        ))}
+      </nav>
+        {demo && (
           <form action={syncTrackingMock}>
             <Button type="submit" variant="secondary" title={`ออเดอร์ที่ส่งเกิน ${MOCK_DELIVERED_H} ชม. จะถูกปิดเป็นถึงมือลูกค้า (จำลอง)`}>
               <RefreshCw className="size-4" aria-hidden />
               ซิงก์สถานะพัสดุ{deliverable > 0 && ` (${deliverable})`}
             </Button>
           </form>
-        }
-      />
-      {sp.updated && <Alert tone="ok" className="mb-4">อัปเดตแล้ว</Alert>}
-      {sp.bulk && <Alert tone="ok" className="mb-4">เริ่มแพ็ค {sp.bulk} ใบ</Alert>}
-      {sp.synced !== undefined && <Alert tone={Number(sp.synced) > 0 ? 'ok' : 'info'} className="mb-4">ซิงก์จากขนส่ง (จำลอง): ปิดเป็นถึงมือลูกค้า {sp.synced} ใบ</Alert>}
-      {sp.saved && <Alert tone="ok" className="mb-4">บันทึกการตั้งค่าจัดส่งแล้ว</Alert>}
-      {sp.error === 'tracking' && <Alert tone="danger" className="mb-4">กรุณาเลือกขนส่งและกรอกเลขพัสดุ (ตัวอักษร/ตัวเลข 6–30 ตัว)</Alert>}
-      {sp.error === 'transition' && <Alert tone="danger" className="mb-4">เปลี่ยนสถานะนี้ไม่ได้จากสถานะปัจจุบัน</Alert>}
-
-      <nav aria-label="ขั้นตอนจัดส่ง" className="mb-4 flex flex-wrap gap-2">
-        {TABS.map((t) => (
-          <Link key={t.key} href={`/admin/shipping?tab=${t.key}`} aria-current={t.key === tab.key ? 'page' : undefined} className={cn('rounded-full px-3 py-1.5 text-sm font-medium border transition-colors', t.key === tab.key ? 'bg-brand text-white border-brand' : 'bg-surface border-line hover:bg-surface-alt')}>
-            {t.label}
-            {t.status && ` (${count(t.status)})`}
-          </Link>
-        ))}
-      </nav>
-      <p className="mb-4 text-sm text-muted">{tab.hint}</p>
+        )}
+      </div>
+      {sp.updated && <Alert tone="ok" className="mb-3">อัปเดตแล้ว</Alert>}
+      {sp.bulk && <Alert tone="ok" className="mb-3">เริ่มแพ็ค {sp.bulk} ใบ</Alert>}
+      {sp.synced !== undefined && <Alert tone={Number(sp.synced) > 0 ? 'ok' : 'info'} className="mb-3">ซิงก์จากขนส่ง (จำลอง): ปิดเป็นถึงมือลูกค้า {sp.synced} ใบ</Alert>}
+      {sp.saved && <Alert tone="ok" className="mb-3">บันทึกการตั้งค่าจัดส่งแล้ว</Alert>}
+      {sp.error === 'tracking' && <Alert tone="danger" className="mb-3">กรุณาเลือกขนส่งและกรอกเลขพัสดุ (ตัวอักษร/ตัวเลข 6–30 ตัว)</Alert>}
+      {sp.error === 'transition' && <Alert tone="danger" className="mb-3">เปลี่ยนสถานะนี้ไม่ได้จากสถานะปัจจุบัน</Alert>}
 
       {tab.status ? (
         rows.length === 0 ? (
@@ -110,7 +110,7 @@ export default async function ShippingPage({ searchParams }: PageProps<'/admin/s
                 <li key={o.id} className="rounded-card bg-surface p-4 border border-line">
                   <div className="flex items-center gap-2">
                     <RowCheckbox id={o.id} />
-                    <Link href={`/admin/orders/${o.id}`} className="font-mono font-medium hover:text-brand">
+                    <Link href={`/admin/orders/${o.id}`} className="font-mono font-medium hover:text-aqua-deep">
                       {o.orderNo}
                     </Link>
                     {o.paymentMethod === 'cod' && <Badge tone="warn">COD {formatBaht(o.total)}</Badge>}
@@ -142,7 +142,7 @@ function Row({ order: o, tab, now, settings, back }: { order: Order; tab: OrderS
         <RowCheckbox id={o.id} />
       </Td>
       <Td className="whitespace-nowrap">
-        <Link href={`/admin/orders/${o.id}`} className="font-mono font-medium hover:text-brand">
+        <Link href={`/admin/orders/${o.id}`} className="font-mono font-medium hover:text-aqua-deep">
           {o.orderNo}
         </Link>
         <span className="block text-xs text-muted">
@@ -169,12 +169,12 @@ function Row({ order: o, tab, now, settings, back }: { order: Order; tab: OrderS
       {o.shipment && (tab === 'shipped' || tab === 'returned') && (
         <Td className="text-muted">
           <span className="block whitespace-nowrap">{carrierById(o.shipment.carrier).short}</span>
-          <a href={carrierById(o.shipment.carrier).trackUrl(o.shipment.trackingNo)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-mono text-xs whitespace-nowrap hover:text-brand">
+          <a href={carrierById(o.shipment.carrier).trackUrl(o.shipment.trackingNo)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-mono text-xs whitespace-nowrap hover:text-aqua-deep">
             {o.shipment.trackingNo}
             <ExternalLink className="size-3" aria-hidden />
           </a>
-          {tab === 'returned' && <span className="block text-xs text-danger">{o.shipment.returnReason}</span>}
-          {tab === 'shipped' && isMockDelivered(o, now) && <Badge tone="ok" className="mt-1">น่าจะถึงแล้ว</Badge>}
+          {tab === 'returned' && <span className="block text-xs text-danger-ink">{o.shipment.returnReason}</span>}
+          {tab === 'shipped' && isDemo() && isMockDelivered(o, now) && <Badge tone="ok" className="mt-1">น่าจะถึงแล้ว</Badge>}
         </Td>
       )}
       <Td>
@@ -210,7 +210,7 @@ function ShippingSettingsForm({ settings, canEdit }: { settings: Awaited<ReturnT
           <div className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
             {CARRIERS.map((c) => (
               <label key={c.id} className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm border border-line">
-                <input type="checkbox" name="carriers" value={c.id} defaultChecked={settings.carriers.includes(c.id)} disabled={!canEdit} className="accent-brand" />
+                <input type="checkbox" name="carriers" value={c.id} defaultChecked={settings.carriers.includes(c.id)} disabled={!canEdit} />
                 <span>
                   {c.name}
                   <span className="block text-xs text-muted">ประมาณ {c.etaDays[0]}–{c.etaDays[1]} วัน</span>
