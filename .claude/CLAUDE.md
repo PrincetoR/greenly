@@ -7,7 +7,7 @@ Memory: `Brain/Memories/EcommercePrototype.md`
 
 ## Stack
 Next.js 16 (App Router · Server Components · Server Actions · `proxy.ts` แทน middleware) · React 19 · Tailwind v4 · TypeScript · zod · lucide-react (ไอคอน SVG)
-**DB = Postgres ผ่าน Drizzle ORM + `pg` Pool** — ในเครื่องใช้ Docker (`docker-compose.yml` port 5432 · `.env.local` มี DATABASE_URL) · Vercel ใช้ Neon (pooled URL) · migration ใน `drizzle/` (commit) · Vercel รัน `vercel-build` = migrate แล้ว build ทุก deploy
+**DB = Postgres ผ่าน Drizzle ORM + `pg` Pool** — ในเครื่องใช้ Docker (`docker-compose.yml` port 5432 · `.env.local` มี DATABASE_URL) · Vercel ใช้ Neon (pooled URL) · migration ใน `drizzle/` (commit) · Vercel รัน `vercel-build` = migrate → `db:seed-demo` (ใส่ข้อมูลสาธิตเฉพาะ DEMO_MODE=true และ DB ยังไม่มีผู้ใช้) → build ทุก deploy · preview กับ production ใช้ Neon ตัวเดียวกัน
 - `src/lib/env.ts` = env ทุกตัวผ่าน zod (lazy `env()`) · production ขาด `SESSION_SECRET` (≥32) / `DATABASE_URL` = ไม่ขึ้น · ห้ามอ่าน `process.env` ตรงที่อื่น (ยกเว้น NODE_ENV/VERCEL_REGION)
 - **`DEMO_MODE`** (`isDemo()`): true = บัญชีสาธิต+รหัสบนหน้า login/โปรไฟล์ · ปุ่ม social/สมัครสมาชิกหลอก · ชำระออนไลน์จำลอง (`/pay`, webhook mock, `settleMockPayment` ใน `lib/payments/mock.ts`) · ไทม์ไลน์พัสดุจำลอง + ปุ่มซิงก์ · ทดสอบเชื่อม Beam · **false (production) = COD อย่างเดียว** (`onlinePaymentAvailable()` ใน `lib/payments/service.ts` — ยังไม่ต่อ Beam API จริง) · ในเครื่อง/e2e ต้อง `DEMO_MODE=true`
 - รูปอัปโหลด → Vercel Blob เมื่อมี `BLOB_READ_WRITE_TOKEN` · production ไม่มี token = แจ้ง error ชัด ๆ (ไม่เขียนดิสก์) · ในเครื่องเขียน `public/uploads/` (gitignore) · รูป seed อยู่ `public/seed/` (validator `UPLOADED_IMAGE` รับ `/uploads/` `/seed/` และ Blob URL)
