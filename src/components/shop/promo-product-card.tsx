@@ -7,7 +7,7 @@ import { PromoBadge } from './promo-badge';
 
 /**
  * การ์ดสินค้าที่คิดราคาโปรแล้ว — ใช้แทน ProductCard ทุกที่ที่มี PromotionContext
- * rank = อันดับขายดี (หน้าแรก) แสดงเป็นป้ายเล็กมุมรูป ก่อนป้ายโปร
+ * rank = อันดับขายดี (หน้าแรก) แสดงเป็นป้ายเล็กมุมซ้ายบนของรูป (ป้ายโปรอยู่ขวาบน)
  */
 export function PromoProductCard({ product, ctx, priority, rank }: { product: Product; ctx: PromotionContext; priority?: boolean; rank?: number }) {
   const d = displayPrice(product, ctx.promotions, ctx.usage, ctx.now);
@@ -17,9 +17,9 @@ export function PromoProductCard({ product, ctx, priority, rank }: { product: Pr
       priority={priority}
       wishlisted={ctx.wishlist.includes(product.id)}
       priceSlot={<PriceTag price={d.price} original={d.original} />}
+      tag={rank ? <span className="flex h-5 items-center rounded-full bg-aqua px-2 text-[11px] font-bold text-white">ขายดี #{rank}</span> : null}
       badge={
         <>
-          {rank && <span className="rounded-full bg-aqua px-2 py-0.5 text-[11px] font-bold text-white">ขายดี #{rank}</span>}
           {d.promotion && <PromoBadge promotion={d.promotion} />}
           {d.bogo && <PromoBadge promotion={d.bogo} />}
         </>

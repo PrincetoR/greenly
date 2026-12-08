@@ -1,12 +1,18 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useSearchParams } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { SideNavIcon, sideNavRow } from '@/components/side-nav';
 import { ROLE_LABEL, isAdminMenuActive, type AdminMenuItem } from '@/lib/auth/roles';
 import { logout } from '@/lib/actions/auth';
 import type { Session } from '@/lib/auth/session';
+
+const ACCOUNTING_MENU = [
+  { href: '/admin/accounting', label: 'ภาพรวม', icon: 'dashboard' },
+  { href: '/admin/accounting/in', label: 'เงินเข้า', icon: 'money-in' },
+  { href: '/admin/accounting/out', label: 'เงินออก', icon: 'money-out' },
+];
 
 /**
  * เปลือกหลังบ้าน — รับเมนูที่กรองสิทธิ์มาแล้วจาก layout ฝั่ง server
@@ -16,24 +22,27 @@ import type { Session } from '@/lib/auth/session';
  */
 export function AdminShell({ items, session, children }: { items: AdminMenuItem[]; session: Session; children: ReactNode }) {
   const pathname = usePathname();
+  const period = useSearchParams().get('period');
+  // หน้าบัญชีเป็นหมวดแยกบน header — แผงข้างเปลี่ยนเป็นเมนูของบัญชี และคงช่วงเวลาที่เลือกไว้ตอนสลับ
+  const accounting = pathname.startsWith('/admin/accounting');
+  const rows = accounting
+    ? ACCOUNTING_MENU.map((m) => ({ ...m, to: period ? `${m.href}?period=${encodeURIComponent(period)}` : m.href, active: pathname === m.href }))
+    : items.filter((m) => !m.topNav).map((m) => ({ href: m.href, label: m.label, icon: m.icon, to: m.href, active: isAdminMenuActive(m.href, pathname) }));
 
   return (
     <div className="mx-auto max-w-6xl px-4 pb-8 md:grid md:grid-cols-[var(--aside-w)_1fr] md:items-start md:gap-4">
       <aside className="sticky top-[calc(81px+var(--bar-h))] mt-4 hidden md:block">
         {/* หน้าตาเดียวกับแผงหมวดหมู่หน้าสินค้า (พี่ต่อสั่ง 2026-12-08): ไอคอนวงกลม ไม่มีหัวข้อ ไม่ถมพื้นแถว */}
-        <nav aria-label="เมนูหลังบ้าน" className="rounded-card border border-line bg-surface p-2">
+        <nav aria-label={accounting ? 'เมนูบัญชี' : 'เมนูหลังบ้าน'} className="rounded-card border border-line bg-surface p-2">
           <ul className="flex flex-col">
-            {items.map((item) => {
-              const active = isAdminMenuActive(item.href, pathname);
-              return (
-                <li key={item.href}>
-                  <Link href={item.href} aria-current={active ? 'page' : undefined} className={sideNavRow(active)}>
-                    <SideNavIcon active={active} icon={item.icon} />
-                    <span className="min-w-0 flex-1 truncate">{item.label}</span>
-                  </Link>
-                </li>
-              );
-            })}
+            {rows.map((item) => (
+              <li key={item.href}>
+                <Link href={item.to} aria-current={item.active ? 'page' : undefined} className={sideNavRow(item.active)}>
+                  <SideNavIcon active={item.active} icon={item.icon} />
+                  <span className="min-w-0 flex-1 truncate">{item.label}</span>
+                </Link>
+              </li>
+            ))}
           </ul>
         </nav>
 

@@ -47,7 +47,7 @@ export function isRole(value: unknown): value is Role {
  * เมนูหลังบ้าน = แหล่งความจริงเดียวของ "หน้าไหนต้องใช้สิทธิ์อะไร"
  * sidebar, proxy และ layout อ่านจากตรงนี้ทั้งหมด — เมนูที่เห็นกับหน้าที่เข้าได้จึงตรงกันเสมอ
  */
-export type AdminIconName = 'dashboard' | 'products' | 'categories' | 'promotions' | 'articles' | 'homepage' | 'orders' | 'shipping' | 'payments' | 'users' | 'settings';
+export type AdminIconName = 'dashboard' | 'products' | 'categories' | 'promotions' | 'articles' | 'homepage' | 'orders' | 'shipping' | 'payments' | 'accounting' | 'users' | 'settings';
 
 export interface AdminMenuItem {
   href: string;
@@ -56,6 +56,8 @@ export interface AdminMenuItem {
   icon: AdminIconName;
   /** null = ทุกคนที่ล็อกอินหลังบ้านได้ */
   permission: Permission | null;
+  /** เมนูนี้อยู่บน header (ต่อจาก "การจัดการ") จึงไม่ซ้ำในแผงข้าง · drawer มือถือยังมี */
+  topNav?: boolean;
 }
 
 export const ADMIN_MENU: AdminMenuItem[] = [
@@ -70,6 +72,7 @@ export const ADMIN_MENU: AdminMenuItem[] = [
   // จัดส่ง = มุมมองคลัง (คิวแพ็ค · ใบปะหน้า · เลขพัสดุ · ตีกลับ) แยกจากคำสั่งซื้อที่เป็นมุมมองบริการลูกค้า/การเงิน — ข้อมูลชุดเดียวกัน
   { href: '/admin/shipping', label: 'จัดส่ง', icon: 'shipping', permission: 'order.manage' },
   { href: '/admin/payments', label: 'การชำระเงิน', icon: 'payments', permission: 'payment.manage' },
+  { href: '/admin/accounting', label: 'บัญชี', icon: 'accounting', permission: 'payment.manage', topNav: true },
   { href: '/admin/users', label: 'ผู้ใช้', icon: 'users', permission: 'user.manage' },
   { href: '/admin/settings', label: 'ตั้งค่าร้าน', icon: 'settings', permission: 'settings.manage' },
 ];

@@ -3,7 +3,7 @@ import { cartCount, readCart } from '@/lib/cart/storage';
 import { getSettings } from '@/lib/db/settings';
 import { readMyWishlist } from '@/lib/wishlist/storage';
 import { getSession } from '@/lib/auth/session';
-import { isStaffRole } from '@/lib/auth/roles';
+import { isStaffRole, roleCan } from '@/lib/auth/roles';
 import { isDemo } from '@/lib/env';
 
 /**
@@ -29,6 +29,8 @@ export async function loadShopHeaderProps() {
       isStaff: isStaffRole(session?.role),
       // ช่วงพัฒนา (พี่ต่อสั่ง): ยังไม่ login ก็เห็นเมนูครบ — ผูกกับ DEMO_MODE ร้านจริงจึงหายเอง · แสดงเมนูเท่านั้น เข้าหน้าหลังบ้านยังต้อง login
       previewAdmin: !session && isDemo(),
+      // เงินเข้า-ออกเห็นได้เฉพาะคนมีสิทธิ์การเงิน (admin) · โหมดพัฒนา guest เห็นเมนูครบเหมือนการจัดการ
+      showAccounting: session ? roleCan(session.role, 'payment.manage') : isDemo(),
       // ชื่อที่แสดง (เช่น ผู้ดูแลระบบ) ไม่ใช่ username · ไม่ได้ login = null → แถบสถานะโชว์ "เข้าสู่ระบบ" (พี่ต่อสั่ง 2026-09-15)
       userName: session?.user.name ?? null,
     },

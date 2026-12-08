@@ -19,13 +19,14 @@ const NAV = [
 ] as const;
 /** โผล่เฉพาะเมื่อ login หลังบ้านอยู่ (admin/staff) — layout ฝั่ง server เป็นคนตัดสิน */
 const STAFF_NAV = { href: '/admin', label: 'การจัดการ' } as const;
-type NavItem = (typeof NAV)[number] | typeof STAFF_NAV;
+const ACCOUNTING_NAV = { href: '/admin/accounting', label: 'บัญชี' } as const;
+type NavItem = (typeof NAV)[number] | typeof STAFF_NAV | typeof ACCOUNTING_NAV;
 
 /**
  * หัวเว็บฝั่งลูกค้า
  * แถบสถานะบนสุด (แบบ Shopee, จอ md+): ขวา = รายการโปรด · ประวัติการสั่งซื้อ · ชื่อผู้ใช้ (หรือ guest) — เลื่อนไปกับหน้า
- * แถบหลัก (sticky): โลโก้ · เมนู · ตะกร้า (ขวาสุด) · บัญชีหลังบ้าน: ไม่มีตะกร้า "การจัดการ" ชิดขวาแทน
- * มือถือ (พี่ต่อสั่ง 2026-09-15): หน้าร้าน = ตะกร้าอย่างเดียว (พนักงานไม่มีอะไร) (นำทางด้วยแถบเมนูล่าง MobileTabBar) · หน้าหลังบ้าน = ปุ่มเมนู (hamburger) อย่างเดียว ไม่มีตะกร้า
+ * แถบหลัก (sticky): โลโก้ · เมนู · การจัดการ/บัญชี (พนักงาน) · ตะกร้า (ขวาสุด)
+ * มือถือ (พี่ต่อสั่ง 2026-09-15): หน้าร้าน = ตะกร้าอย่างเดียว (นำทางด้วยแถบเมนูล่าง MobileTabBar) · หน้าหลังบ้าน = ตะกร้า + ปุ่มเมนู (hamburger)
  * → drawer มือถือจึงเปิดได้เฉพาะหลังบ้าน และมีแค่เมนูหลังบ้าน + ออกจากระบบ (ไม่มีเมนูหน้าร้าน/บัญชี/หมวดหมู่ — แถบเมนูล่างทำหน้าที่แทน)
  * หลังบ้านใช้ header ตัวนี้ด้วย — เมนู "การจัดการ" active และเส้นแนวตั้งตรงกับ card เมนูหลังบ้าน
  */
@@ -36,6 +37,7 @@ export function ShopHeader({
   wishlistCount,
   isStaff = false,
   previewAdmin = false,
+  showAccounting = false,
   userName,
   adminItems,
 }: {
@@ -47,6 +49,8 @@ export function ShopHeader({
   isStaff?: boolean;
   /** โหมดพัฒนา: guest เห็นเมนูการจัดการด้วย (ตะกร้ายังอยู่) */
   previewAdmin?: boolean;
+  /** มีสิทธิ์การเงิน → เมนู "บัญชี" ต่อท้ายการจัดการ */
+  showAccounting?: boolean;
   /** ชื่อที่แสดงของบัญชีที่ login (เช่น ผู้ดูแลระบบ) · ไม่มี = ยังไม่ login → "เข้าสู่ระบบ" พาไปบาน login ในโปรไฟล์ */
   userName?: string | null;
   /** หน้าหลังบ้านส่งเมนู (กรองสิทธิ์แล้ว) มาใส่ drawer มือถือ — จอใหญ่เมนูอยู่ใน card ซ้ายของ AdminShell */
@@ -79,7 +83,7 @@ export function ShopHeader({
               <Heart className="size-3.5" aria-hidden />
               รายการโปรด{wishlistCount > 0 && ` (${wishlistCount})`}
             </Link>
-            {/* บัญชีหลังบ้านไม่ได้สั่งซื้อเอง — ไม่มีประวัติการสั่งซื้อ/ตะกร้า (พี่ต่อสั่ง 2026-12-08) */}
+            {/* บัญชีหลังบ้านไม่ได้สั่งซื้อเอง — ไม่มีประวัติการสั่งซื้อ (พี่ต่อสั่ง 2026-12-08) */}
             {!isStaff && (
               <Link href="/orders" className="flex items-center gap-1 hover:underline">
                 <Package className="size-3.5" aria-hidden />
@@ -138,35 +142,38 @@ export function ShopHeader({
               <NavLink key={item.href} item={item} pathname={pathname} />
             ))}
           </div>
-          {/* การจัดการชิดขวาแทนที่ตะกร้า — -mr-3 หัก padding ให้ตัวอักษรตรงขอบขวาของเนื้อหา */}
-          {isStaff && <NavLink item={STAFF_NAV} pathname={pathname} className="-mr-3 ml-auto hidden md:block" />}
-          {previewAdmin && <NavLink item={STAFF_NAV} pathname={pathname} className="ml-auto hidden md:block" />}
+          {/* การจัดการ · บัญชี ชิดขวาก่อนตะกร้า */}
+          {(isStaff || previewAdmin) && (
+            <div className="ml-auto hidden items-center gap-1 md:flex">
+              <NavLink item={STAFF_NAV} pathname={pathname} />
+              {showAccounting && <NavLink item={ACCOUNTING_NAV} pathname={pathname} />}
+            </div>
+          )}
         </nav>
 
         {/* ไม่มีช่องค้นหาใน header (พี่ต่อไม่ชอบ) — ค้นหาได้ในหน้ารายการสินค้า · ไม่มี hover effect */}
-        <div className={cn('ml-auto flex items-center', isStaff && 'md:hidden')}>
+        <div className="ml-auto flex items-center">
           {/* มือถือ: แถบล่างยังต้องมีโปรไฟล์ ทางเข้าการจัดการของโหมดพัฒนาจึงอยู่ข้างตะกร้า */}
           {previewAdmin && (
             <Link href="/admin" aria-label="การจัดการ" className="flex size-9 items-center justify-center text-ink md:hidden">
               <LayoutDashboard className="size-5" aria-hidden />
             </Link>
           )}
-          {!isStaff && (
-            <Link
-              href="/cart"
-              data-cart-target
-              aria-label={cartCount > 0 ? `ตะกร้า ${cartCount} ชิ้น` : 'ตะกร้า'}
-              title="ตะกร้า"
-              className={cn('relative flex size-9 items-center justify-center', pathname.startsWith('/cart') ? 'text-brand' : 'text-ink')}
-            >
-              <ShoppingCart className="size-5" aria-hidden />
-              {cartCount > 0 && (
-                <span className="absolute top-0.5 right-0.5 min-w-4 rounded-full bg-aqua px-1 text-center text-[10px] font-bold leading-4 text-white">
-                  {cartCount > 99 ? '99+' : cartCount}
-                </span>
-              )}
-            </Link>
-          )}
+          {/* ตะกร้าแสดงทุกบัญชีทุกหน้า (พี่ต่อ 2026-12-08: ยังไม่ต้องซ่อน) */}
+          <Link
+            href="/cart"
+            data-cart-target
+            aria-label={cartCount > 0 ? `ตะกร้า ${cartCount} ชิ้น` : 'ตะกร้า'}
+            title="ตะกร้า"
+            className={cn('relative flex size-9 items-center justify-center', pathname.startsWith('/cart') ? 'text-brand' : 'text-ink')}
+          >
+            <ShoppingCart className="size-5" aria-hidden />
+            {cartCount > 0 && (
+              <span className="absolute top-0.5 right-0.5 min-w-4 rounded-full bg-aqua px-1 text-center text-[10px] font-bold leading-4 text-white">
+                {cartCount > 99 ? '99+' : cartCount}
+              </span>
+            )}
+          </Link>
 
           <button
             type="button"
@@ -208,7 +215,8 @@ export function ShopHeader({
 }
 
 function NavLink({ item, pathname, className }: { item: NavItem; pathname: string; className?: string }) {
-  const active = pathname.startsWith(item.href);
+  // บัญชีมีเมนูของตัวเอง — "การจัดการ" ต้องไม่ติดสถานะเลือกพร้อมกัน
+  const active = pathname.startsWith(item.href) && !(item.href === STAFF_NAV.href && pathname.startsWith(ACCOUNTING_NAV.href));
   return (
     <Link
       href={item.href}

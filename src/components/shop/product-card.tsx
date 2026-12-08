@@ -15,12 +15,16 @@ export function ProductCard({
   priority,
   priceSlot,
   badge,
+  tag,
   wishlisted = false,
 }: {
   product: Product;
   priority?: boolean;
   priceSlot?: React.ReactNode;
+  /** ป้ายโปรโมชัน มุมขวาบนของรูป */
   badge?: React.ReactNode;
+  /** ป้ายอื่นที่ไม่ใช่โปร (อันดับขายดี) มุมซ้ายบน */
+  tag?: React.ReactNode;
   wishlisted?: boolean;
 }) {
   const soldOut = product.stock <= 0;
@@ -29,7 +33,8 @@ export function ProductCard({
       <Link href={`/product/${product.slug}`} className="flex flex-1 flex-col">
         <div className="relative overflow-hidden">
           <ProductImage src={product.images[0]} alt={product.name} priority={priority} ratio="landscape" className="w-full transition-transform duration-300 group-hover:scale-[1.03]" />
-          <div className="absolute top-2 left-2 flex flex-col items-start gap-1">{badge}</div>
+          <div className="absolute top-2 left-2 flex">{tag}</div>
+          <div className="absolute top-2 right-2 flex flex-col items-end gap-1">{badge}</div>
           {soldOut && (
             <div className="absolute inset-0 flex items-center justify-center bg-surface/70">
               <Badge tone="neutral" className="bg-ink text-white">
