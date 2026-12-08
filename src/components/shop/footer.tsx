@@ -6,8 +6,9 @@ export function ShopFooter({ settings }: { settings: Settings }) {
   const { storeName, tagline, contact } = settings;
   return (
     <footer className="mt-16 border-t border-line bg-surface">
-      <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:grid-cols-3">
-        <div>
+      {/* มือถือ: เมนูกับติดต่อเราอยู่แถวเดียวกัน (พี่ต่อสั่ง 2026-12-08) ชื่อร้านเต็มแถวบน */}
+      <div className="mx-auto grid max-w-6xl grid-cols-2 gap-x-4 gap-y-8 px-4 py-10 sm:grid-cols-3 sm:gap-x-8">
+        <div className="col-span-2 sm:col-span-1">
           <p className="flex items-center gap-1.5 text-lg font-bold text-brand">
             <Leaf className="size-5" aria-hidden />
             {storeName}
@@ -26,7 +27,8 @@ export function ShopFooter({ settings }: { settings: Settings }) {
             <li><Link href="/orders" className="hover:text-aqua-deep">ประวัติการสั่งซื้อ</Link></li>
           </ul>
         </div>
-        <div className="text-sm">
+        {/* อีเมลยาวต้องตัดบรรทัดได้ ไม่งั้นดันคอลัมน์ล้นจอแคบ */}
+        <div className="min-w-0 text-sm wrap-anywhere">
           <p className="font-semibold">ติดต่อเรา</p>
           <ul className="mt-2 space-y-1 text-muted">
             {contact.phone && <li>โทร {contact.phone}</li>}
