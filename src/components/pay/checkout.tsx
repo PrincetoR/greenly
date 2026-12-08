@@ -91,7 +91,7 @@ export function PaymentCheckout({
 
   return (
     // grid-cols-1 (minmax(0,1fr)) กัน track ถ่างตาม min-content ของลูกบนมือถือ
-    <div className="mx-auto grid max-w-5xl grid-cols-1 gap-3 px-4 py-4 pb-28 md:grid-cols-[300px_1fr] md:items-start md:gap-4 md:pb-8">
+    <div className="mx-auto grid max-w-5xl grid-cols-1 gap-3 px-4 py-4 pb-[calc(8rem+env(safe-area-inset-bottom))] md:grid-cols-[300px_1fr] md:items-start md:gap-4 md:pb-8">
       {/* สรุปยอด — มือถือย่อเป็นแถวเดียว · จอใหญ่เป็นการ์ดเต็ม sticky */}
       <aside className="rounded-card bg-surface p-4 border border-line md:sticky md:top-[calc(81px+var(--bar-h))] md:p-5">
         <div className="flex items-center justify-between gap-3 md:block">
@@ -180,7 +180,7 @@ export function PaymentCheckout({
 
       {/* มือถือ: แถบชำระเงินติดล่างจอ */}
       {mobile && (
-        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 p-3 backdrop-blur">
+        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 px-3 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom))] backdrop-blur">
           <div className="flex items-center gap-3">
             <div className="min-w-0">
               <p className="text-[11px] text-muted">{current.name}</p>

@@ -47,17 +47,17 @@ export default async function ProductPage({ params }: PageProps<'/product/[slug]
   const bogoLeft = remaining(d.bogo?.id, d.bogo?.limits.perProductQty);
 
   return (
-    // แบบ Shopee (พี่ต่อสั่ง 2026-09-15): ไม่มี breadcrumb · มือถือรูปเต็มความกว้างจอ ปุ่มย้อนกลับลอยมุมซ้ายบนของรูป · จอใหญ่มีปุ่ม "กลับ" เหนือกริด
-    <div className="pb-28 md:pb-8">
+    // แบบ Shopee (พี่ต่อสั่ง 2026-09-15): ไม่มี breadcrumb · มือถือรูปเต็มความกว้างจอ · จอใหญ่มีปุ่ม "กลับ" เหนือกริด
+    <div className="pb-[calc(7rem+env(safe-area-inset-bottom))] md:pb-8">
       <div className="mx-auto max-w-6xl md:px-4 md:pt-4 md:pb-8">
         <div className="mb-4 hidden md:block">
           <BackButton fallback={category ? `/products/category/${category.slug}` : '/products'} />
         </div>
 
         <div className="grid gap-4 md:grid-cols-2 md:gap-10">
+          {/* ไม่มีปุ่มย้อนกลับบนรูปแล้ว (พี่ต่อสั่ง 2026-12-08) — มือถือใช้ปุ่มในแถบล่าง */}
           <div className="relative">
             <Gallery images={product.images} alt={product.name} />
-            <BackButton variant="overlay" className="md:hidden" fallback={category ? `/products/category/${category.slug}` : '/products'} />
           </div>
 
           <div className="px-4 md:px-0">
@@ -140,7 +140,8 @@ export default async function ProductPage({ params }: PageProps<'/product/[slug]
       )}
 
       {/* หน้าสินค้าไม่มีแถบเมนูล่าง (MobileTabBar ซ่อนเอง) แถบนี้ติดล่างสุดแทน: [ย้อนกลับ] [หัวใจ] ไอคอนล้วน · [ใส่ตะกร้า] เต็มที่เหลือ (พี่ต่อสั่ง 2026-09-16) */}
-      <div className="fixed inset-x-0 bottom-0 z-30 flex items-start gap-2 border-t border-line bg-surface/95 p-3 backdrop-blur md:hidden">
+      <div className="fixed inset-x-0 bottom-0 z-30 flex items-start gap-2 border-t border-line bg-surface/95 px-3 pt-3 pb-[calc(11px+env(safe-area-inset-bottom))] backdrop-blur md:hidden">
+        {/* สีเทาเดียวกับหัวใจที่ยังไม่กด และไม่แดงตามตอนถูกใจ (พี่ต่อ 2026-12-08) */}
         <BackButton variant="button" fallback={category ? `/products/category/${category.slug}` : '/products'} />
         <WishlistButton productId={product.id} saved={ctx.wishlist.includes(product.id)} variant="button" />
         <div className="min-w-0 flex-1">

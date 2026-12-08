@@ -26,7 +26,7 @@ function Row({ label, value, tone }: { label: string; value: string; tone?: 'dis
   return (
     <div className="flex justify-between gap-3">
       <dt className="text-muted">{label}</dt>
-      <dd className={tone === 'discount' ? 'rounded bg-danger-soft px-1.5 font-medium text-danger-ink' : tone === 'ok' ? 'font-medium text-ok-ink' : ''}>{value}</dd>
+      <dd className={tone === 'discount' ? 'rounded bg-danger-soft px-1.5 font-medium text-danger' : tone === 'ok' ? 'font-medium text-ok-ink' : ''}>{value}</dd>
     </div>
   );
 }

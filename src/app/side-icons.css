@@ -172,3 +172,41 @@
   .like-burst > b { animation: like-ring 0.45s ease-out both; }
   .like-burst > i { animation: like-spark 0.6s ease-out 0.08s both; }
 }
+
+/*
+ * ปุ่มใส่ตะกร้าหน้าสินค้า: รถเข็นวิ่งลบข้อความ → ✓ เรียบร้อย
+ * .atc-text กว้างเท่าราง (รวมช่องรถ) จึงใช้ % เดียวกับ .atc-runner ได้
+ */
+.atc { border: 1px solid transparent; transition: background-color 0.8s ease, border-color 0.8s ease, color 0.8s ease; }
+.atc[data-phase='done'] { background-color: var(--ok-soft); border-color: var(--ok); color: var(--ok-ink); filter: none; transition-duration: 0.25s; }
+.atc-leave { color: var(--ok-ink); opacity: 0; }
+@keyframes atc-fade-in { from { opacity: 0; } 35% { opacity: 0; } to { opacity: 1; } }
+@keyframes atc-fade-out { from { opacity: 1; } 55%, to { opacity: 0; } }
+.atc-text { margin-left: -1.75rem; padding-left: 1.75rem; }
+.atc[data-phase='run'] .atc-text { clip-path: inset(-6px 0 -6px calc(100% + 1.25rem)); }
+.atc[data-phase='run'] .atc-runner { opacity: 0; }
+/* รอยลบอยู่ที่หัวรถ (รถกว้าง 1.25rem) ตัวรถจึงไม่ทับตัวหนังสือ */
+@keyframes atc-erase { from { clip-path: inset(-6px 0 -6px 1.25rem); } to { clip-path: inset(-6px 0 -6px calc(100% + 1.25rem)); } }
+@keyframes atc-drive { 0% { transform: translateX(0); opacity: 1; } 85% { opacity: 1; } 100% { transform: translateX(100%); opacity: 0; } }
+@keyframes atc-done { from { transform: scale(0.6); opacity: 0; } 60% { transform: scale(1.08); opacity: 1; } to { transform: scale(1); } }
+@media (prefers-reduced-motion: no-preference) {
+  .atc[data-phase='run'] .atc-text { animation: atc-erase 0.65s cubic-bezier(0.45, 0, 0.55, 1) both; }
+  .atc[data-phase='run'] .atc-runner { animation: atc-drive 0.65s cubic-bezier(0.45, 0, 0.55, 1) both; }
+  .atc-done { animation: atc-done 0.32s ease-out both; }
+  .atc[data-phase='back'] .atc-label { animation: atc-fade-in 0.8s ease both; }
+  .atc[data-phase='back'] .atc-leave { animation: atc-fade-out 0.8s ease both; }
+}
+
+/* แถบเมนูล่างมือถือ — เล่นรอบเดียวตอนถูกเลือก */
+.tab-icon > svg { width: 1.5rem; height: 1.5rem; overflow: visible; }
+@media (prefers-reduced-motion: no-preference) {
+  .tab-icon-play .si {
+    animation-name: var(--m);
+    animation-duration: 1.5s;
+    animation-timing-function: cubic-bezier(0.45, 0, 0.2, 1);
+    animation-iteration-count: 1;
+  }
+  /* เอกสารวิ่งขวาไปซ้ายผ่านแว่นระหว่างพิมพ์ค้นหา — linear ให้รอยต่อรอบไม่สะดุด */
+  .scan-docs { animation: scan-docs 0.95s linear infinite; }
+}
+@keyframes scan-docs { to { transform: translateX(-18px); } }

@@ -349,6 +349,13 @@ const ICONS: Record<string, ReactNode> = {
       </g>
     </>
   ),
+  // โปรไฟล์บนแถบเมนูล่าง — คนเดียว ทักทายแบบเดียวกับ users
+  profile: (
+    <g {...m('greet')}>
+      <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
+      <circle cx="12" cy="7" r="4" />
+    </g>
+  ),
   // เฟืองหมุน
   settings: (
     <>

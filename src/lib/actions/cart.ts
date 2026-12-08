@@ -8,6 +8,8 @@ import { findProduct } from '@/lib/db/products';
 export interface CartActionState {
   ok?: boolean;
   message?: string;
+  /** สำเร็จแต่มีเรื่องต้องบอกลูกค้า (เช่น ถูกจำกัดจำนวน) */
+  warn?: boolean;
 }
 
 /** จำนวนที่ใส่ได้จริง = ไม่เกิน stock และไม่เกินเพดานต่อบรรทัด */
@@ -34,7 +36,7 @@ export async function addToCart(_prev: CartActionState, formData: FormData): Pro
   await writeCart(next);
   revalidatePath('/', 'layout');
 
-  if (allowed < wanted) return { ok: true, message: `ใส่ตะกร้าได้สูงสุด ${allowed} ชิ้น (ตามจำนวนคงเหลือ)` };
+  if (allowed < wanted) return { ok: true, warn: true, message: `ใส่ตะกร้าได้สูงสุด ${allowed} ชิ้น (ตามจำนวนคงเหลือ)` };
   return { ok: true, message: `ใส่ตะกร้าแล้ว ${qty} ชิ้น` };
 }
 

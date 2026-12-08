@@ -100,17 +100,14 @@ const { BASE, launch, shot, ok, SHOT } = require('./lib');
   const bar = await page.evaluate(() => [...document.querySelector('.fixed.bottom-0').querySelectorAll('button')].map((b) => ({ l: b.getAttribute('aria-label') || b.textContent.trim(), w: b.getBoundingClientRect().width, h: b.getBoundingClientRect().height })));
   ok(bar.length === 3 && bar[0].l === 'ย้อนกลับ' && bar[1].l.includes('รายการโปรด') && bar[2].l === 'ใส่ตะกร้า' && bar[0].w === 48 && bar[1].w === 48 && bar[2].w > 200 && bar.every((b) => b.h === 48), `mobile bar: ${bar.map((b) => b.l).join(' · ')}`);
   ok((await page.locator('nav[aria-label="เมนูมือถือ"]').count()) === 0, 'mobile: หน้าสินค้าไม่มีแถบเมนูล่าง (แถบใส่ตะกร้าแทน)');
-  // หน้าสินค้าแบบ Shopee (พี่ต่อสั่ง 2026-09-15): ไม่มี breadcrumb · รูปเต็มความกว้างจอ ปัดดูได้ (snap) · ปุ่มย้อนกลับลอยมุมซ้ายบนของรูป · ตัวนับ 1/3
+  // หน้าสินค้าแบบ Shopee (พี่ต่อสั่ง 2026-09-15): ไม่มี breadcrumb · รูปเต็มความกว้างจอ ปัดดูได้ (snap) · ไม่มีปุ่มบนรูป (ใช้ปุ่มแถบล่าง) · ตัวนับ 1/3
   const pd = await page.evaluate(() => {
     const g = document.querySelector('[aria-roledescription=carousel]');
     const r = g.getBoundingClientRect();
-    // มี 2 ปุ่ม (จอใหญ่ซ่อน) — เอาตัวที่มองเห็น
-    const back = [...document.querySelectorAll('button[aria-label="ย้อนกลับ"]')].find((el) => el.getBoundingClientRect().width > 0);
-    const b = back.getBoundingClientRect();
-    return { breadcrumb: !!document.querySelector('nav[aria-label=breadcrumb]'), left: r.left, width: r.width, imgs: g.children.length, snap: getComputedStyle(g).scrollSnapType, counter: document.querySelector('[aria-live=polite]')?.textContent, backVisible: b.width > 0 && b.left < 24 && b.top > r.top && b.top < r.top + 24, backOnImage: b.top >= r.top };
+    return { breadcrumb: !!document.querySelector('nav[aria-label=breadcrumb]'), left: r.left, width: r.width, imgs: g.children.length, snap: getComputedStyle(g).scrollSnapType, counter: document.querySelector('[aria-live=polite]')?.textContent, backOnImage: !!g.parentElement.parentElement.querySelector('button[aria-label="ย้อนกลับ"]') };
   });
   ok(!pd.breadcrumb && pd.left === 0 && pd.width === 375, 'mobile: ไม่มี breadcrumb · รูปเต็มความกว้างจอ');
-  ok(pd.imgs === 3 && pd.snap.startsWith('x') && pd.counter === '1/3' && pd.backVisible, `mobile: ปัดดูรูปได้ ${pd.imgs} รูป · ตัวนับ ${pd.counter} · ปุ่มย้อนกลับมุมซ้ายบนของรูป`);
+  ok(pd.imgs === 3 && pd.snap.startsWith('x') && pd.counter === '1/3' && !pd.backOnImage, `mobile: ปัดดูรูปได้ ${pd.imgs} รูป · ตัวนับ ${pd.counter} · ไม่มีปุ่มย้อนกลับบนรูป`);
   await page.locator('[aria-roledescription=carousel]').evaluate((g) => g.scrollTo({ left: g.clientWidth, behavior: 'instant' }));
   await page.waitForTimeout(200);
   ok((await page.locator('[aria-live=polite]').textContent()) === '2/3', 'mobile: ปัดไปรูปที่ 2 → ตัวนับ 2/3');
@@ -124,23 +121,26 @@ const { BASE, launch, shot, ok, SHOT } = require('./lib');
     const items = [...nav.querySelectorAll('a,button')].map((el) => ({ label: el.getAttribute('aria-label'), text: el.textContent.trim(), current: el.getAttribute('aria-current'), r: el.getBoundingClientRect() }));
     const search = items.find((i) => i.label === 'ค้นหา');
     const footer = document.querySelector('footer').getBoundingClientRect();
-    return { bottom: r.bottom, top: r.top, h: r.height, items, protrude: r.top - search.r.top, circle: search.r.width === search.r.height, centered: Math.abs(search.r.left + search.r.width / 2 - innerWidth / 2), footerBottom: footer.bottom, scrollH: document.documentElement.scrollHeight, vh: innerHeight };
+    return { bottom: r.bottom, top: r.top, h: r.height, items, level: search.r.top >= r.top && search.r.bottom <= r.bottom, centered: Math.abs(search.r.left + search.r.width / 2 - innerWidth / 2), footerBottom: footer.bottom, scrollH: document.documentElement.scrollHeight, vh: innerHeight };
   });
-  ok(tab.bottom === 800 && tab.h === 56 && tab.items.map((i) => i.label).join('|') === 'หน้าแรก|สินค้าทั้งหมด|ค้นหา|โปรโมชัน|โปรไฟล์' && tab.items.every((i) => i.text === ''), 'mobile: แถบเมนูล่าง 5 ปุ่ม ไอคอนล้วน ติดล่างสุด');
-  // วงกลม 64 โผล่พ้นแถบ 40% (26px) ไอคอน 28 · พื้นแถบเจาะรูรอบวงกลม (mask) ให้ดูลอย — พี่ต่อสั่ง 2026-09-15
-  const srch = tab.items.find((i) => i.label === 'ค้นหา');
-  const maskOk = await page.evaluate(() => getComputedStyle(document.querySelector('nav[aria-label="เมนูมือถือ"] .tabbar-bg')).maskImage.includes('radial-gradient'));
-  ok(tab.protrude === 26 && srch.r.width === 64 && tab.circle && tab.centered < 0.5 && maskOk, `mobile: ปุ่มค้นหาวงกลม 64 กลางจอ โผล่พ้นเส้น ${tab.protrude}px (40%) · พื้นแถบเจาะรูรอบวงกลม`);
-  ok((await page.locator('nav[aria-label="เมนูมือถือ"] button[aria-label="ค้นหา"] svg').evaluate((s) => s.getBoundingClientRect().width)) === 28, 'mobile: ไอคอนค้นหา 28px');
+  ok(tab.bottom === 800 && tab.h === 72 && tab.items.map((i) => i.label).join('|') === 'หน้าแรก|สินค้าทั้งหมด|ค้นหา|โปรโมชัน|โปรไฟล์' && tab.items.every((i) => i.text === ''), 'mobile: แถบเมนูล่าง 5 ปุ่ม ไอคอนล้วน ติดล่างสุด');
+  ok(tab.level && tab.centered < 0.5 && (await page.locator('nav[aria-label="เมนูมือถือ"] .search-orb').count()) === 0, 'mobile: ปุ่มค้นหาอยู่ระดับเดียวกับปุ่มอื่น ไม่มีวงกลม');
   ok(tab.items[0].current === 'page' && tab.items[1].current === null, 'mobile: หน้าแรก active');
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
   await page.waitForTimeout(300);
-  ok((await page.evaluate(() => document.querySelector('footer').getBoundingClientRect().bottom)) <= 800 - 56 + 0.5, 'mobile: เลื่อนสุดแล้ว footer ไม่ถูกแถบเมนูทับ');
+  ok((await page.evaluate(() => document.querySelector('footer').getBoundingClientRect().bottom)) <= 800 - 72 + 0.5, 'mobile: เลื่อนสุดแล้ว footer ไม่ถูกแถบเมนูทับ');
   await page.screenshot({ path: SHOT + '/p3-mobile-tabbar.png', caret: 'initial' });
   // ค้นหาทั้งเว็บ (พี่ต่อสั่ง 2026-09-15): ปุ่มค้นหา → /search มีแค่ header + ช่องค้นหา (ไม่มี footer · ไม่มีลูกศรย้อนกลับ · แถบล่างยังอยู่) · พิมพ์แล้วโชว์ โปรโมชัน ก่อน สินค้า แยกหัวเรื่อง
   await page.click('nav[aria-label="เมนูมือถือ"] button[aria-label="ค้นหา"]');
   await page.waitForURL(/\/search$/);
   await page.waitForLoadState('networkidle');
+  await page.waitForTimeout(400); // รอวงกลมลอยขึ้นจบ
+  const orb = await page.evaluate(() => {
+    const nav = document.querySelector('nav[aria-label="เมนูมือถือ"]').getBoundingClientRect();
+    const r = nav && document.querySelector('nav[aria-label="เมนูมือถือ"] .search-orb').getBoundingClientRect();
+    return { w: r.width, h: r.height, above: nav.top - r.top };
+  });
+  ok(orb.w === 64 && orb.h === 64 && orb.above === 32, `mobile: /search วงกลม 64 ทาบเส้นบนครึ่งวง (${orb.above}px)`);
   ok((await page.evaluate(() => document.activeElement?.getAttribute('aria-label'))) === 'ค้นหาทั้งเว็บ' && (await page.locator('nav[aria-label="เมนูมือถือ"]').isVisible()) && (await page.locator('main button[aria-label="ย้อนกลับ"]').count()) === 0 && !(await page.locator('footer').isVisible()) && (await page.locator('main h2').count()) === 0, 'mobile: /search = header + ช่องค้นหาเปล่า โฟกัสแล้ว · แถบล่างยังอยู่ · ไม่มีลูกศรย้อนกลับ/footer');
   await page.keyboard.type('ลด');
   await page.waitForURL(/q=/);

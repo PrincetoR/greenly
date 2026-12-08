@@ -24,8 +24,9 @@
   --brand-soft: color-mix(in oklch, var(--aqua-splash) 24%, var(--surface));
 
   /* สีโปรโมชันและสถานะใช้พื้นอ่อนกับข้อความเฉดเดียวกัน · แดง/เขียว: --danger/--ok ใช้กับขอบและพื้น ส่วนตัวอักษร/ไอคอนใช้ -ink (สีสดอ่านบนพื้นอ่อนไม่ออก) */
-  --accent: #995b46;
-  --accent-soft: #fcf0ea;
+  /* สีส่วนลด/โปรโมชัน = สีเดียวกับหัวใจที่กดแล้ว (พี่ต่อสั่ง 2026-12-08) */
+  --accent: var(--danger);
+  --accent-soft: var(--danger-soft);
   --logo-accent: var(--aqua-splash);
 
   --danger: #ff8399;
@@ -110,6 +111,13 @@
   background-color: var(--aqua-splash);
 }
 
+/* ต้องลงทะเบียนเป็นความยาว เบราว์เซอร์ถึงไล่ค่าระหว่างทางได้ */
+@property --tab-hole {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
 @utility brand-action {
   @apply bg-aqua text-white hover:brightness-95;
 }
@@ -136,9 +144,22 @@
   body:has([data-search-page]) footer {
     display: none;
   }
+  /* รัศมีรู = วงกลม 32 + ช่องว่าง 12 · รัศมี 0 = ไม่มีรู จึงค่อย ๆ เปิด/ปิดตามปุ่มได้ */
   .tabbar-bg {
-    -webkit-mask: radial-gradient(circle at 50% 6px, transparent 38px, #000 38.5px);
-    mask: radial-gradient(circle at 50% 6px, transparent 38px, #000 38.5px);
+    -webkit-mask: radial-gradient(circle at 50% 0, transparent var(--tab-hole), #000 calc(var(--tab-hole) + 0.5px));
+    mask: radial-gradient(circle at 50% 0, transparent var(--tab-hole), #000 calc(var(--tab-hole) + 0.5px));
+    transition: --tab-hole 0.3s ease-out;
+    /* เส้นขอบตามแนวโค้ง: วงสีเดียวกับเส้นบน หนา ~1px รอบรู (ข้างในถูก mask ตัดทิ้ง) · วัดจากขอบกล่องให้ศูนย์กลางตรงกับ mask */
+    background-image: radial-gradient(circle at 50% 0, var(--line) calc(var(--tab-hole) + 1.25px), transparent calc(var(--tab-hole) + 1.75px));
+    background-origin: border-box;
+  }
+  .tabbar-bg-hole {
+    --tab-hole: 44px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .tabbar-bg {
+      transition: none;
+    }
   }
   /*
    * ห้ามลาก "คลุมดำ" ตัวหนังสือทั้งเว็บ (พี่ต่อสั่ง) — ยกเว้นช่องกรอกและตัวเลขที่ต้องก๊อป (เลขออเดอร์/พัสดุ/โค้ดที่เป็น <code>) และ .selectable

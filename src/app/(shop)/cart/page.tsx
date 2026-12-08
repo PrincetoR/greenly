@@ -112,7 +112,7 @@ export default async function CartPage() {
                     )}
                     <div className="text-right">
                       {l.discount > 0 && !l.isGift && <p className="text-xs text-muted line-through">{formatBaht(l.unitPrice * l.qty)}</p>}
-                      <p className={`font-bold ${l.discount > 0 ? 'rounded bg-danger-soft px-1.5 text-danger-ink' : ''}`}>{l.isGift ? formatBaht(0) : formatBaht(l.total)}</p>
+                      <p className={`font-bold ${l.discount > 0 ? 'rounded bg-danger-soft px-1.5 text-danger' : ''}`}>{l.isGift ? formatBaht(0) : formatBaht(l.total)}</p>
                       {!l.isGift && l.qty > 1 && <p className="text-xs text-muted">{formatBaht(l.unitPrice)} / ชิ้น</p>}
                     </div>
                   </div>

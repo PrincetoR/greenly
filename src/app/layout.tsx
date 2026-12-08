@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { IBM_Plex_Sans_Thai } from 'next/font/google';
 import { getSettings } from '@/lib/db/settings';
 import './globals.css';
@@ -10,6 +10,9 @@ const thai = IBM_Plex_Sans_Thai({
   variable: '--font-thai',
   display: 'swap',
 });
+
+/* iPhone: ต้อง cover ถึงจะได้ค่า env(safe-area-inset-bottom) — แถบที่ติดล่างจอทุกตัวต้องบวกค่านี้ ไม่งั้นชนแถบ home */
+export const viewport: Viewport = { viewportFit: 'cover' };
 
 export async function generateMetadata(): Promise<Metadata> {
   const { storeName, tagline } = await getSettings();
