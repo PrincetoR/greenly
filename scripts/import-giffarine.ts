@@ -169,6 +169,11 @@ function assertSafeTarget() {
     console.error(`ไม่นำเข้า: DATABASE_URL ชี้ไปที่ ${host} (ไม่ใช่เครื่องนี้) — สคริปต์นี้ลบสินค้าและหมวดหมู่ทั้งหมด\nถ้าตั้งใจจริงให้รันใหม่พร้อม --yes-wipe-remote`);
     process.exit(1);
   }
+  // DB จริงแต่ไม่มี BLOB token → รูปจะถูกเขียนลง public/uploads ของเครื่องนี้ ซึ่งเว็บจริงไม่มี = รูปเสียทั้งร้าน (กันพลาด 2026-12-11)
+  if (!local && !env().BLOB_READ_WRITE_TOKEN) {
+    console.error(`ไม่นำเข้า: DATABASE_URL ชี้ไปที่ ${host} แต่ไม่มี BLOB_READ_WRITE_TOKEN — รูปจะไปอยู่ในเครื่องนี้ เว็บจริงเปิดไม่เห็น`);
+    process.exit(1);
+  }
 }
 
 async function main() {
