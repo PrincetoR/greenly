@@ -19,7 +19,7 @@ const PAGE = `
     </span>
     <span class="description">	ย่อหน้าสอง</span>
   </div>
-  <div class="mb-2"><h2 class="h6 mb-0">เลขที่ อย. / จดแจ้ง: </h2><div class="text-secondary">13-1-0000</div></div>
+  <div class="mb-2"><h2 class="h6 mb-0">เลขที่ อย. / จดแจ้ง: </h2><div class="text-secondary">13-1-6300033165</div></div>
   <div class="mb-2"><h2 class="h6 mb-0">ปริมาณบรรจุ: </h2><div class="text-secondary">30.00
         ซอง</div></div>
   <div class="mb-2"><h2 class="h6 mb-0">น้ำหนักรวม: </h2><div class="text-secondary">132.50 กรัม</div></div>
@@ -56,7 +56,7 @@ describe('parseGiffarineProduct', () => {
     assert.deepEqual(r.details, ['บรรทัดแรก\n- ข้อดี 1', 'ย่อหน้าสอง']);
   });
   it('หัวข้อตัวหนา → คำอธิบาย (ตัด .00 · ไม่รวมวิธีใช้)', () => {
-    assert.equal(factsToDescription(r.facts), 'เลขที่ อย. / จดแจ้ง: 13-1-0000\nปริมาณบรรจุ: 30 ซอง\nน้ำหนักรวม: 132.50 กรัม');
+    assert.equal(factsToDescription(r.facts), 'เลขที่จดแจ้ง: 13-1-63000-3-3165\nปริมาณบรรจุ: 30 ซอง\nน้ำหนักรวม: 132.50 กรัม');
   });
   it('วิธีใช้แยกออกมาช่องของตัวเอง', () => {
     assert.equal(factsHowToUse(r.facts), 'ชงกับน้ำร้อน');

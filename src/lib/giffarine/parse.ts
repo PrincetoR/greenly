@@ -4,6 +4,7 @@
  * · รูป /image/goods/<รหัส>-<ชนิด>_01.jpg … · ส่วน .product-detail = หัวข้อ h2.h6 ตามด้วย .text-secondary
  * ถ้าเว็บต้นทางเปลี่ยนโครง ฟังก์ชันนี้คืนช่องว่าง (ไม่ throw) แล้วฟอร์มแจ้งว่าดึงได้ไม่ครบ
  */
+import { FDA_LABEL, formatFdaNumber, isFdaLabel } from './fda';
 
 export const GIFFARINE_ORIGIN = 'https://www.giffarine.com';
 
@@ -83,6 +84,12 @@ export function parseGiffarineProduct(html: string, code: string): GiffarineProd
     const spans = descriptions(body);
     // หัวข้อแบบ "ชื่อ: ค่า" อยู่ใน div.text-secondary บรรทัดเดียว · หัวข้อยาว (วิธีใช้) อยู่ใน span.description
     const value = spans.length ? spans.join('\n') : oneLine(toText(/<div class="text-secondary">([\s\S]*?)<\/div>/.exec(body)?.[1] ?? ''));
+    // เลขที่ อย. / จดแจ้ง → ป้าย "เลขที่จดแจ้ง" + จัดรูปเลขตามแบบ อย. ตัดข้อความที่ไม่เกี่ยวข้อง (พี่ต่อ 2026-12-11) · ไม่เหลือเลขที่ใช้ได้ = ไม่ใส่หัวข้อนี้
+    if (label && value && isFdaLabel(label)) {
+      const fda = formatFdaNumber(value);
+      if (fda) facts.push({ label: FDA_LABEL, value: fda });
+      return;
+    }
     if (label && value) facts.push({ label, value });
   });
 
