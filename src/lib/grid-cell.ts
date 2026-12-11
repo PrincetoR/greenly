@@ -1,5 +1,9 @@
 import type { CSSProperties } from 'react';
 
+/** จำนวนคอลัมน์ต่อจอของแถวเลื่อนหน้าแรก — โครงตอนโหลดใช้ชุดเดียวกัน */
+export const CAT_COLS = { m: 3, s: 4, l: 8 };
+export const PROMO_COLS = { m: 1, s: 2, l: 2 };
+
 /**
  * ตำแหน่งช่องในกริด 2 แถวที่เลื่อนข้างเป็นหน้า: เรียงซ้าย→ขวาแล้วลงแถวล่าง ทีละหน้า (หน้าละ cols×2)
  * คืน CSS vars ต่อ breakpoint (mobile / sm / lg) ให้ .hs-cell ใช้ · คอลัมน์นับต่อเนื่องข้ามหน้า (หน้า k เริ่มที่ k×cols+1)

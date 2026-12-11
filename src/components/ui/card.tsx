@@ -3,7 +3,8 @@ import { cn } from '@/lib/cn';
 
 /** กล่องพื้นขาวขอบบาง — หน่วยพื้นฐานของทั้งหน้าร้านและหลังบ้าน */
 export function Card({ className, ...rest }: HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn('rounded-card bg-surface border border-line', className)} {...rest} />;
+  // cap: ขอบบนโค้งตอนเลื่อนจมใต้ header/แถวเครื่องมือ (globals.css) — ห้ามใส่ padding ที่ Card เอง (ขอบโค้งไปไม่ถึงท้ายการ์ด) ใส่ที่กล่องข้างใน
+  return <div className={cn('cap rounded-card bg-surface border border-line', className)} {...rest} />;
 }
 
 export function CardHeader({

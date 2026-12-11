@@ -1,49 +1,72 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import type { HeroSlide } from '@/lib/types';
+import { focusPosition } from '@/lib/focus';
 
 /**
  * สไลด์แบนเนอร์หน้าแรก — เลื่อนเอง (autoplaySeconds · 0 = ไม่เลื่อน) หยุดตอนชี้เมาส์/โฟกัส · ปุ่มซ้าย-ขวา · จุดบอกตำแหน่ง · ปุ่มลูกศรคีย์บอร์ด
- * แต่ละสไลด์คลิกได้ทั้งภาพถ้ามี href (ไม่มีปุ่ม — พี่ต่อสั่ง) · ข้อความซ้อนบนรูปพร้อมไล่เฉดให้อ่านออก
+ * แต่ละสไลด์คลิกได้ทั้งภาพถ้ามี href (ไม่มีปุ่ม — พี่ต่อสั่ง) · ไม่มีข้อความซ้อน (อยู่ในรูปแล้ว)
  * เลื่อนแบบ translateX ทั้งแถว (ไม่ใช่ fade) ให้รู้สึกเป็น "สไลด์" จริง
  */
 export function HeroSlider({ slides, side, autoplaySeconds }: { slides: HeroSlide[]; side: HeroSlide[]; autoplaySeconds: number }) {
   const [index, setIndex] = useState(0);
+  const [sideStep, setSideStep] = useState({ k: 0, animate: true });
   const [paused, setPaused] = useState(false);
   const touchX = useRef<number | null>(null);
+  // จังหวะถัดไปเป็นของภาพขวาหรือสไลด์ใหญ่ — เก็บข้ามการหยุด ให้กลับมาเล่นต่อลำดับเดิม
+  const sideNext = useRef(true);
   const count = slides.length;
+  const sides = side;
+  const n = sides.length;
   const go = (i: number) => setIndex(((i % count) + count) % count);
 
+  /*
+   * นาฬิกาเดียวของทั้งแถบ: ทุกครึ่งจังหวะสลับกันขยับ ภาพขวา → สไลด์ใหญ่ → ภาพขวา … (ไม่ขยับพร้อมกัน)
+   * ชี้เมาส์/โฟกัสที่ไหนก็หยุดทั้งแถบ แล้วเล่นต่อจากลำดับเดิม — สไลด์กับภาพขวาจึงจับคู่กันเหมือนเดิมทุกรอบ
+   * (ลำดับสีของภาพจัดให้ 3 ช่องที่เห็นพร้อมกันไม่ซ้ำกันโดยอาศัยคู่นี้ — พี่ต่อ 2026-12-11)
+   */
   useEffect(() => {
-    if (count < 2 || autoplaySeconds <= 0 || paused) return;
-    const t = setInterval(() => setIndex((i) => (i + 1) % count), autoplaySeconds * 1000);
+    if (autoplaySeconds <= 0 || paused) return;
+    const ticker = n > 2 && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const t = setInterval(() => {
+      const turnSide = sideNext.current;
+      sideNext.current = !turnSide;
+      if (turnSide) {
+        // ปกติ transitionend พากลับต้นแถวเอง · กันค้าง (แท็บถูกซ่อนตอน transition จบ) ถ้ายังอยู่ท้ายก็กระโดดกลับตรงนี้
+        if (ticker) setSideStep((s) => (s.k >= n ? { k: 0, animate: false } : { k: s.k + 1, animate: true }));
+      } else if (count > 1) {
+        setIndex((i) => (i + 1) % count);
+      }
+    }, (autoplaySeconds * 1000) / 2);
     return () => clearInterval(t);
-  }, [count, autoplaySeconds, paused]);
+  }, [count, n, autoplaySeconds, paused]);
 
   if (count === 0) return null;
-  const sides = side.slice(0, 2);
 
   /*
    * โครงแบบ Shopee: แถบพื้นขาวสุดจอ (ต่อจากเส้นขอบล่างของ header — ไม่มีเส้นบนของตัวเอง) มีเส้นขอบล่าง · ไม่เว้นบน (รูปชิดเส้น header) เว้นล่าง 24 (พี่ต่อ: 32 มากไป 6 น้อยไป 2026-09-15)
-   * ข้างในจัดตามคอนเทนเนอร์ [สไลด์ใหญ่ 2 ส่วน | ภาพเล็ก 2 ช่องซ้อนแนวตั้ง 1 ส่วน]
-   * ความสูงแถวมาจากภาพเล็ก (aspect 2:1 พอดีรูป ไม่โดนครอปหัว/ท้าย — พี่ต่อเห็นหัวรูปจม 2px) · สไลด์ยืดเท่าแถวแล้วครอปข้างแทน
-   * มือถือ: สไลด์เต็มแถว ภาพเล็กเรียง 2 คอลัมน์ข้างล่าง
+   * ข้างในจัดตามคอนเทนเนอร์ [สไลด์ใหญ่ 2 ส่วน | คอลัมน์ภาพขวา 1 ส่วน]
+   * ความสูงแถว = ภาพขวา 2:1 สองช่องซ้อนกัน (กว้างคอลัมน์ + 12) · สไลด์ยืดเท่าแถวแล้วครอปตามจุดที่ตั้งไว้ (≈1.9:1)
+   * ไม่มีภาพขวา = สไลด์เต็มแถว 8:3 · มือถือ: สไลด์ 16:9 เต็มแถว ภาพขวาอยู่ข้างล่าง
    */
   // will-change: opacity ให้ compositor แยกเลเยอร์ — จางตามการเลื่อนได้ลื่นโดยไม่วาดรูปใหม่ทุกเฟรม
   return (
-    <div data-hero-content className={cn('mx-auto grid max-w-6xl gap-3 px-4 pb-6 will-change-[opacity]', sides.length > 0 && 'md:grid-cols-[2fr_1fr]')}>
-      <section
-        className={cn('group relative aspect-[16/9] overflow-hidden rounded-lg bg-brand-soft md:aspect-auto', sides.length === 0 ? 'md:aspect-[8/3]' : 'md:h-full')}
-        aria-roledescription="carousel"
-        aria-label="แบนเนอร์"
+    <div
+      data-hero-content
+      className={cn('mx-auto grid max-w-6xl gap-3 px-4 pb-6 will-change-[opacity]', sides.length > 0 && 'md:grid-cols-[2fr_1fr]')}
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}
       onBlur={() => setPaused(false)}
+    >
+      <section
+        className={cn('group relative aspect-[16/9] overflow-hidden rounded-lg bg-brand-soft', sides.length === 0 ? 'md:aspect-[8/3]' : 'md:aspect-auto md:h-full')}
+        aria-roledescription="carousel"
+        aria-label="แบนเนอร์"
       onKeyDown={(e) => {
         if (e.key === 'ArrowLeft') go(index - 1);
         if (e.key === 'ArrowRight') go(index + 1);
@@ -58,19 +81,11 @@ export function HeroSlider({ slides, side, autoplaySeconds }: { slides: HeroSlid
     >
       <div className="flex h-full transition-transform duration-700 ease-out" style={{ transform: `translateX(-${index * 100}%)` }} aria-live="polite">
         {slides.map((s, i) => {
+          // ข้อความ/กราฟิกอยู่ในรูปแล้ว (พี่ต่อ 2026-12-11) — ไม่วาดหัวข้อทับ · จุดครอปมือถือ/คอมแยกกัน (ตั้งในหลังบ้าน)
+          const pos = { '--fp': focusPosition(s.focus), '--fpm': focusPosition(s.focusMobile ?? s.focus) } as CSSProperties;
           const body = (
-            <>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={s.image} alt={s.title || ''} className="absolute inset-0 size-full object-cover" loading={i === 0 ? 'eager' : 'lazy'} draggable={false} />
-              {/* ข้อความอยู่มุมล่างซ้าย ไล่เฉดจากล่างขึ้นให้อ่านออก (พี่ต่อไม่เอากลาง) */}
-              {(s.title || s.subtitle) && (
-                <div className="absolute inset-x-0 bottom-0 h-3/4 bg-linear-to-t from-surface/95 via-surface/70 via-50% to-transparent mask-[linear-gradient(to_right,black_66%,transparent)]" aria-hidden />
-              )}
-              <div className="relative flex h-full flex-col justify-end gap-2 p-5 pb-9 text-ink sm:p-7 sm:pb-10">
-                {s.title && <p className="max-w-xl text-2xl font-bold leading-tight sm:text-3xl">{s.title}</p>}
-                {s.subtitle && <p className="max-w-lg text-sm text-ink sm:text-base">{s.subtitle}</p>}
-              </div>
-            </>
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={s.image} alt={s.title || `โฆษณา ${i + 1}`} style={pos} className="img-bone absolute inset-0 size-full object-cover [object-position:var(--fpm)] md:[object-position:var(--fp)]" loading={i === 0 ? 'eager' : 'lazy'} draggable={false} />
           );
           const cls = 'relative block h-full w-full shrink-0';
           return (
@@ -101,7 +116,7 @@ export function HeroSlider({ slides, side, autoplaySeconds }: { slides: HeroSlid
           <button type="button" onClick={() => go(index + 1)} aria-label="สไลด์ถัดไป" className="absolute top-1/2 right-3 flex size-9 -translate-y-1/2 items-center justify-center rounded-full bg-white/80 text-ink opacity-0 transition-opacity hover:bg-white group-hover:opacity-100 focus-visible:opacity-100">
             <ChevronRight className="size-5" aria-hidden />
           </button>
-          {/* จุดบอกตำแหน่งกึ่งกลางด้านล่าง (พี่ต่อสั่ง) — ข้อความอยู่ล่างซ้าย เว้นที่ไว้แล้ว (pb-9/pb-10) */}
+          {/* จุดบอกตำแหน่งกึ่งกลางด้านล่าง (พี่ต่อสั่ง) · ไม่มีขอบขาว (พี่ต่อ 2026-12-11: ขอบขาวดูไม่เนียน) */}
           <div className="absolute inset-x-0 bottom-3 flex justify-center gap-1.5" role="tablist" aria-label="เลือกสไลด์">
             {slides.map((s, i) => (
               <button key={s.id} type="button" role="tab" aria-selected={i === index} aria-label={`สไลด์ ${i + 1}`} onClick={() => go(i)} className={cn('h-2 rounded-full transition-all', i === index ? 'w-6 bg-aqua' : 'w-2 bg-aqua/50 hover:bg-aqua/80')} />
@@ -111,40 +126,103 @@ export function HeroSlider({ slides, side, autoplaySeconds }: { slides: HeroSlid
       )}
       </section>
 
-      {sides.length > 0 && (
-        <div className={cn('grid gap-3', sides.length === 2 ? 'grid-cols-2 md:grid-cols-1' : 'grid-cols-1')} aria-label="แบนเนอร์เล็ก">
-          {sides.map((b) => (
-            <SideBanner key={b.id} banner={b} />
-          ))}
-        </div>
-      )}
+      {sides.length > 0 && <SideColumn banners={sides} step={sideStep} setStep={setSideStep} />}
     </div>
   );
 }
 
-/** ภาพเล็กด้านขวา — นิ่ง คลิกได้ทั้งภาพ ข้อความ (ถ้ามี) ซ้อนมุมล่างซ้ายเหมือนสไลด์ */
-function SideBanner({ banner: b }: { banner: HeroSlide }) {
-  const body = (
-    <>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={b.image} alt={b.title || ''} className="absolute inset-0 size-full object-cover transition-transform duration-500 group-hover/side:scale-105" loading="lazy" draggable={false} />
-      {(b.title || b.subtitle) && (
-        <div className="absolute inset-0 bg-linear-to-t from-surface via-surface/82 via-43% to-transparent mask-[linear-gradient(to_right,black_65%,transparent)]" aria-hidden />
-      )}
-      <div className="relative flex h-full flex-col justify-end gap-0.5 p-3 text-ink sm:p-4">
-        {b.title && <p className="text-base font-bold leading-tight sm:text-lg">{b.title}</p>}
-        {b.subtitle && <p className="text-xs text-muted sm:text-sm">{b.subtitle}</p>}
+/**
+ * คอลัมน์ภาพขวา (พี่ต่อ 2026-12-11)
+ * 1 ภาพ = เต็มคอลัมน์ ครอปตามจุดที่ตั้ง (คอม ≈1:1 · มือถือ 2:1 เต็มแถว) · 2 ภาพ = นิ่ง 2 ช่อง · เกิน 2 = เลื่อนขึ้นทีละช่องวนไปเรื่อย ๆ
+ * ความสูงคิดจากความกว้างคอลัมน์ (cqw) — ช่อง 2:1 สูง 50cqw · สองช่อง + gap = 100cqw + 12px เท่ากันทุกกรณี สไลด์ซ้ายจึงสูงเท่าเดิม
+ * มือถือ 2 คอลัมน์ = 2 เลน (เลนขวาเริ่มที่ภาพถัดไป) เลื่อนพร้อมกัน · คอมเลนเดียวเห็น 2 ช่อง
+ */
+type Step = { k: number; animate: boolean };
+
+function SideColumn({ banners, step, setStep }: { banners: HeroSlide[]; step: Step; setStep: React.Dispatch<React.SetStateAction<Step>> }) {
+  if (banners.length === 1) {
+    return (
+      <div className="@container" aria-label="แบนเนอร์เล็ก">
+        <SideBanner banner={banners[0]} className="aspect-[2/1] md:aspect-auto md:h-[calc(100cqw+12px)]" />
       </div>
-    </>
+    );
+  }
+  if (banners.length === 2) {
+    return (
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-1" aria-label="แบนเนอร์เล็ก">
+        {banners.map((b) => (
+          <SideBanner key={b.id} banner={b} className="aspect-[2/1]" />
+        ))}
+      </div>
+    );
+  }
+  return <SideTicker banners={banners} step={step} setStep={setStep} />;
+}
+
+/**
+ * เกิน 2 ภาพ: เลื่อนขึ้นทีละช่อง · ต่อท้ายด้วยสำเนา 2 ภาพแรก ถึงท้ายแล้วกระโดดกลับต้นแบบไม่มี transition (ภาพเหมือนกันจึงไม่เห็นรอยต่อ)
+ * จังหวะ (step) มาจาก HeroSlider — นาฬิกาเดียวกับสไลด์ใหญ่ หยุดพร้อมกัน · ลดการเคลื่อนไหว = นิ่ง
+ */
+function SideTicker({ banners, step, setStep }: { banners: HeroSlide[]; step: Step; setStep: React.Dispatch<React.SetStateAction<Step>> }) {
+  const n = banners.length;
+
+  useEffect(() => {
+    if (step.animate) return;
+    // กระโดดกลับแล้ว เปิด transition คืนในเฟรมถัดไป
+    const r = requestAnimationFrame(() => requestAnimationFrame(() => setStep((s) => ({ ...s, animate: true }))));
+    return () => cancelAnimationFrame(r);
+  }, [step.animate, setStep]);
+
+  const lane = (offset: number) => {
+    const list = [...banners.slice(offset), ...banners.slice(0, offset)];
+    return [...list, list[0], list[1]];
+  };
+  const track = (offset: number) => (
+    <div
+      className={cn('flex flex-col gap-3', step.animate && 'transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]')}
+      style={{ transform: `translateY(calc(${step.k} * (-50cqw - 12px)))` }}
+      onTransitionEnd={(e) => {
+        if (e.target === e.currentTarget && step.k >= n) setStep({ k: 0, animate: false });
+      }}
+    >
+      {lane(offset).map((b, i) => (
+        <SideBanner key={`${b.id}-${i}`} banner={b} className="aspect-[2/1] shrink-0" hidden={!isShown(i, step.k, offset)} />
+      ))}
+    </div>
   );
-  const cls = 'group/side relative block aspect-[2/1] overflow-hidden rounded-lg bg-brand-soft';
-  if (!b.href) return <div className={cls}>{body}</div>;
+
+  return (
+    <div className="grid grid-cols-2 gap-3 md:grid-cols-1" aria-label="แบนเนอร์เล็ก">
+      <div className="@container">
+        <div className="h-[50cqw] overflow-hidden rounded-lg md:h-[calc(100cqw+12px)]">{track(0)}</div>
+      </div>
+      <div className="@container md:hidden">
+        <div className="h-[50cqw] overflow-hidden rounded-lg">{track(1)}</div>
+      </div>
+    </div>
+  );
+}
+
+/** ช่องที่อยู่ในกรอบตอนนี้ (เลนคอมเห็น 2 ช่อง เลนมือถือเห็น 1) — ที่เหลือออกจาก tab order/ตัวอ่านหน้าจอ */
+function isShown(i: number, k: number, offset: number) {
+  return offset === 0 ? i === k || i === k + 1 : i === k;
+}
+
+/** ภาพขวา 1 ช่อง — คลิกได้ทั้งภาพ ครอปตามจุดที่ตั้งในหลังบ้าน */
+function SideBanner({ banner: b, className, hidden }: { banner: HeroSlide; className?: string; hidden?: boolean }) {
+  const body = (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={b.image} alt={b.title || 'โฆษณา'} style={{ objectPosition: focusPosition(b.focus) }} className="img-bone absolute inset-0 size-full object-cover transition-transform duration-500 group-hover/side:scale-105" draggable={false} />
+  );
+  const cls = cn('group/side relative block overflow-hidden rounded-lg bg-brand-soft', className);
+  const a11y = hidden ? { 'aria-hidden': true, tabIndex: -1 } : {};
+  if (!b.href) return <div className={cls} {...a11y}>{body}</div>;
   return b.href.startsWith('/') ? (
-    <Link href={b.href} className={cls}>
+    <Link href={b.href} className={cls} {...a11y}>
       {body}
     </Link>
   ) : (
-    <a href={b.href} target="_blank" rel="noreferrer" className={cls}>
+    <a href={b.href} target="_blank" rel="noreferrer" className={cls} {...a11y}>
       {body}
     </a>
   );

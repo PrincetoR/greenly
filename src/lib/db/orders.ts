@@ -120,3 +120,15 @@ export async function updateOrderStatus(id: string, status: OrderStatus): Promis
   const [r] = await db().update(orders).set({ status, updatedAt: sql`now()` }).where(eq(orders.id, id)).returning();
   return r && toOrder(r);
 }
+
+/**
+ * จำนวนชิ้นที่ขายแล้วของสินค้าหนึ่งตัว (หน้าสินค้า "ขายแล้ว") — นับจาก orders เหมือน usage ของโปร: ไม่นับ cancelled และไม่นับของแถม
+ * รวมใน SQL (jsonb_array_elements) แทนโหลดทุกใบมานับใน JS เพราะหน้าสินค้าเปิดบ่อย
+ */
+export async function soldQty(productId: string): Promise<number> {
+  const r = await db().execute<{ n: number }>(sql`
+    SELECT coalesce(sum((l->>'qty')::int), 0)::int AS n
+    FROM ${orders}, jsonb_array_elements(${orders.lines}) AS l
+    WHERE ${orders.status} <> 'cancelled' AND l->>'productId' = ${productId} AND coalesce((l->>'isGift')::boolean, false) = false`);
+  return r.rows[0]?.n ?? 0;
+}

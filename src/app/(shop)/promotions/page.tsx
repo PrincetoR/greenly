@@ -12,14 +12,17 @@ import { ListingLayout } from '@/components/shop/listing-layout';
 import { ListingToolbar } from '@/components/shop/listing-toolbar';
 import { EmptyState } from '@/components/ui/empty-state';
 import { buttonStyles } from '@/components/ui/button';
+import { PROMO_SORT_OPTIONS } from '@/components/shop/sort-options';
+import { matchesScope } from '@/lib/pricing/quote';
+import { COLLECTIONS, collectionOf, isCollection, type CollectionKey } from '@/lib/catalog/collections';
+import { collectionProducts } from '@/lib/catalog/collection-products';
+
+// จำหน้านี้ไว้ทั้งวัน (เท่ากับจนกว่าจะปิดแอป/รีเฟรช — พี่ต่อ 2026-12-11) กลับมาขึ้นทันที แล้ว BackgroundRefresh ขอข้อมูลล่าสุดเงียบ ๆ ด้านหลัง
+// (action ที่ revalidatePath เช่นใส่ตะกร้าจะล้างให้เอง) — ตัวเลขต้องเขียนตรงในไฟล์ Next อ่านค่าแบบ static
+export const unstable_dynamicStaleTime = 86400;
 
 export const metadata = { title: 'โปรโมชัน' };
 
-// โปรไม่มีราคาให้เรียง จึงใช้ตัวเลือกของตัวเอง
-const SORT_OPTIONS = [
-  { value: 'ending', label: 'ใกล้หมดเวลา' },
-  { value: 'newest', label: 'ใหม่ล่าสุด' },
-];
 
 /**
  * หมวดที่โปรเกี่ยวข้อง: ทั้งร้าน = null (นับ/แสดงในทุกหมวด เพราะใช้ได้ทั้งหมด — พี่ต่อสั่ง) · ระบุหมวด = หมวดนั้น · ระบุสินค้า = หมวดของสินค้าเหล่านั้น
@@ -42,17 +45,21 @@ export default async function PromotionsPage({ searchParams }: PageProps<'/promo
   const [{ promotions, usage, now }, categories, products] = await Promise.all([loadPromotionContext(), listCategories({ activeOnly: true }), listProducts()]);
   const slug = typeof sp.category === 'string' ? decodeSlug(sp.category) : '';
   const current: Category | undefined = slug ? categories.find((c) => c.slug === slug) : undefined;
+  // ?collection= สินค้าแนะนำ/ขายดี/ใหม่ (พี่ต่อ 2026-12-10) = โปรที่ใช้กับสินค้าในกลุ่มนั้นอย่างน้อย 1 ตัว (โปรทั้งร้านนับด้วยเหมือนหมวด)
+  const collection: CollectionKey | undefined = !current && isCollection(sp.collection) ? sp.collection : undefined;
+  const groups = Object.fromEntries(await Promise.all(COLLECTIONS.map(async (c) => [c.key, await collectionProducts(c.key)] as const))) as Record<CollectionKey, Product[]>;
 
   const visible = promotions
     .map((p) => ({ p, status: promotionStatus(p, now, usage[p.id]), cats: promoCategoryIds(p, products) }))
     .filter((x) => x.status === 'live' || x.status === 'scheduled');
   const inCategory = (x: (typeof visible)[number], id: string) => x.cats === null || x.cats.has(id);
+  const inGroup = (x: (typeof visible)[number], key: CollectionKey) => groups[key].some((p) => matchesScope(x.p, p));
   const q = typeof sp.q === 'string' ? sp.q.trim() : '';
   const sort = sp.sort === 'newest' ? 'newest' : 'ending';
   const names = { categories: new Map(categories.map((c) => [c.id, c.name])), products: new Map(products.map((p) => [p.id, p.name])) };
   const needle = q.toLowerCase();
   const shown = visible.filter(
-    (x) => (!current || inCategory(x, current.id)) && (!q || `${x.p.name} ${describePromotion(x.p, names)} ${x.p.coupon?.code ?? ''}`.toLowerCase().includes(needle)),
+    (x) => (!current || inCategory(x, current.id)) && (!collection || inGroup(x, collection)) && (!q || `${x.p.name} ${describePromotion(x.p, names)} ${x.p.coupon?.code ?? ''}`.toLowerCase().includes(needle)),
   );
   // ที่ใช้ได้ตอนนี้ขึ้นก่อนเสมอ ไม่ว่าจะเรียงแบบไหน
   const live = shown
@@ -61,32 +68,35 @@ export default async function PromotionsPage({ searchParams }: PageProps<'/promo
   const upcoming = shown.filter((x) => x.status === 'scheduled').sort((a, b) => a.p.startsAt.localeCompare(b.p.startsAt));
 
   // เปลี่ยนหมวดแล้วคำค้น/การเรียงยังอยู่ เหมือนหน้าสินค้า
-  const href = (category?: string) => {
+  const href = (category?: string, group?: CollectionKey) => {
     const query = new URLSearchParams();
     if (category) query.set('category', category);
+    if (group) query.set('collection', group);
     if (q) query.set('q', q);
     if (sort !== 'ending') query.set('sort', sort);
     const s = query.toString();
     return s ? `/promotions?${s}` : '/promotions';
   };
   const links = [
-    { href: href(), label: 'ทั้งหมด', count: visible.length, active: !current },
+    { href: href(), label: 'ทั้งหมด', count: visible.length, active: !current && !collection, pinned: true },
+    ...COLLECTIONS.map((c) => ({ href: href(undefined, c.key), label: c.label, icon: c.icon, count: visible.filter((x) => inGroup(x, c.key)).length, active: collection === c.key, group: true })),
     ...categories.map((c) => ({ href: href(c.slug), label: c.name, icon: c.icon, count: visible.filter((x) => inCategory(x, c.id)).length, active: current?.id === c.id })),
   ];
   const currentHref = links.find((l) => l.active)?.href ?? links[0].href;
-  const title = current ? current.name : 'โปรโมชันทั้งหมด';
+  const title = current ? current.name : collection ? `โปรโมชัน${collectionOf(collection).label}` : 'โปรโมชันทั้งหมด';
 
   return (
     <ListingLayout
       links={links}
       title={title}
+      count={shown.length}
       toolbar={
         <ListingToolbar
           basePath="/promotions"
           q={q}
           sort={sort}
-          sortOptions={SORT_OPTIONS}
-          params={current ? { category: current.slug } : undefined}
+          sortOptions={PROMO_SORT_OPTIONS}
+          params={current ? { category: current.slug } : collection ? { collection } : undefined}
           placeholder="ค้นหาโปรโมชัน"
           categoryOptions={links}
           currentCategoryHref={currentHref}
@@ -96,11 +106,11 @@ export default async function PromotionsPage({ searchParams }: PageProps<'/promo
       {shown.length === 0 ? (
         <EmptyState
           icon={<Tag />}
-          title={q ? `ไม่พบโปรโมชันที่ตรงกับ "${q}"` : current ? `ยังไม่มีโปรโมชันในหมวด ${current.name}` : 'ตอนนี้ยังไม่มีโปรโมชัน'}
-          description={q ? 'ลองใช้คำค้นอื่น หรือดูโปรทั้งหมด' : current ? 'ลองดูหมวดอื่น หรือโปรทั้งหมด' : 'ติดตามโปรใหม่ได้ที่นี่'}
+          title={q ? `ไม่พบโปรโมชันที่ตรงกับ "${q}"` : current ? `ยังไม่มีโปรโมชันในหมวด ${current.name}` : collection ? `ยังไม่มีโปรโมชันของ${collectionOf(collection).label}` : 'ตอนนี้ยังไม่มีโปรโมชัน'}
+          description={q ? 'ลองใช้คำค้นอื่น หรือดูโปรทั้งหมด' : current || collection ? 'ลองดูหมวดอื่น หรือโปรทั้งหมด' : 'ติดตามโปรใหม่ได้ที่นี่'}
           action={
-            <Link href={q || current ? '/promotions' : '/products'} className={buttonStyles()}>
-              {q || current ? 'ดูโปรโมชันทั้งหมด' : 'ดูสินค้าทั้งหมด'}
+            <Link href={q || current || collection ? '/promotions' : '/products'} className={buttonStyles()}>
+              {q || current || collection ? 'ดูโปรโมชันทั้งหมด' : 'ดูสินค้าทั้งหมด'}
             </Link>
           }
         />

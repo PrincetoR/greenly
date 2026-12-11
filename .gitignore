@@ -45,3 +45,6 @@ next-env.d.ts
 /public/uploads/
 /.claude/settings.local.json
 /e2e/shots/
+
+# แคชของ npm run giffarine:import (หน้าเว็บ + รูปต้นทาง)
+/.cache/

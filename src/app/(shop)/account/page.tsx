@@ -14,6 +14,10 @@ import { formatDate } from '@/lib/datetime';
 import { Card, CardHeader } from '@/components/ui/card';
 import { Button, buttonStyles } from '@/components/ui/button';
 
+// จำหน้านี้ไว้ทั้งวัน (เท่ากับจนกว่าจะปิดแอป/รีเฟรช — พี่ต่อ 2026-12-11) กลับมาขึ้นทันที แล้ว BackgroundRefresh ขอข้อมูลล่าสุดเงียบ ๆ ด้านหลัง
+// (action ที่ revalidatePath เช่นใส่ตะกร้าจะล้างให้เอง) — ตัวเลขต้องเขียนตรงในไฟล์ Next อ่านค่าแบบ static
+export const unstable_dynamicStaleTime = 86400;
+
 export const metadata = { title: 'โปรไฟล์' };
 
 /**
@@ -99,7 +103,8 @@ export default async function AccountPage({ searchParams }: PageProps<'/account'
 
 function Stat({ href, Icon, label, value, sub }: { href: string; Icon: typeof Package; label: string; value: string; sub?: string }) {
   return (
-    <Link href={href} className="group card-hover flex items-center gap-3 rounded-card bg-surface p-4 border border-line">
+    <Link href={href} className="cap group card-hover block rounded-card bg-surface border border-line">
+      <span className="flex items-center gap-3 p-4">
       <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-surface-alt text-muted" aria-hidden>
         <Icon className="size-5" />
       </span>
@@ -107,6 +112,7 @@ function Stat({ href, Icon, label, value, sub }: { href: string; Icon: typeof Pa
         <span className="block text-xs text-muted">{label}</span>
         <span className="block font-semibold">{value}</span>
         {sub && <span className="block text-xs text-muted">{sub}</span>}
+      </span>
       </span>
     </Link>
   );

@@ -52,8 +52,8 @@ const promo = (over: Partial<Promotion> = {}): Promotion => ({
 });
 
 const products: Product[] = [
-  { id: 'p1', sku: 'A', slug: 'a', name: 'A', description: '', categoryId: 'c1', price: 100_00, stock: 9, images: [], active: true, featured: false, createdAt: day(-30), updatedAt: day(-30) },
-  { id: 'p2', sku: 'B', slug: 'b', name: 'B', description: '', categoryId: 'c2', price: 50_00, stock: 9, images: [], active: true, featured: false, createdAt: day(-30), updatedAt: day(-30) },
+  { id: 'p1', sku: 'A', slug: 'a', name: 'A', description: '', details: '', howToUse: '', categoryId: 'c1', price: 100_00, stock: 9, images: [], stampIds: [], active: true, featured: false, createdAt: day(-30), updatedAt: day(-30) },
+  { id: 'p2', sku: 'B', slug: 'b', name: 'B', description: '', details: '', howToUse: '', categoryId: 'c2', price: 50_00, stock: 9, images: [], stampIds: [], active: true, featured: false, createdAt: day(-30), updatedAt: day(-30) },
 ];
 const categories: Category[] = [
   { id: 'c1', slug: 'c1', name: 'หมวด 1', sortOrder: 10, active: true, image: null, icon: null },

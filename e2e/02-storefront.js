@@ -47,6 +47,12 @@ const { BASE, launch, shot, ok, SHOT } = require('./lib');
 
   // sort price asc
   await page.goto(`${BASE}/products?sort=price-asc`);
+  // หน้ารายการส่งทีละ 12 — เลื่อนจนโหลดครบก่อนตรวจ
+  await page.waitForLoadState('networkidle');
+  for (let i = 0; i < 20 && (await page.locator('[data-load-more]').count()); i++) {
+    await page.locator('[data-load-more]').scrollIntoViewIfNeeded().catch(() => {});
+    await page.waitForTimeout(300);
+  }
   // เรียงตามราคาตั้ง (ราคาเดิม) — การ์ดที่มีโปรจะโชว์ราคาเดิมแบบขีดฆ่า
   const nums = await page.locator('main .group').evaluateAll((cards) =>
     cards.map((c) => Number((c.querySelector('.line-through') ?? c.querySelector('span.font-bold')).textContent.replace(/[^\d.]/g, ''))),
@@ -123,7 +129,7 @@ const { BASE, launch, shot, ok, SHOT } = require('./lib');
     const footer = document.querySelector('footer').getBoundingClientRect();
     return { bottom: r.bottom, top: r.top, h: r.height, items, level: search.r.top >= r.top && search.r.bottom <= r.bottom, centered: Math.abs(search.r.left + search.r.width / 2 - innerWidth / 2), footerBottom: footer.bottom, scrollH: document.documentElement.scrollHeight, vh: innerHeight };
   });
-  ok(tab.bottom === 800 && tab.h === 72 && tab.items.map((i) => i.label).join('|') === 'หน้าแรก|สินค้าทั้งหมด|ค้นหา|โปรโมชัน|โปรไฟล์' && tab.items.every((i) => i.text === ''), 'mobile: แถบเมนูล่าง 5 ปุ่ม ไอคอนล้วน ติดล่างสุด');
+  ok(tab.bottom === 800 && tab.h === 72 && tab.items.map((i) => i.label).join('|') === 'หน้าแรก|สินค้าทั้งหมด|ค้นหา|โปรโมชัน|บทความ' && tab.items.every((i) => i.text === ''), 'mobile: แถบเมนูล่าง 5 ปุ่ม ไอคอนล้วน ติดล่างสุด');
   ok(tab.level && tab.centered < 0.5 && (await page.locator('nav[aria-label="เมนูมือถือ"] .search-orb').count()) === 0, 'mobile: ปุ่มค้นหาอยู่ระดับเดียวกับปุ่มอื่น ไม่มีวงกลม');
   ok(tab.items[0].current === 'page' && tab.items[1].current === null, 'mobile: หน้าแรก active');
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
@@ -131,7 +137,7 @@ const { BASE, launch, shot, ok, SHOT } = require('./lib');
   ok((await page.evaluate(() => document.querySelector('footer').getBoundingClientRect().bottom)) <= 800 - 72 + 0.5, 'mobile: เลื่อนสุดแล้ว footer ไม่ถูกแถบเมนูทับ');
   await page.screenshot({ path: SHOT + '/p3-mobile-tabbar.png', caret: 'initial' });
   // ค้นหาทั้งเว็บ (พี่ต่อสั่ง 2026-09-15): ปุ่มค้นหา → /search มีแค่ header + ช่องค้นหา (ไม่มี footer · ไม่มีลูกศรย้อนกลับ · แถบล่างยังอยู่) · พิมพ์แล้วโชว์ โปรโมชัน ก่อน สินค้า แยกหัวเรื่อง
-  await page.click('nav[aria-label="เมนูมือถือ"] button[aria-label="ค้นหา"]');
+  await page.click('nav[aria-label="เมนูมือถือ"] a[aria-label="ค้นหา"]');
   await page.waitForURL(/\/search$/);
   await page.waitForLoadState('networkidle');
   await page.waitForTimeout(400); // รอวงกลมลอยขึ้นจบ

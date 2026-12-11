@@ -1,6 +1,5 @@
 'use client';
 
-import type { CSSProperties } from 'react';
 import { useActionState, useOptimistic, useState } from 'react';
 import { Heart } from 'lucide-react';
 import { toggleWishlist, type WishlistState } from '@/lib/actions/wishlist';
@@ -34,20 +33,13 @@ export function WishlistButton({ productId, saved, variant = 'overlay' }: { prod
         disabled={pending}
         data-fx={fx}
         className={cn(
-          'like-button relative inline-flex items-center justify-center gap-2 border',
+          // overflow-hidden: ท่าเล่นอยู่ในปุ่มเท่านั้น ไม่มีอะไรทะลุออก (พี่ต่อ 2026-12-11)
+          'like-button relative inline-flex overflow-hidden items-center justify-center gap-2 border',
           variant === 'overlay' ? 'size-9 rounded-full' : 'size-12 rounded-lg',
           optimistic ? 'border-danger/50 bg-danger-soft text-danger' : 'border-muted/35 text-muted/45 hover:bg-surface-alt',
         )}
       >
         <Heart className="like-heart size-5" strokeWidth={optimistic ? 2 : 1.5} fill={optimistic ? 'currentColor' : 'none'} aria-hidden />
-        {fx === 'like' && (
-          <span className="like-burst pointer-events-none absolute inset-0" aria-hidden>
-            <b />
-            {Array.from({ length: 8 }, (_, i) => (
-              <i key={i} style={{ '--a': `${i * 45 + 22}deg` } as CSSProperties} />
-            ))}
-          </span>
-        )}
       </button>
     </form>
   );

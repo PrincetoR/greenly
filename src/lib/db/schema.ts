@@ -14,6 +14,7 @@ import type {
   PromotionType,
   PromotionUsage,
   Role,
+  StampCorner,
   Shipment,
   OrderStatus,
   PaymentMethod,
@@ -53,6 +54,17 @@ export const categories = pgTable('categories', {
   icon: text('icon').$type<CategoryIconName>(),
 });
 
+export const stamps = pgTable('stamps', {
+  id: text('id').primaryKey(),
+  name: text('name').notNull(),
+  image: text('image').notNull(),
+  corner: text('corner').$type<StampCorner>().notNull().default('bottom-right'),
+  size: integer('size').notNull().default(14),
+  applyAll: boolean('apply_all').notNull().default(false),
+  active: boolean('active').notNull().default(true),
+  sortOrder: integer('sort_order').notNull().default(0),
+});
+
 export const products = pgTable(
   'products',
   {
@@ -61,12 +73,16 @@ export const products = pgTable(
     slug: text('slug').notNull().unique(),
     name: text('name').notNull(),
     description: text('description').notNull().default(''),
+    /** รายละเอียดแบบจัดรูปแบบ (HTML ที่ผ่าน sanitizeRichText แล้วเท่านั้น) — ตัวหนา/เอียง/ขีดเส้นใต้/สี/รูป */
+    details: text('details').notNull().default(''),
+    howToUse: text('how_to_use').notNull().default(''),
     // ไม่ผูก FK — ลบหมวดแล้วสินค้ายังอยู่ (พฤติกรรมเดิมของระบบ)
     categoryId: text('category_id').notNull(),
     /** สตางค์ */
     price: integer('price').notNull(),
     stock: integer('stock').notNull().default(0),
     images: jsonb('images').$type<string[]>().notNull().default([]),
+    stampIds: jsonb('stamp_ids').$type<string[]>().notNull().default([]),
     active: boolean('active').notNull().default(true),
     featured: boolean('featured').notNull().default(false),
     createdAt: ts('created_at').notNull().defaultNow(),

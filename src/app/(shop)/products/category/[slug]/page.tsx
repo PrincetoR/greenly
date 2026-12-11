@@ -6,6 +6,10 @@ import { PromoProductCard } from '@/components/shop/promo-product-card';
 import { loadPromotionContext } from '@/lib/promotions/service';
 import { decodeSlug } from '@/lib/validation/common';
 
+// จำหน้านี้ไว้ทั้งวัน (เท่ากับจนกว่าจะปิดแอป/รีเฟรช — พี่ต่อ 2026-12-11) กลับมาขึ้นทันที แล้ว BackgroundRefresh ขอข้อมูลล่าสุดเงียบ ๆ ด้านหลัง
+// (action ที่ revalidatePath เช่นใส่ตะกร้าจะล้างให้เอง) — ตัวเลขต้องเขียนตรงในไฟล์ Next อ่านค่าแบบ static
+export const unstable_dynamicStaleTime = 86400;
+
 export async function generateMetadata({ params }: PageProps<'/products/category/[slug]'>) {
   const { slug } = await params;
   const category = await findCategoryBySlug(decodeSlug(slug));
@@ -35,6 +39,7 @@ export default async function CategoryPage({ params, searchParams }: PageProps<'
       q={q}
       sort={sort}
       basePath={`/products/category/${category.slug}`}
+      version={ctx.now.getTime()}
       renderCard={(p, i) => <PromoProductCard key={p.id} product={p} ctx={ctx} priority={i < 4} />}
     />
   );

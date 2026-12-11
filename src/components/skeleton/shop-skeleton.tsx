@@ -1,0 +1,252 @@
+import { Search } from 'lucide-react';
+import { categoryOptionIcon } from '@/components/category-option-icon';
+import { HScroller } from '@/components/shop/h-scroller';
+import { HeroHeaderSync } from '@/components/shop/hero-header-sync';
+import { ProductGrid } from '@/components/shop/product-card';
+import { FilledGrid } from '@/components/shop/filled-grid';
+import { Section } from '@/components/shop/section';
+import { PROMO_SORT_OPTIONS, SORT_OPTIONS } from '@/components/shop/sort-options';
+import { Select } from '@/components/ui/select';
+import { CAT_COLS, PROMO_COLS, gridCell, pageFillers } from '@/lib/grid-cell';
+import { Bone, BoneCard, productCards, times } from './parts';
+import { COLLECTIONS } from '@/lib/catalog/collections';
+
+/*
+ * โครงตอนเน็ตช้า (พี่ต่อสั่ง 2026-12-08): หัวข้อแสดงตัวจริงได้เลย (รู้อยู่แล้ว) · การ์ด รูปโปรโมชันหน้าแรก แผงหมวดหมู่ (จอใหญ่) เป็นโครง · ช่องค้นหา/dropdown หมวด/เรียงลำดับ แสดงตัวจริง
+ * คลาสระยะ/กริดลอกจากหน้าจริง: แก้หน้าไหนต้องแก้ที่นี่ตาม
+ */
+
+/** แถวเลื่อนตัวเดียวกับหน้าจริง จุดบอกหน้าและระยะใต้แถวจึงตรงกันเองทุกจอ */
+function Rail({ label, gridClassName, cols, items }: { label: string; gridClassName: string; cols: typeof CAT_COLS; items: React.ReactNode[] }) {
+  return (
+    <HScroller ariaLabel={label} gridClassName={gridClassName}>
+      {items.map((item, i) => (
+        <div key={i} className="hs-cell h-full" style={gridCell(i, cols)}>
+          {item}
+        </div>
+      ))}
+      {pageFillers(items.length, cols).map((f) => (
+        <div key={`fill-${f.i}`} aria-hidden className={`hs-cell ${f.className}`} style={gridCell(f.i, cols)} />
+      ))}
+    </HScroller>
+  );
+}
+
+function Home({ categories }: { categories: string[] }) {
+  return (
+    <div className="pb-8">
+      {/* เส้นล่าง header ต้องโปร่งจนกว่าจะเลื่อน เหมือนหน้าจริง จึงใช้ตัวเดียวกัน */}
+      <div className="border-b border-line bg-surface" data-hero-band>
+        <HeroHeaderSync />
+        <div className="mx-auto grid max-w-6xl gap-3 px-4 pb-6 md:grid-cols-[2fr_1fr]" data-hero-content>
+          <Bone className="aspect-[16/9] md:aspect-auto md:h-full" />
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-1">
+            <Bone className="aspect-[2/1]" />
+            <Bone className="aspect-[2/1]" />
+          </div>
+        </div>
+      </div>
+      <Section title="หมวดหมู่" href="/products">
+        <Rail
+          label="หมวดหมู่"
+          cols={CAT_COLS}
+          gridClassName="grid auto-cols-[calc((100%-24px)/3)] gap-3 sm:auto-cols-[calc((100%-36px)/4)] lg:auto-cols-[calc((100%-84px)/8)]"
+          items={categories.map((name) => (
+            <BoneCard key={name} className="flex h-full flex-col items-center gap-2 p-3 text-center">
+              <Bone className="size-14 rounded-full" />
+              {/* ใส่ชื่อจริงแบบมองไม่เห็น การ์ดจึงสูงเท่าจริงแม้ชื่อยาวจนขึ้นบรรทัดสอง */}
+              <span className="bone line-clamp-2 rounded-card text-xs leading-5 font-medium text-transparent sm:text-sm">{name}</span>
+            </BoneCard>
+          ))}
+        />
+      </Section>
+      {/* Flash Sale — โครงเดียวกับ FlashSale (หัวการ์ดชมพูอ่อน + แถวเดียว 3/4/6 ช่อง) */}
+      <section className="mx-auto mt-10 max-w-6xl px-4">
+        <div className="rounded-card border border-line bg-surface">
+          <div className="flex items-center justify-between gap-3 rounded-t-card bg-linear-to-r from-accent-soft via-accent-soft/60 to-surface px-4 py-3 sm:px-5">
+            <div className="flex items-center gap-3">
+              <span className="flex items-center gap-2 text-xl font-bold sm:text-2xl">
+                <Bone className="size-8 rounded-full" />
+                Flash Sale
+              </span>
+              <Bone className="h-7 w-28" />
+            </div>
+            <span className="text-sm font-semibold text-aqua-deep">ดูทั้งหมด</span>
+          </div>
+          <div className="grid grid-cols-3 gap-3 px-4 pt-3 pb-4 sm:grid-cols-4 sm:px-5 lg:grid-cols-6">
+            {times(6, (i) => (
+              <div key={i} className={i >= 4 ? 'hidden lg:block' : i >= 3 ? 'hidden sm:block' : undefined}>
+                <Bone className="aspect-square rounded-md" />
+                <Bone className="mt-1.5 h-4 w-4/5" />
+                <Bone className="mt-2 h-5 w-3/5" />
+                <Bone className="mt-2 h-1.5 w-full rounded-full" />
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+      <Section title="โปรโมชันตอนนี้" description="ราคาโปรมีผลอัตโนมัติ ไม่ต้องทำอะไรเพิ่ม" href="/promotions">
+        <Rail label="โปรโมชันตอนนี้" cols={PROMO_COLS} gridClassName="grid auto-cols-[100%] gap-3 sm:auto-cols-[calc((100%-12px)/2)]" items={promoCards(4, 'h-full')} />
+      </Section>
+      <Section title="สินค้าแนะนำ" href="/products">
+        <FilledGrid rows={2} items={productCards(8)} />
+      </Section>
+    </div>
+  );
+}
+
+function promoCards(n: number, className = '') {
+  return times(n, (i) => (
+    <BoneCard key={i} className={`flex flex-col gap-3 p-5 ${className}`}>
+      <div className="flex items-center gap-3">
+        <Bone className="size-13" />
+        <div className="flex-1">
+          <Bone className="h-5 w-4/5" />
+          <Bone className="mt-2 h-4 w-20" />
+        </div>
+      </div>
+      <div className="flex h-6 items-center">
+        <Bone className="h-3.5 w-full" />
+      </div>
+      <Bone className="h-4 w-1/2" />
+    </BoneCard>
+  ));
+}
+
+function BoneRow() {
+  return (
+    <div className="flex h-10 shrink-0 items-center gap-3 px-2">
+      <Bone className="size-[30px] shrink-0 rounded-full" />
+      <Bone className="h-3.5 flex-1" />
+    </div>
+  );
+}
+
+/** สินค้าทั้งหมด/โปรโมชัน — โครงเดียวกับ ListingLayout */
+function Listing({ title, category = 'ทั้งหมด', promo, rows }: { title: string; category?: string; promo: boolean; rows: number }) {
+  const sorts = [...(promo ? PROMO_SORT_OPTIONS : SORT_OPTIONS)];
+  return (
+    <div className="mx-auto max-w-6xl px-4 pb-8 lg:grid lg:grid-cols-[var(--aside-w)_minmax(0,1fr)] lg:items-start lg:gap-x-4">
+      {/* โครงเดียวกับ CategoryAside: แถว "ทั้งหมด" แล้วรายการที่เลื่อน (กลุ่มพิเศษ + หมวด) ถูกตัดที่ความสูงจอ */}
+      <BoneCard className="mt-4 hidden max-h-[calc(100dvh-97px-var(--bar-h))] flex-col lg:flex">
+        <div className="shrink-0 p-2">
+          <BoneRow />
+        </div>
+        <div aria-hidden className="mx-2 shrink-0 border-b border-line/70" />
+        <div className="min-h-0 overflow-hidden p-2">
+          <div className="mb-2 border-b border-line/70 pb-2">
+            {times(COLLECTIONS.length, (i) => (
+              <BoneRow key={i} />
+            ))}
+          </div>
+          {times(rows, (i) => (
+            <BoneRow key={i} />
+          ))}
+        </div>
+      </BoneCard>
+      <div className="min-w-0">
+        <div className="flex flex-col gap-2 pt-4 pb-3">
+          {/* ชื่อหน้าแสดงเฉพาะต่ำกว่า lg (มือถือ/iPad แนวตั้ง) เหมือนหน้าจริง */}
+          <p className="truncate text-2xl leading-10 font-bold lg:hidden">{title}</p>
+          <div className="flex flex-col gap-2 lg:grid lg:grid-cols-3 lg:gap-3 xl:grid-cols-4">
+            {/* ช่องค้นหารู้หน้าตาอยู่แล้ว แสดงตัวจริงได้เลย (อ่านอย่างเดียว พิมพ์ตอนนี้ค่าจะหาย) */}
+            <div className="relative lg:col-span-2 xl:col-span-3">
+              <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" aria-hidden />
+              <input readOnly tabIndex={-1} placeholder={promo ? 'ค้นหาโปรโมชัน' : 'ค้นหาสินค้า'} aria-label="ช่องค้นหา" className="h-10 pl-9! text-sm font-medium" />
+            </div>
+            {/* หมวดหมู่กับเรียงลำดับแสดงตัวจริงเลย (กดยังไม่ได้ รอหน้ามาก่อน) */}
+            <div inert className="flex gap-2 lg:contents">
+              <div className="min-w-0 flex-1 lg:hidden">
+                <Select size="bar" aria-label="หมวดหมู่" options={[{ value: category, label: category, icon: category === 'ทั้งหมด' ? categoryOptionIcon() : <span /> }]} value={category} />
+              </div>
+              <Select fit size="bar" align="end" aria-label="เรียงลำดับ" options={sorts} value={sorts[0].value} className="shrink-0 lg:w-full" />
+            </div>
+          </div>
+        </div>
+        {promo ? <div className="grid gap-3 md:grid-cols-2">{promoCards(4)}</div> : <ProductGrid aside>{productCards(8)}</ProductGrid>}
+      </div>
+    </div>
+  );
+}
+
+function Articles() {
+  return (
+    <div className="mx-auto max-w-6xl px-4 pb-8">
+      <div className="pt-4 pb-3 sm:pb-4">
+        <p className="truncate text-2xl leading-10 font-bold">บทความทั้งหมด</p>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {times(3, (i) => (
+          <BoneCard key={i}>
+            <Bone className="aspect-[16/9] rounded-none" />
+            <div className="h-[125px] p-3 sm:h-[153px]">
+              <Bone className="h-3 w-24" />
+              <Bone className="mt-3 h-5 w-4/5" />
+              <Bone className="mt-3 h-3" />
+              <Bone className="mt-2 h-3 w-2/3" />
+            </div>
+          </BoneCard>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** หน้ารายละเอียดสินค้า: รูปเต็มจอบนมือถือ สองคอลัมน์บนจอใหญ่ · data-flush-top = รูปชิด header เหมือนหน้าจริง (ไม่มีช่องว่าง 16 ใต้ header — ไม่งั้นรูปกระโดดขึ้นตอนหน้าจริงมา) */
+function ProductDetail() {
+  return (
+    <div data-flush-top className="mx-auto max-w-6xl pb-8 md:px-4 md:pt-4">
+      <div className="grid gap-4 md:grid-cols-2 md:gap-10">
+        <Bone className="aspect-square rounded-none md:rounded-card" />
+        <div className="px-4 md:px-0">
+          <Bone className="h-4 w-24" />
+          <Bone className="mt-3 h-7 w-4/5" />
+          <Bone className="mt-3 h-3 w-28" />
+          <Bone className="mt-5 h-9 w-32" />
+          <Bone className="mt-4 h-6 w-56" />
+          <Bone className="mt-8 h-4" />
+          <Bone className="mt-2 h-4 w-3/4" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** หน้าอื่น (ตะกร้า โปรไฟล์ ค้นหา ฯลฯ): หัวข้อกับกล่องเนื้อหา พอให้รู้ว่ากดติดแล้ว */
+function Plain() {
+  return (
+    <div className="mx-auto max-w-6xl px-4 pt-4 pb-8">
+      <Bone className="h-10 w-48" />
+      <div className="mt-4 flex flex-col gap-3">
+        {times(3, (i) => (
+          <BoneCard key={i} className="p-4">
+            <Bone className="h-4 w-1/2" />
+            <Bone className="mt-3 h-4" />
+          </BoneCard>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** โครงของปลายทาง — null = ไม่มีโครงให้ (หลังบ้าน) ปล่อยหน้าเดิมค้างไว้จนมา */
+export function skeletonFor(path: string, categories: string[] = []) {
+  // แผงข้าง: แถวหมวดในส่วนที่เลื่อน (ทั้งหมด/กลุ่มพิเศษวาดแยก)
+  const rows = categories.length;
+  // ช่องค้นหาตัวแทนวางลอยอยู่แล้ว (search-keyboard) เหลือแค่พื้นว่างที่ซ่อน footer เหมือนหน้าจริง
+  if (path === '/search') return <div data-search-page />;
+  if (path === '/') return <Home categories={categories} />;
+  if (path === '/products') return <Listing title="สินค้าทั้งหมด" promo={false} rows={rows} />;
+  // slug หมวดสร้างจากชื่อ (เว้นวรรค → ขีด) จึงถอดกลับเป็นหัวข้อได้เลย
+  if (path.startsWith('/products/category/')) {
+    const name = path.slice('/products/category/'.length).replace(/-/g, ' ');
+    return <Listing title={name} category={name} promo={false} rows={rows} />;
+  }
+  const group = COLLECTIONS.find((c) => path === `/products/${c.key}`);
+  if (group) return <Listing title={group.label} category={group.label} promo={false} rows={rows} />;
+  if (path === '/promotions') return <Listing title="โปรโมชันทั้งหมด" promo rows={rows} />;
+  if (path === '/articles') return <Articles />;
+  if (path.startsWith('/product/')) return <ProductDetail />;
+  if (path.startsWith('/admin') || path.startsWith('/pay/')) return null;
+  return <Plain />;
+}

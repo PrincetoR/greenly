@@ -40,7 +40,87 @@ export type CategoryIconName =
   | 'shirt'
   | 'baby'
   | 'dumbbell'
-  | 'home';
+  | 'home'
+  | 'droplets'
+  | 'spray-can'
+  | 'scissors'
+  | 'smile'
+  | 'milk'
+  | 'wine'
+  | 'glass-water'
+  | 'citrus'
+  | 'grape'
+  | 'banana'
+  | 'salad'
+  | 'soup'
+  | 'sandwich'
+  | 'pizza'
+  | 'croissant'
+  | 'cake-slice'
+  | 'ice-cream-cone'
+  | 'candy'
+  | 'popcorn'
+  | 'egg'
+  | 'fish'
+  | 'beef'
+  | 'drumstick'
+  | 'bean'
+  | 'nut'
+  | 'donut'
+  | 'chef-hat'
+  | 'heart-pulse'
+  | 'stethoscope'
+  | 'syringe'
+  | 'tablets'
+  | 'thermometer'
+  | 'bandage'
+  | 'activity'
+  | 'brain'
+  | 'bone'
+  | 'eye'
+  | 'hand-heart'
+  | 'shield-plus'
+  | 'flower'
+  | 'flower-2'
+  | 'gem'
+  | 'crown'
+  | 'brush'
+  | 'palette'
+  | 'glasses'
+  | 'sun'
+  | 'moon'
+  | 'star'
+  | 'feather'
+  | 'bath'
+  | 'shower-head'
+  | 'hand'
+  | 'footprints'
+  | 'wand-sparkles'
+  | 'sofa'
+  | 'lamp'
+  | 'bed'
+  | 'washing-machine'
+  | 'lightbulb'
+  | 'fan'
+  | 'trash-2'
+  | 'sprout'
+  | 'tree-pine'
+  | 'shovel'
+  | 'tractor'
+  | 'bug'
+  | 'dog'
+  | 'cat'
+  | 'paw-print'
+  | 'bird'
+  | 'smartphone'
+  | 'laptop'
+  | 'headphones'
+  | 'camera'
+  | 'watch'
+  | 'gamepad-2'
+  | 'book-open'
+  | 'pencil'
+  | 'music';
 
 export interface Category {
   id: string;
@@ -60,16 +140,38 @@ export interface Product {
   slug: string;
   name: string;
   description: string;
+  /** รายละเอียดแบบจัดรูปแบบ — HTML ที่ผ่าน sanitizeRichText (lib/rich-text.ts) แล้ว · ว่างได้ */
+  details: string;
+  /** วิธีใช้ ข้อความล้วน (แท็บ "วิธีใช้" หน้าสินค้า) */
+  howToUse: string;
   categoryId: string;
   /** สตางค์ */
   price: number;
   stock: number;
   /** path ใต้ /uploads เช่น "/uploads/abc.webp" — รูปแรกคือรูปปก */
   images: string[];
+  /** สติกเกอร์ที่เลือกให้สินค้านี้ (ตราที่ใช้กับทุกสินค้าไม่เก็บตรงนี้ — ดู lib/stamps.ts) */
+  stampIds: string[];
   active: boolean;
   featured: boolean;
   createdAt: string;
   updatedAt: string;
+}
+
+/** สติกเกอร์: โลโก้ PNG เล็ก ๆ ซ้อนมุมรูปสินค้า (เช่น โลโก้แบรนด์) — จัดการที่ /admin/stamps แล้วไปเลือกในหน้าสินค้า */
+export type StampCorner = 'top-left' | 'top-center' | 'top-right' | 'top-full' | 'bottom-left' | 'bottom-center' | 'bottom-right' | 'bottom-full';
+export interface Stamp {
+  id: string;
+  name: string;
+  /** รูปที่อัปโหลด (แนะนำ PNG พื้นโปร่ง) */
+  image: string;
+  corner: StampCorner;
+  /** ความกว้างเป็น % ของรูปสินค้า */
+  size: number;
+  /** ใช้กับทุกสินค้า — ในหน้าสินค้าจะติ๊กไว้และแก้ไม่ได้ */
+  applyAll: boolean;
+  active: boolean;
+  sortOrder: number;
 }
 
 export type PromotionType = 'discount' | 'coupon' | 'bogo';
@@ -293,17 +395,28 @@ export interface DashboardRanks {
 export type DashboardRankKey = keyof DashboardRanks;
 
 /* ---------- หน้าแรก: สไลด์ + ป๊อปอัป (data/homepage.json) ---------- */
+/** ตำแหน่งที่เห็นของรูปที่ถูกครอป — % ตาม object-position (50,50 = กลาง) */
+export interface FocusPoint {
+  x: number;
+  y: number;
+}
+
 export interface HeroSlide {
   id: string;
-  /** รูปแบนเนอร์ (อัปโหลด) แนะนำ 1600×600 */
+  /** รูปแบนเนอร์ (อัปโหลด) — ข้อความ/กราฟิกอยู่ในรูปเลย (พี่ต่อ 2026-12-11 เอาช่องหัวข้อ/ข้อความรองออก) · สไลด์ใหญ่แนะนำ 1600×800 · ภาพขวา 800×400 */
   image: string;
-  title: string;
-  subtitle: string;
+  /** ข้อมูลเก่าก่อน 2026-12-11 — ไม่แสดงบนหน้าเว็บแล้ว ใช้เป็น alt ของรูปถ้ามี */
+  title?: string;
+  subtitle?: string;
+  /** จุดที่ให้เห็นเมื่อรูปถูกครอปตามสัดส่วนช่อง (object-position % 0–100) · ไม่มี = กลางภาพ · สไลด์ใหญ่ = จอคอม · ภาพขวา = ทุกจอ */
+  focus?: FocusPoint;
+  /** สไลด์ใหญ่บนมือถือ (16:9) ครอปข้างมากกว่าจอคอม จึงเลือกแยก */
+  focusMobile?: FocusPoint;
   /** คลิกแล้วไปไหน — path ในเว็บ (/promotions, /category/…, /product/…) หรือ URL เต็ม · ว่าง = คลิกไม่ได้ (คลิกทั้งภาพ ไม่มีปุ่ม) */
   href: string;
   active: boolean;
   sortOrder: number;
-  /** main = สไลด์ใหญ่ซ้าย (เลื่อน) · side = ภาพเล็กด้านขวา 2 ช่อง (นิ่ง แบบ Shopee) */
+  /** main = สไลด์ใหญ่ซ้าย (เลื่อน) · side = ภาพเล็กด้านขวา (2 ภาพ = นิ่ง · เกิน 2 = เลื่อนขึ้นวน · 1 ภาพ = เต็มคอลัมน์) */
   slot: 'main' | 'side';
 }
 
@@ -324,8 +437,22 @@ export interface HomePopup {
   version: string;
 }
 
+/**
+ * ภาพค่าตั้งต้นของแถบแบนเนอร์ (ลำดับ 0 ในหลังบ้าน — พี่ต่อ 2026-12-11): แสดงเต็มแถวเมื่อไม่มีสไลด์ใหญ่ที่เปิดอยู่ · มีสไลด์ = ไม่แสดง
+ * ไม่ใช่โฆษณา — แก้รูป/ลิงก์/ส่วนที่แสดงได้ แต่ลบ/ปิดไม่ได้ และรายการอื่นเลือกเป็นชนิดนี้ไม่ได้ (จึงแยกจาก slides)
+ */
+export interface HeroFallback {
+  image: string;
+  href: string;
+  /** คอมเต็มแถว 8:3 */
+  focus?: FocusPoint;
+  /** มือถือ 16:9 */
+  focusMobile?: FocusPoint;
+}
+
 export interface Homepage {
   slides: HeroSlide[];
+  fallback: HeroFallback;
   /** เปลี่ยนสไลด์ทุกกี่วินาที · 0 = ไม่เลื่อนเอง */
   autoplaySeconds: number;
   popup: HomePopup;

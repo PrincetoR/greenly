@@ -1,9 +1,12 @@
 'use client';
 
+import { categoryOptionIcon } from '@/components/category-option-icon';
+import type { CategoryIconName } from '@/lib/types';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, useTransition } from 'react';
 import { Search, X } from 'lucide-react';
 import { Select } from '@/components/ui/select';
+import { announceNavigation } from '@/components/skeleton/slow-navigation';
 import { SORT_OPTIONS } from './sort-options';
 
 /**
@@ -30,7 +33,7 @@ export function ListingToolbar({
   /** query อื่นที่ต้องคงไว้ตอนค้น/เรียง เช่นหมวดของหน้าโปรโมชัน */
   params?: Record<string, string>;
   placeholder?: string;
-  categoryOptions: { href: string; label: string }[];
+  categoryOptions: { href: string; label: string; icon?: CategoryIconName | null }[];
   currentCategoryHref: string;
 }) {
   const router = useRouter();
@@ -57,40 +60,50 @@ export function ListingToolbar({
   }, []);
 
   return (
-    <div className="flex min-w-0 flex-col gap-2">
-      {/* มือถือ: หมวดหมู่เป็น dropdown ใต้หัวข้อ (พี่ต่อสั่ง) — จอ md+ เป็นการ์ดแถบซ้าย */}
-      <div className="w-full md:hidden">
-        <Select size="bar" aria-label="หมวดหมู่" options={categoryOptions.map((o) => ({ value: o.href, label: o.label }))} value={currentCategoryHref} onChange={(href) => router.push(href)} />
+    // มือถือ/iPad แนวตั้ง (ต่ำกว่า lg): ใต้ชื่อหน้า = ค้นหา → [หมวดหมู่ · เรียงลำดับ] · จอ lg+ แถวเดียว [ค้นหา · เรียงลำดับ]
+    <div className="flex min-w-0 flex-col gap-2 lg:grid lg:grid-cols-3 lg:items-center lg:gap-3 xl:grid-cols-4">
+      <div className="relative min-w-0 lg:col-span-2 xl:col-span-3">
+        <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" aria-hidden />
+        {/* iPhone ซูมจอเองถ้าช่องที่โฟกัสตัวเล็กกว่า 16px — ขยายเฉพาะตอนพิมพ์ ตอนปกติเท่า dropdown */}
+        <input
+          type="search"
+          value={term}
+          onChange={(e) => onType(e.target.value)}
+          placeholder={placeholder}
+          aria-label="ค้นหา"
+          className="h-10 pr-9! pl-9! text-sm font-medium focus:text-base md:focus:text-sm [&::-webkit-search-cancel-button]:hidden"
+        />
+        {term && (
+          <button
+            type="button"
+            onClick={() => {
+              setTerm('');
+              if (timer.current) clearTimeout(timer.current);
+              navigate('', sort);
+            }}
+            aria-label="ล้างคำค้น"
+            className="absolute top-1/2 right-2 flex size-6 -translate-y-1/2 items-center justify-center rounded-full text-muted hover:bg-surface-alt hover:text-ink"
+          >
+            <X className="size-3.5" aria-hidden />
+          </button>
+        )}
       </div>
-
-      <div className="flex min-w-0 items-center gap-2 md:grid md:grid-cols-3 md:gap-3 lg:grid-cols-4">
-        <div className="relative min-w-0 flex-1 md:col-span-2 lg:col-span-3">
-          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" aria-hidden />
-          <input
-            type="search"
-            value={term}
-            onChange={(e) => onType(e.target.value)}
-            placeholder={placeholder}
-            aria-label="ค้นหา"
-            className="h-10 pr-9! pl-9! [&::-webkit-search-cancel-button]:hidden"
+      <div className="flex min-w-0 items-center gap-2 lg:contents">
+        {/* จอ lg+ หมวดหมู่เป็นการ์ดแถบซ้าย */}
+        <div className="min-w-0 flex-1 lg:hidden">
+          <Select
+            size="bar"
+            aria-label="หมวดหมู่"
+            options={categoryOptions.map((o) => ({ value: o.href, label: o.label, icon: categoryOptionIcon(o.icon) }))}
+            value={currentCategoryHref}
+            onChange={(href) => {
+              announceNavigation(href);
+              router.push(href);
+            }}
           />
-          {term && (
-            <button
-              type="button"
-              onClick={() => {
-                setTerm('');
-                if (timer.current) clearTimeout(timer.current);
-                navigate('', sort);
-              }}
-              aria-label="ล้างคำค้น"
-              className="absolute top-1/2 right-2 flex size-6 -translate-y-1/2 items-center justify-center rounded-full text-muted hover:bg-surface-alt hover:text-ink"
-            >
-              <X className="size-3.5" aria-hidden />
-            </button>
-          )}
         </div>
         {/* เดสก์ท็อปกว้างหนึ่งคอลัมน์ · มือถือจองความกว้างตามข้อความยาวสุด */}
-        <Select fit size="bar" align="end" aria-label="เรียงลำดับ" options={[...sortOptions]} value={sort} onChange={(v) => navigate(term, v)} className="shrink-0 md:w-full" />
+        <Select fit size="bar" align="end" aria-label="เรียงลำดับ" options={[...sortOptions]} value={sort} onChange={(v) => navigate(term, v)} className="shrink-0 lg:w-full" />
       </div>
     </div>
   );

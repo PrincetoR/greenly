@@ -1,0 +1,131 @@
+import Link from 'next/link';
+import { Plus, Stamp as StampIcon } from 'lucide-react';
+import { requirePermission } from '@/lib/auth/session';
+import { listStamps } from '@/lib/db/stamps';
+import { listProducts } from '@/lib/db/products';
+import { deleteStamp, reorderStamps } from '@/lib/actions/stamps';
+import { DragHandle, SortNumber, Sortable } from '@/components/admin/sortable';
+import { STAMP_CORNERS, STAMP_SIZES, isFullStamp } from '@/lib/stamps';
+import { Table, Td, Th } from '@/components/ui/table';
+import { Badge } from '@/components/ui/badge';
+import { Alert } from '@/components/ui/alert';
+import { Button, buttonStyles } from '@/components/ui/button';
+import { EmptyState } from '@/components/ui/empty-state';
+import { ConfirmButton } from '@/components/ui/confirm-button';
+import { STICKY_BAR } from '@/components/admin/sticky-bar';
+import { StickyMeasure } from '@/components/admin/sticky-measure';
+
+export const metadata = { title: 'สติกเกอร์' };
+
+const cornerLabel = (c: string) => STAMP_CORNERS.find((x) => x.value === c)?.label ?? c;
+
+/** สติกเกอร์: โลโก้ PNG เล็ก ๆ ซ้อนมุมรูปสินค้า — มีได้หลายแบบ แล้วเลือกใช้ในหน้าสินค้า หรือตั้งให้ใช้กับทุกสินค้า */
+export default async function StampsPage({ searchParams }: PageProps<'/admin/stamps'>) {
+  await requirePermission('catalog.manage');
+  const sp = await searchParams;
+  const q = typeof sp.q === 'string' ? sp.q.trim() : '';
+  const [all, products] = await Promise.all([listStamps(), listProducts()]);
+  // ค้นแบบเดียวกับหน้าหมวดหมู่ (พี่ต่อ 2026-12-10) — ลากจัดลำดับตอนกรองอยู่ได้ mergeOrder คงลำดับของตราที่ซ่อนไว้
+  const stamps = q ? all.filter((s) => s.name.toLowerCase().includes(q.toLowerCase())) : all;
+  const usedBy = (id: string, all: boolean) => (all ? products.length : products.filter((p) => p.stampIds.includes(id)).length);
+
+  return (
+    <div>
+      <h1 className="sr-only">สติกเกอร์</h1>
+      {/* แถวค้นหาแบบหน้าหมวดหมู่ · หัวตารางติดจอแบบหน้าสินค้า (พี่ต่อ 2026-12-10) — แถวสูง 40 เท่าปุ่มขนาดปกติ + StickyMeasure ให้หัวติดตรงจุดเริ่ม ไม่ขยับ */}
+      <form className={`grid auto-rows-[2.5rem] gap-3 sm:grid-cols-[1fr_auto_auto] ${STICKY_BAR}`}>
+        <StickyMeasure />
+        <input type="search" name="q" defaultValue={q} placeholder="ค้นหาสติกเกอร์" aria-label="ค้นหาสติกเกอร์" className="h-10" />
+        <Button type="submit" variant="secondary" className="h-auto! min-h-10">
+          ค้นหา
+        </Button>
+        <Link href="/admin/stamps/new" className={buttonStyles({ className: 'h-auto! min-h-10' })}>
+          <Plus className="size-4" aria-hidden />
+          เพิ่มสติกเกอร์
+        </Link>
+      </form>
+      {sp.saved && (
+        <Alert tone="ok" className="mb-3">
+          บันทึกสติกเกอร์แล้ว
+        </Alert>
+      )}
+      {stamps.length === 0 ? (
+        q ? (
+          <EmptyState icon={<StampIcon />} title="ไม่พบสติกเกอร์" description="ลองเปลี่ยนคำค้น" />
+        ) : (
+          <EmptyState icon={<StampIcon />} title="ยังไม่มีสติกเกอร์" description="แปะบนรูปสินค้าได้ทุกแบบ เช่น โลโก้แบรนด์ หรือแถบโปร 12.12 ส่งฟรี" />
+        )
+      ) : (
+        <Table stickyHead>
+          <thead>
+            <tr>
+              {/* ด้ามจับแยกคอลัมน์จากเลขลำดับ (พี่ต่อ 2026-12-10) · ต่ำกว่า lg ระยะแคบลงให้ตารางพอดีการ์ดจอ 768 */}
+              <Th className="w-px pr-0 pl-2 lg:pl-3" />
+              <Th className="w-px px-1.5! text-right! lg:px-3!">ลำดับ</Th>
+              {/* ระยะคอลัมน์แบบหน้าสินค้า (พี่ต่อ 2026-12-10): ตรากินที่เหลือ อื่น ๆ กว้างตามเนื้อหา + lg:pl-10 · สถานะกึ่งกลาง */}
+              <Th className="w-full pl-6">สติกเกอร์</Th>
+              {/* จอ md ซ่อน — หัวตารางติดจอทำให้ตารางเลื่อนข้างไม่ได้ ต้องพอดีการ์ด */}
+              <Th className="hidden w-px lg:table-cell lg:pl-10">มุมที่แสดง</Th>
+              <Th className="w-px pl-6 lg:pl-10">ใช้กับ</Th>
+              {/* สถานะกว้างคงที่ (กล่องข้างใน w-14 — width ที่ตัวเซลล์ไม่มีผลเมื่อคอลัมน์ชื่อเป็น w-full) เท่าหน้าหมวดหมู่ — สลับหน้าไปมาแล้วคอลัมน์อยู่ที่เดิม (พี่ต่อ 2026-12-10) */}
+              <Th className="w-px pl-6 text-center! lg:pl-10">
+                <span className="inline-block w-14">สถานะ</span>
+              </Th>
+              <Th className="w-px pl-6">จัดการ</Th>
+            </tr>
+          </thead>
+          <Sortable
+            as="tbody"
+            onReorder={reorderStamps}
+            items={stamps.map((s) => ({
+              id: s.id,
+              node: (
+                <tr data-sort-row={s.id} className="hover:bg-surface-alt/50">
+                  <Td className="py-1.5 pr-0 pl-2 lg:pl-3">
+                    <DragHandle id={s.id} label={s.name} number={false} />
+                  </Td>
+                  <Td className="px-1.5! text-right lg:px-3!">
+                    <SortNumber id={s.id} />
+                  </Td>
+                  <Td className="max-w-0 pl-6 font-medium">
+                    <span className="flex items-center gap-3">
+                      <span className="flex size-10 shrink-0 items-center justify-center rounded-md border border-line bg-surface-alt" aria-hidden>
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={s.image} alt="" className="max-h-8 max-w-8 object-contain" />
+                      </span>
+                      {/* แถวสูงเท่าหน้าหมวดหมู่: ชื่อบรรทัดเดียว ย่อ … ชี้ดูชื่อเต็ม */}
+                      <span className="truncate leading-6" title={s.name}>
+                        {s.name}
+                      </span>
+                    </span>
+                  </Td>
+                  <Td className="hidden lg:pl-10 whitespace-nowrap lg:table-cell">
+                    {cornerLabel(s.corner)}
+                    {!isFullStamp(s.corner) && <> · {STAMP_SIZES.find((z) => z.value === s.size)?.label ?? s.size}</>}
+                  </Td>
+                  <Td className="pl-6 whitespace-nowrap lg:pl-10">{s.applyAll ? <Badge tone="brand">ทุกสินค้า</Badge> : <Link href={`/admin/stamps/${s.id}?show=products#stamp-products`} className="text-sm underline-offset-2 hover:text-aqua-deep hover:underline" title="ดูสินค้าที่ใช้ / ถอดออก">{usedBy(s.id, false)} สินค้า</Link>}</Td>
+                  <Td className="pl-6 text-center lg:pl-10">
+                    <span className="inline-block w-14">{s.active ? <Badge tone="ok">เปิด</Badge> : <Badge>ปิด</Badge>}</span>
+                  </Td>
+                  <Td className="pl-6">
+                    <div className="flex justify-end gap-1">
+                      <Link href={`/admin/stamps/${s.id}`} className={buttonStyles({ variant: 'secondary', size: 'sm' })}>
+                        แก้ไข
+                      </Link>
+                      <form action={deleteStamp}>
+                        <input type="hidden" name="id" value={s.id} />
+                        <ConfirmButton variant="danger" size="sm" className="border border-danger/50 text-danger!" message={`ลบสติกเกอร์ "${s.name}" ? สินค้าที่เลือกสติกเกอร์นี้ไว้จะไม่แสดงอีก`}>
+                          ลบ
+                        </ConfirmButton>
+                      </form>
+                    </div>
+                  </Td>
+                </tr>
+              ),
+            }))}
+          />
+        </Table>
+      )}
+    </div>
+  );
+}

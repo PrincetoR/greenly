@@ -9,6 +9,12 @@ export interface SelectOption {
   value: string;
   label: string;
   disabled?: boolean;
+  /** ไอคอน svg หน้าข้อความ ทั้งบนปุ่มและในรายการ */
+  icon?: React.ReactNode;
+}
+
+function OptionIcon({ icon }: { icon: React.ReactNode }) {
+  return <i aria-hidden className="flex size-4 shrink-0 items-center justify-center [&>svg]:size-4">{icon}</i>;
 }
 
 /**
@@ -27,6 +33,7 @@ export function Select({
   id,
   size = 'md',
   fit = false,
+  muted = false,
   align = 'start',
   placeholder,
   disabled,
@@ -46,6 +53,8 @@ export function Select({
   size?: 'md' | 'sm' | 'bar';
   /** จองความกว้างเท่าข้อความยาวสุด (ปุ่มไม่เปลี่ยนขนาดตอนสลับ) — ใช้กับเมนูสั้น ๆ เช่น เรียงลำดับ */
   fit?: boolean;
+  /** ตัวกรองข้างช่องค้นหา: ข้อความบนปุ่มสีเดียวกับ placeholder (แถบเครื่องมือ size="bar" เป็นอยู่แล้ว) */
+  muted?: boolean;
   /** เมนูชิดซ้ายหรือขวาของปุ่ม */
   align?: 'start' | 'end';
   placeholder?: string;
@@ -206,6 +215,7 @@ export function Select({
           // border จริง (ไม่ใช่ ring) ให้สูงเท่าช่องกรอกข้าง ๆ เป๊ะ
           'flex items-center gap-2 rounded-lg border text-left transition-colors',
           sizeClass,
+          (muted || size === 'bar') && 'text-muted',
           open ? 'bg-surface-alt' : 'bg-surface hover:bg-surface-alt',
           ariaInvalid ? 'border-danger' : 'border-line',
           disabled && 'cursor-not-allowed bg-surface-alt text-muted hover:bg-surface-alt',
@@ -223,7 +233,10 @@ export function Select({
             ))}
           </span>
         ) : (
+          <>
+          {current?.icon && <OptionIcon icon={current.icon} />}
           <span className={cn('min-w-0 flex-1 truncate', !current && 'text-muted')}>{current?.label ?? placeholder ?? ''}</span>
+          </>
         )}
         <ChevronDown className={cn('ml-auto size-4 shrink-0 text-muted transition-transform', open && 'rotate-180')} aria-hidden />
       </button>
@@ -259,6 +272,7 @@ export function Select({
                     o.disabled && 'cursor-default text-muted opacity-60',
                   )}
                 >
+                  {o.icon && <OptionIcon icon={o.icon} />}
                   <span className="flex-1">{o.label}</span>
                   {on && <Check className="size-4 shrink-0" aria-hidden />}
                 </li>

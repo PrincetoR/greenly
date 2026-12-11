@@ -1,19 +1,18 @@
 import Link from 'next/link';
+import { categoryOptionIcon } from '@/components/category-option-icon';
 import { requirePermission } from '@/lib/auth/session';
-import { listCategories } from '@/lib/db/categories';
-import { listProducts } from '@/lib/db/products';
-import { getSettings } from '@/lib/db/settings';
-import { toggleProductActive } from '@/lib/actions/catalog';
-import { formatBaht } from '@/lib/money';
-import { ProductImage } from '@/components/product-image';
-import { Table, Td, Th } from '@/components/ui/table';
-import { Badge } from '@/components/ui/badge';
+import { loadMoreAdminProducts } from '@/lib/actions/admin-lists';
+import { sliceBatch } from '@/lib/admin-batch';
+import { findAdminProducts, productCards, productRowCtx, productRows } from '@/components/admin/rows/products';
+import { InfiniteList, MoreCards, MoreRows } from '@/components/admin/infinite-list';
+import { Table, Th } from '@/components/ui/table';
 import { Alert } from '@/components/ui/alert';
 import { Button, buttonStyles } from '@/components/ui/button';
 import { Select } from '@/components/ui/select';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Package, Plus } from 'lucide-react';
 import { STICKY_BAR } from '@/components/admin/sticky-bar';
+import { StickyMeasure } from '@/components/admin/sticky-measure';
 
 export const metadata = { title: 'สินค้า' };
 
@@ -24,28 +23,27 @@ export default async function ProductsPage({ searchParams }: PageProps<'/admin/p
   const categoryId = typeof sp.category === 'string' ? sp.category : '';
   const status = typeof sp.status === 'string' ? sp.status : '';
 
-  const [all, categories, settings] = await Promise.all([
-    listProducts({ q, categoryId: categoryId || undefined, sort: 'newest' }),
-    listCategories(),
-    getSettings(),
-  ]);
-  const products = all.filter((p) => {
-    if (status === 'active') return p.active;
-    if (status === 'inactive') return !p.active;
-    if (status === 'low') return p.stock <= settings.lowStockThreshold;
-    return true;
-  });
-  const catName = new Map(categories.map((c) => [c.id, c.name]));
+  const query = { q, categoryId, status };
+  const { products, categories, threshold } = await findAdminProducts(query);
+  // ส่งแค่ชุดแรก ที่เหลือโหลดตอนเลื่อน (พี่ต่อ 2026-12-10: 929 ตัวทีเดียว ~11 MB ช้ามาก)
+  const first = sliceBatch(products);
+  const ctx = productRowCtx(categories, threshold);
+  // เวลาที่สร้างหน้า — เปลี่ยนเมื่อ action แก้ข้อมูลแล้วหน้าถูกดึงใหม่ ให้รายการที่โหลดต่อไว้ดึงใหม่ตาม
+  // eslint-disable-next-line react-hooks/purity
+  const version = Date.now();
 
   return (
     <div>
       {/* ไม่แสดงหัวหน้า/จำนวนรายการ (พี่ต่อสั่ง 2026-12-08) — เมนูซ้ายบอกอยู่แล้ว · h1 คงไว้ให้โปรแกรมอ่านหน้าจอ */}
       <h1 className="sr-only">สินค้า</h1>
 
-      <form className={`grid gap-3 sm:grid-cols-[1fr_1fr_auto_auto] lg:grid-cols-[1fr_180px_160px_auto_auto] ${STICKY_BAR}`}>
-        <input type="search" name="q" defaultValue={q} placeholder="ค้นหาชื่อ / SKU" aria-label="ค้นหาสินค้า" className="sm:col-span-4 lg:col-span-1" />
-        <Select name="category" defaultValue={categoryId} aria-label="กรองหมวดหมู่" options={[{ value: '', label: 'ทุกหมวดหมู่' }, ...categories.map((c) => ({ value: c.id, label: c.name }))]} />
+      {/* แถวสูง 40 เท่าปุ่มขนาดปกติ (พี่ต่อ 2026-12-10) · เต็มพิกเซล (ช่องกรอกเดิม 43.6 จาก line-height 1.6) — หัวตารางติดจอตรงจุดเริ่มพอดี ไม่ขยับเศษพิกเซลตอนเริ่มเลื่อน (พี่ต่อ 2026-12-10) */}
+      <form className={`grid auto-rows-[2.5rem] gap-3 sm:grid-cols-[1fr_1fr_auto_auto] lg:grid-cols-[1fr_180px_160px_auto_auto] ${STICKY_BAR}`}>
+        <StickyMeasure />
+        <input type="search" name="q" defaultValue={q} placeholder="ค้นหาชื่อ / รหัสสินค้า" aria-label="ค้นหาสินค้า" className="h-10 sm:col-span-4 lg:col-span-1" />
+        <Select muted name="category" defaultValue={categoryId} aria-label="กรองหมวดหมู่" options={[{ value: '', label: 'ทุกหมวดหมู่', icon: categoryOptionIcon() }, ...categories.map((c) => ({ value: c.id, label: c.name, icon: categoryOptionIcon(c.icon) }))]} />
         <Select
+          muted
           name="status"
           defaultValue={status}
           aria-label="กรองสถานะ"
@@ -53,11 +51,11 @@ export default async function ProductsPage({ searchParams }: PageProps<'/admin/p
             { value: '', label: 'ทุกสถานะ' },
             { value: 'active', label: 'เปิดขาย' },
             { value: 'inactive', label: 'ปิดขาย' },
-            { value: 'low', label: `ใกล้หมด (≤ ${settings.lowStockThreshold})` },
+            { value: 'low', label: `ใกล้หมด (≤ ${threshold})` },
           ]}
         />
         <Button type="submit" variant="secondary" className="h-auto! min-h-10">
-          กรอง
+          ค้นหา
         </Button>
         <Link href="/admin/products/new" className={buttonStyles({ className: 'h-auto! min-h-10' })}>
           <Plus className="size-4" aria-hidden />
@@ -79,105 +77,35 @@ export default async function ProductsPage({ searchParams }: PageProps<'/admin/p
           }
         />
       ) : (
-        <>
-          <div className="hidden md:block">
-            <Table>
+        <InfiniteList key={JSON.stringify(query)} load={loadMoreAdminProducts} query={query} total={products.length} version={version}>
+          <div className="hidden lg:block">
+            <Table stickyHead>
               <thead>
                 <tr>
-                  <Th className="w-16" />
-                  <Th>สินค้า</Th>
-                  <Th>หมวดหมู่</Th>
-                  <Th className="text-right">ราคา</Th>
-                  <Th className="text-right">คงเหลือ</Th>
-                  <Th>สถานะ</Th>
-                  <Th className="w-44" />
+                  {/* พื้นที่เหลือให้คอลัมน์สินค้า (w-full) · คอลัมน์อื่นกว้างเท่าเนื้อหา (w-px) — ไม่ให้มีช่องว่างโล่งข้างสถานะ (พี่ต่อ 2026-12-09) */}
+                  <Th className="w-px" />
+                  <Th className="w-full">สินค้า</Th>
+                  <Th className="hidden w-px xl:table-cell">หมวดหมู่</Th>
+                  <Th className="w-px pl-10 text-right">ราคา</Th>
+                  <Th className="w-px pl-10 text-right">คงเหลือ</Th>
+                  <Th className="w-px pl-10 text-center!">สถานะ</Th>
+                  <Th className="w-px pl-6">จัดการ</Th>
                 </tr>
               </thead>
               <tbody>
-                {products.map((p) => (
-                  <tr key={p.id} className="hover:bg-surface-alt/50">
-                    <Td>
-                      <ProductImage src={p.images[0]} alt="" className="size-12 rounded-md" />
-                    </Td>
-                    <Td className="min-w-48">
-                      <Link href={`/admin/products/${p.id}`} className="font-medium hover:text-aqua-deep">
-                        {p.name}
-                      </Link>
-                      <p className="font-mono text-xs text-muted">{p.sku}</p>
-                    </Td>
-                    <Td className="whitespace-nowrap text-muted">{catName.get(p.categoryId) ?? '—'}</Td>
-                    <Td className="text-right font-medium">{formatBaht(p.price)}</Td>
-                    <Td className="text-right">
-                      <StockCell stock={p.stock} threshold={settings.lowStockThreshold} />
-                    </Td>
-                    <Td>
-                      <StatusBadges product={p} />
-                    </Td>
-                    <Td>
-                      <RowActions id={p.id} active={p.active} />
-                    </Td>
-                  </tr>
-                ))}
+                {productRows(first, ctx)}
+                <MoreRows cols={6} />
               </tbody>
             </Table>
           </div>
 
-          <ul className="flex flex-col gap-3 md:hidden">
-            {products.map((p) => (
-              <li key={p.id} className="flex gap-3 rounded-card bg-surface p-3 border border-line">
-                <ProductImage src={p.images[0]} alt="" className="size-20 shrink-0 rounded-md" />
-                <div className="min-w-0 flex-1">
-                  <Link href={`/admin/products/${p.id}`} className="line-clamp-2 font-medium hover:text-aqua-deep">
-                    {p.name}
-                  </Link>
-                  <p className="text-xs text-muted">
-                    {p.sku} · {catName.get(p.categoryId) ?? '—'}
-                  </p>
-                  <p className="mt-1 flex items-center gap-2 text-sm">
-                    <span className="font-semibold">{formatBaht(p.price)}</span>
-                    <StockCell stock={p.stock} threshold={settings.lowStockThreshold} />
-                  </p>
-                  <div className="mt-2 flex items-center justify-between gap-2">
-                    <StatusBadges product={p} />
-                    <RowActions id={p.id} active={p.active} />
-                  </div>
-                </div>
-              </li>
-            ))}
+          <ul className="flex flex-col gap-3 lg:hidden">
+            {productCards(first, ctx)}
+            <MoreCards height="h-28" />
           </ul>
-        </>
+        </InfiniteList>
       )}
     </div>
   );
 }
 
-function StockCell({ stock, threshold }: { stock: number; threshold: number }) {
-  if (stock === 0) return <span className="font-semibold text-danger-ink">หมด</span>;
-  if (stock <= threshold) return <span className="font-semibold text-warn">{stock} ใกล้หมด</span>;
-  return <span>{stock}</span>;
-}
-
-function StatusBadges({ product }: { product: { active: boolean; featured: boolean } }) {
-  return (
-    <span className="flex flex-wrap gap-1">
-      {product.active ? <Badge tone="ok">เปิดขาย</Badge> : <Badge>ปิดขาย</Badge>}
-      {product.featured && <Badge tone="brand">แนะนำ</Badge>}
-    </span>
-  );
-}
-
-function RowActions({ id, active }: { id: string; active: boolean }) {
-  return (
-    <div className="flex justify-end gap-1">
-      <Link href={`/admin/products/${id}`} className={buttonStyles({ variant: 'secondary', size: 'sm' })}>
-        แก้ไข
-      </Link>
-      <form action={toggleProductActive}>
-        <input type="hidden" name="id" value={id} />
-        <Button type="submit" variant="ghost" size="sm">
-          {active ? 'ปิดขาย' : 'เปิดขาย'}
-        </Button>
-      </form>
-    </div>
-  );
-}

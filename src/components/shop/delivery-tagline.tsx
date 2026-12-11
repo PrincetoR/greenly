@@ -8,7 +8,7 @@ import { SideIcon } from '@/components/side-icons';
  */
 export function DeliveryTagline({ text }: { text: string }) {
   return (
-    <p className="delivery relative min-w-0 pr-9 font-medium whitespace-nowrap">
+    <p className="delivery relative min-w-0 pr-9 whitespace-nowrap">
       <span className="relative inline-block">
         <span className="delivery-text block">{text}</span>
         {/* ราง = กว้างเท่าข้อความ เลื่อนราง 100% รถจึงวิ่งจากตัวแรกไปจอดท้ายตัวสุดท้ายพอดี */}

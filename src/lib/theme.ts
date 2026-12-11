@@ -1,0 +1,138 @@
+/**
+ * ธีมสีทั้งร้าน — รายการสีที่ปรับได้จากหลังบ้าน (/admin/theme)
+ * ค่าเริ่มต้นต้องตรงกับ :root ใน globals.css เสมอ (แก้ที่หนึ่งต้องแก้อีกที่) — ร้านที่ยังไม่ตั้งธีมจะเห็นสีจาก CSS ตรง ๆ
+ * pure: ไม่ import อะไร ใช้ได้ทั้ง server/client/test
+ */
+
+export const THEME_TOKENS = [
+  { key: 'aqua-splash', group: 'brand', label: 'สีหลัก', use: 'แถบบนสุด ปุ่มหลัก ปุ่มใส่ตะกร้า วงกลมไอคอน เส้นใต้เมนู', value: '#85cfd1' },
+  { key: 'aqua-deep', group: 'brand', label: 'สีหลักเข้ม', use: 'ลิงก์ "ดูทั้งหมด" และตัวอักษรตอนชี้', value: '#4aaeb3' },
+  { key: 'brand', group: 'brand', label: 'สีแบรนด์ตัวอักษร', use: 'ตัวอักษรเน้น ลิงก์ โลโก้ส่วนหน้า', value: '#0d747c', pair: { on: 'surface', label: 'บนพื้น card' } },
+
+  { key: 'bg', group: 'surface', label: 'พื้นหลังหน้าเว็บ', use: 'พื้นหลังทั้งหน้า', value: '#f8fdfd' },
+  { key: 'surface', group: 'surface', label: 'พื้นหลัง card', use: 'การ์ด header ป๊อปอัป ช่องกรอก', value: '#ffffff' },
+  { key: 'surface-alt', group: 'surface', label: 'พื้นหลังรอง', use: 'วงกลมไอคอนที่ไม่ได้เลือก แถวที่ชี้ในตาราง', value: '#f1fafa' },
+  { key: 'line', group: 'surface', label: 'เส้นขอบ', use: 'ขอบการ์ด ช่องกรอก เส้นคั่น', value: '#e3f1f2' },
+
+  { key: 'ink', group: 'text', label: 'ตัวอักษรหลัก', use: 'ข้อความทั่วไป หัวข้อ', value: '#1d3b41', pair: { on: 'bg', label: 'บนพื้นหลังหน้าเว็บ' } },
+  { key: 'muted', group: 'text', label: 'ตัวอักษรรอง', use: 'คำอธิบาย placeholder ตัวเลขจำนวน', value: '#58757a', pair: { on: 'surface', label: 'บนพื้น card' } },
+
+  { key: 'danger', group: 'danger', label: 'สีแดง', use: 'หัวใจที่กดแล้ว ตัวเลขส่วนลด ขอบปุ่มลบ', value: '#ff8399' },
+  { key: 'danger-soft', group: 'danger', label: 'สีแดงพื้นหลัง', use: 'พื้นป้ายส่วนลด ปุ่มลบ กล่องแจ้งข้อผิดพลาด', value: '#fff4f4' },
+  { key: 'danger-ink', group: 'danger', label: 'สีแดงตัวอักษร', use: 'ข้อความผิดพลาด ปุ่มลบ', value: '#c2304e', pair: { on: 'danger-soft', label: 'บนสีแดงพื้นหลัง' } },
+
+  { key: 'ok', group: 'ok', label: 'สีเขียว', use: 'ขอบปุ่มใส่ตะกร้าสำเร็จ แถบส่งฟรี', value: '#39dca8' },
+  { key: 'ok-soft', group: 'ok', label: 'สีเขียวพื้นหลัง', use: 'พื้นป้าย "แสดง/เปิดขาย" กล่องแจ้งสำเร็จ', value: '#f1fcf6' },
+  { key: 'ok-ink', group: 'ok', label: 'สีเขียวตัวอักษร', use: 'ข้อความสำเร็จ ป้ายสถานะเขียว', value: '#0c7a58', pair: { on: 'ok-soft', label: 'บนสีเขียวพื้นหลัง' } },
+
+  { key: 'warn-soft', group: 'other', label: 'สีเตือนพื้นหลัง', use: 'ป้ายรอดำเนินการ สต็อกใกล้หมด', value: '#fbf3e3' },
+  { key: 'warn', group: 'other', label: 'สีเตือนตัวอักษร', use: 'ข้อความในป้ายเตือน', value: '#886522', pair: { on: 'warn-soft', label: 'บนสีเตือนพื้นหลัง' } },
+  { key: 'info-soft', group: 'other', label: 'สีข้อมูลพื้นหลัง', use: 'ป้ายข้อมูล กล่องแจ้งทั่วไป', value: '#eaf3f9' },
+  { key: 'info', group: 'other', label: 'สีข้อมูลตัวอักษร', use: 'ข้อความในป้ายข้อมูล', value: '#446986', pair: { on: 'info-soft', label: 'บนสีข้อมูลพื้นหลัง' } },
+  { key: 'star', group: 'other', label: 'ดาวรีวิว', use: 'ดาวที่เติมแล้วในหน้าสินค้า', value: '#f5b400' },
+] as const satisfies readonly ThemeTokenDef[];
+
+interface ThemeTokenDef {
+  key: string;
+  group: ThemeGroup;
+  label: string;
+  /** ใช้ที่ไหนบ้าง — ให้คนตั้งรู้ว่าเปลี่ยนแล้วกระทบอะไร */
+  use: string;
+  value: string;
+  /** ตัวอักษรนี้อ่านบนพื้นไหน (ชื่อ token หรือ hex) — ใช้คำนวณความอ่านง่าย */
+  pair?: { on: string; label: string };
+}
+
+export type ThemeGroup = 'brand' | 'surface' | 'text' | 'danger' | 'ok' | 'other';
+export type ThemeKey = (typeof THEME_TOKENS)[number]['key'];
+/** ค่าที่ร้านตั้งไว้ — เก็บเฉพาะตัวที่ต่างจากค่าเริ่มต้น */
+export type ThemeColors = Partial<Record<ThemeKey, string>>;
+
+export const THEME_GROUPS: { id: ThemeGroup; title: string }[] = [
+  { id: 'brand', title: 'สีหลัก' },
+  { id: 'surface', title: 'พื้นหลังและเส้นขอบ' },
+  { id: 'text', title: 'ตัวอักษร' },
+  { id: 'danger', title: 'สีแดง' },
+  { id: 'ok', title: 'สีเขียว' },
+  { id: 'other', title: 'สีอื่น ๆ' },
+];
+
+export const DEFAULT_THEME = Object.fromEntries(THEME_TOKENS.map((t) => [t.key, t.value])) as Record<ThemeKey, string>;
+
+const HEX = /^#[0-9a-f]{6}$/;
+
+/** รับเฉพาะ #rrggbb — ค่านี้ถูกเขียนลง <style> ตรง ๆ ห้ามปล่อยข้อความอื่นผ่าน */
+export function normalizeHex(input: unknown): string | null {
+  if (typeof input !== 'string') return null;
+  let s = input.trim().toLowerCase();
+  if (!s.startsWith('#')) s = `#${s}`;
+  if (/^#[0-9a-f]{3}$/.test(s)) s = `#${s[1]}${s[1]}${s[2]}${s[2]}${s[3]}${s[3]}`;
+  return HEX.test(s) ? s : null;
+}
+
+/** ตัดค่าที่ผิดรูปแบบหรือเท่าค่าเริ่มต้นทิ้ง — DB เก็บแค่ส่วนที่ร้านเปลี่ยนจริง */
+export function cleanTheme(input: Record<string, unknown>): ThemeColors {
+  const out: ThemeColors = {};
+  for (const t of THEME_TOKENS) {
+    const hex = normalizeHex(input[t.key]);
+    if (hex && hex !== t.value) out[t.key] = hex;
+  }
+  return out;
+}
+
+export function resolveTheme(theme: ThemeColors): Record<ThemeKey, string> {
+  return { ...DEFAULT_THEME, ...cleanTheme(theme) };
+}
+
+/**
+ * สีที่คิดต่อจากสีอื่น — ตัวแปรที่อ้างตัวแปรอื่นถูกคำนวณ ณ element ที่ประกาศ
+ * ถ้าเปลี่ยนสีหลักใน scope ย่อย (พรีวิว) ต้องประกาศซ้ำที่นั่นด้วย ไม่งั้นยังเป็นค่าของ :root
+ */
+const DERIVED = '--brand-bar:var(--aqua-splash);--brand-soft:color-mix(in oklch,var(--aqua-splash) 24%,var(--surface));--accent:var(--danger);--accent-soft:var(--danger-soft);--logo-accent:var(--aqua-splash)';
+
+/** ประกาศตัวแปร CSS ของธีม — `all` = ทุกตัว (พรีวิว) ไม่งั้นเฉพาะที่ต่างจากค่าเริ่มต้น */
+export function themeDeclarations(theme: ThemeColors, all = false): string {
+  const src = all ? resolveTheme(theme) : cleanTheme(theme);
+  const vars = Object.entries(src).map(([k, v]) => `--${k}:${v}`);
+  if (!vars.length) return '';
+  return [...vars, DERIVED].join(';');
+}
+
+/**
+ * <style> ที่ root layout — ร้านยังไม่ตั้งธีม = สตริงว่าง (ใช้ค่าใน globals.css)
+ * ใช้ html:root ให้ชนะ :root ของ globals.css โดยไม่ขึ้นกับว่า Next วาง <link> CSS ก่อนหรือหลัง
+ */
+export function themeCss(theme: ThemeColors): string {
+  const d = themeDeclarations(theme);
+  return d ? `html:root{${d}}` : '';
+}
+
+/** อัตราส่วนความต่างของสี (WCAG) — ตัวอักษรทั่วไปควร ≥ 4.5 ตัวใหญ่/ไอคอน ≥ 3 */
+export function contrast(a: string, b: string): number {
+  const L = (hex: string) => {
+    const c = [1, 3, 5].map((i) => {
+      const v = Number.parseInt(hex.slice(i, i + 2), 16) / 255;
+      return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  };
+  const [x, y] = [L(a), L(b)].sort((m, n) => n - m);
+  return (x + 0.05) / (y + 0.05);
+}
+
+/** สีพื้นของคู่ตัวอักษร — `on` เป็นชื่อ token หรือ hex */
+export function pairBackground(on: string, colors: Record<ThemeKey, string>): string {
+  return on.startsWith('#') ? on : (colors[on as ThemeKey] ?? '#ffffff');
+}
+
+/** ตัวแปรธีมแบบ style object — พรีวิวในหลังบ้านใช้ทับเฉพาะกล่องตัวอย่าง */
+export function themeStyle(theme: ThemeColors): Record<string, string> {
+  return Object.fromEntries(
+    themeDeclarations(theme, true)
+      .split(';')
+      .map((d) => {
+        const i = d.indexOf(':');
+        return [d.slice(0, i), d.slice(i + 1)];
+      }),
+  );
+}

@@ -23,7 +23,7 @@ export default async function AdminLayout({ children }: LayoutProps<'/admin'>) {
         </AdminShell>
       </main>
       {/* แถบเมนูล่างมือถือตัวเดียวกับหน้าร้าน — อยู่หลังบ้านช่องขวาสุด "การจัดการ" active (พี่ต่อถามว่าทำไมไม่แสดง 2026-09-15) */}
-      <MobileTabBar staff />
+      <MobileTabBar />
     </div>
   );
 }

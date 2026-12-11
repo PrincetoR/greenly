@@ -6,9 +6,12 @@
 const whole = new Intl.NumberFormat('th-TH', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
 const cents = new Intl.NumberFormat('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-/** 129000 → "฿1,290" · 129050 → "฿1,290.50" · 10320 → "฿103.20" (มีเศษสตางค์แสดง 2 หลักเสมอ) */
-export function formatBaht(satang: number): string {
-  const fmt = satang % 100 === 0 ? whole : cents;
+/**
+ * 129000 → "฿1,290" · 129050 → "฿1,290.50" · 10320 → "฿103.20" (มีเศษสตางค์แสดง 2 หลักเสมอ)
+ * decimals: แสดง .00 เสมอ (129000 → "฿1,290.00") — ตารางหลังบ้านให้หลักตรงกัน (พี่ต่อ 2026-12-09)
+ */
+export function formatBaht(satang: number, opts: { decimals?: boolean } = {}): string {
+  const fmt = opts.decimals || satang % 100 !== 0 ? cents : whole;
   return `฿${fmt.format(satang / 100)}`;
 }
 

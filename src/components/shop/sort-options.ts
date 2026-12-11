@@ -10,3 +10,9 @@ export type SortValue = (typeof SORT_OPTIONS)[number]['value'];
 export function parseSort(value: unknown): SortValue {
   return SORT_OPTIONS.some((o) => o.value === value) ? (value as SortValue) : 'newest';
 }
+
+/** เรียงลำดับของหน้าโปรโมชัน */
+export const PROMO_SORT_OPTIONS = [
+  { value: 'ending', label: 'ใกล้หมดเวลา' },
+  { value: 'newest', label: 'ใหม่ล่าสุด' },
+];

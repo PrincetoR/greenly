@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { CheckoutLink } from '@/components/shop/checkout-link';
 import { loadCart } from '@/lib/cart/service';
 import { getSettings } from '@/lib/db/settings';
 import { updateCartQty, removeFromCart } from '@/lib/actions/cart';
@@ -56,7 +57,8 @@ export default async function CartPage() {
           {quote.lines.map((l) => {
             const input = lines.find((x) => x.product.id === l.productId)!;
             return (
-              <div key={`${l.productId}-${l.isGift}`} className={`flex gap-3 rounded-card p-3 ring-1 sm:gap-4 sm:p-4 ${l.isGift ? 'bg-brand-soft/40 ring-aqua' : 'bg-surface ring-line'}`}>
+              <div key={`${l.productId}-${l.isGift}`} className={`cap rounded-card border ${l.isGift ? 'border-aqua bg-brand-soft/40 [--cap-line:var(--aqua-splash)]' : 'border-line bg-surface'}`}>
+                <div className="flex gap-3 p-3 sm:gap-4 sm:p-4">
                 <ProductImage src={l.image} alt="" className="size-20 shrink-0 rounded-lg sm:size-24" />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-start justify-between gap-2">
@@ -117,6 +119,7 @@ export default async function CartPage() {
                     </div>
                   </div>
                 </div>
+                </div>
               </div>
             );
           })}
@@ -130,16 +133,14 @@ export default async function CartPage() {
           )}
         </div>
 
-        <aside className="flex flex-col gap-4 rounded-card bg-surface p-5 border border-line lg:sticky lg:top-[calc(80px+var(--bar-h))]">
+        <aside className="cap rounded-card bg-surface border border-line lg:sticky lg:top-[calc(81px+var(--bar-h))]"><div className="flex flex-col gap-4 p-5">
           <CouponBox coupon={quote.coupon} />
           <OrderSummary quote={quote} freeShippingMin={settings.freeShippingMin} hint={false} />
-          <Link href="/checkout" className={buttonStyles({ size: 'lg' })}>
-            ไปชำระเงิน
-          </Link>
+          <CheckoutLink />
           <Link href="/products" className="text-center text-sm text-muted hover:text-ink">
             เลือกซื้อต่อ
           </Link>
-        </aside>
+        </div></aside>
       </div>
     </div>
   );

@@ -23,8 +23,11 @@ export async function addToCart(_prev: CartActionState, formData: FormData): Pro
   if (!Number.isInteger(qty) || qty < 1) return { message: 'จำนวนไม่ถูกต้อง' };
 
   const product = await findProduct(productId);
-  if (!product || !product.active) return { message: 'ไม่พบสินค้านี้' };
-  if (product.stock <= 0) return { message: 'สินค้าหมดชั่วคราว' };
+  if (!product || !product.active || product.stock <= 0) {
+    // หน้าที่ลูกค้าเห็นอาจเป็นของที่จำไว้ (ยังขึ้นว่ามีของ) — ล้างแล้ววาดใหม่ทันที ปุ่มจะกลายเป็น "สินค้าหมด" ตรงหน้าเลย
+    revalidatePath('/', 'layout');
+    return { message: product?.active ? 'สินค้าหมดชั่วคราว' : 'ไม่พบสินค้านี้' };
+  }
 
   const cart = await readCart();
   const existing = cart.find((i) => i.productId === productId);

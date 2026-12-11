@@ -41,7 +41,7 @@ export default async function MyOrdersPage() {
         <ul className="mt-4 flex flex-col gap-3">
           {orders.map((o) => (
             <li key={o.id}>
-              <Link href={`/order/${o.orderNo}`} className="group card-hover block rounded-card bg-surface p-4 border border-line">
+              <Link href={`/order/${o.orderNo}`} className="cap group card-hover block rounded-card bg-surface border border-line"><div className="p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-mono font-semibold transition-colors group-hover:text-aqua-deep">{o.orderNo}</span>
                   <Badge tone={ORDER_STATUS_TONE[o.status]}>{ORDER_STATUS_LABEL[o.status]}</Badge>
@@ -60,17 +60,17 @@ export default async function MyOrdersPage() {
                   </span>
                   <span className="ml-auto font-bold">{formatBaht(o.total)}</span>
                 </div>
-              </Link>
+              </div></Link>
             </li>
           ))}
         </ul>
       )}
 
-      <section className="mt-10 rounded-card bg-surface p-5 border border-line">
+      <section className="cap mt-10 rounded-card bg-surface border border-line"><div className="p-5">
         <h2 className="font-semibold">ค้นหาคำสั่งซื้อจากเครื่องอื่น</h2>
         <p className="mt-1 mb-4 text-sm text-muted">กรอกเลขที่คำสั่งซื้อและเบอร์โทรที่ใช้สั่ง — ระบบจะจำไว้ในเครื่องนี้ให้ด้วย</p>
         <OrderLookupForm />
-      </section>
+      </div></section>
     </div>
   );
 }

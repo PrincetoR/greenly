@@ -1,49 +1,48 @@
 'use client';
 
-import { useActionState } from 'react';
+import { useActionState, useState } from 'react';
 import Link from 'next/link';
-import { savePopup, saveSlide } from '@/lib/actions/homepage';
+import { saveFallback, savePopup, saveSlide } from '@/lib/actions/homepage';
 import type { FormState } from '@/lib/validation/common';
-import type { HeroSlide, HomePopup } from '@/lib/types';
+import type { HeroFallback, HeroSlide, HomePopup } from '@/lib/types';
 import { Button, buttonStyles } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
 import { Select } from '@/components/ui/select';
 import { ImageUploader } from '@/components/admin/image-uploader';
+import { FocusPicker, SLIDE_SIZE_GUIDE } from '@/components/admin/focus-picker';
 
 /** ฟอร์มสไลด์ (เพิ่ม/แก้ไข) — key ที่ผู้เรียกเปลี่ยนตาม id เพื่อรีเซ็ต state ตอนสลับรายการ */
-export function SlideForm({ slide }: { slide?: HeroSlide }) {
+export function SlideForm({ slide, slot, cancelHref }: { slide?: HeroSlide; slot: 'main' | 'side'; cancelHref: string }) {
   const [state, action, pending] = useActionState<FormState, FormData>(saveSlide, {});
   const errors = state.errors ?? {};
   const v = state.values ?? {};
+  const initialImage = slide?.image ?? v.image;
+  const [images, setImages] = useState<string[]>(initialImage ? [initialImage] : []);
   return (
     <form action={action} className="grid gap-4 sm:grid-cols-2">
       {slide && <input type="hidden" name="id" value={slide.id} />}
+      {/* ตำแหน่งมาจากช่อง "ชนิด" ของตัวแก้ไขรวม */}
+      <input type="hidden" name="slot" value={slot} />
       <div className="sm:col-span-2">
         <p className="text-sm font-medium">
           รูปแบนเนอร์ <span className="text-danger-ink">*</span>
         </p>
-        <p className="text-xs text-muted">สไลด์ใหญ่แนะนำ 1600×800 (2:1) · ภาพเล็กด้านขวาแนะนำ 800×400 (2:1) · ครอปกลางภาพให้พอดีช่อง</p>
+        {/* ข้อความ/กราฟิกอยู่ในรูปเลย ไม่มีช่องหัวข้อ/ข้อความรอง (พี่ต่อ 2026-12-11) · บอกสัดส่วนทุกช่องที่รูปไปแสดง */}
+        <p className="text-xs text-muted">{SLIDE_SIZE_GUIDE[slot]}</p>
         <div className="mt-2">
-          <ImageUploader initial={slide?.image ? [slide.image] : v.image ? [v.image] : []} max={1} name="image" />
+          <ImageUploader initial={initialImage ? [initialImage] : []} max={1} name="image" onChange={setImages} />
         </div>
         {errors.image && <p className="mt-1 text-xs text-danger-ink">{errors.image}</p>}
       </div>
-      <Field label="หัวข้อ" htmlFor="slide-title" error={errors.title} hint="เว้นว่างได้ถ้ารูปมีข้อความอยู่แล้ว">
-        <input id="slide-title" name="title" defaultValue={v.title ?? slide?.title ?? ''} maxLength={80} />
-      </Field>
-      <Field label="ข้อความรอง" htmlFor="slide-subtitle" error={errors.subtitle}>
-        <input id="slide-subtitle" name="subtitle" defaultValue={v.subtitle ?? slide?.subtitle ?? ''} maxLength={160} />
-      </Field>
-      <Field label="คลิกภาพแล้วไปที่" htmlFor="slide-href" error={errors.href} hint="คลิกได้ทั้งภาพ ไม่มีปุ่ม · เช่น /promotions · /category/เครื่องดื่มสุขภาพ · /product/… · https://… (ว่าง = คลิกไม่ได้)" className="sm:col-span-2">
+      <div className="sm:col-span-2">
+        <p className="mb-2 text-sm font-medium">ส่วนที่แสดงในแต่ละจอ</p>
+        {/* key ตามชนิด: สลับใหญ่/เล็ก กรอบตัวอย่างเปลี่ยนสัดส่วน */}
+        <FocusPicker key={slot} image={images[0] ?? null} slot={slot} focus={slide?.focus} focusMobile={slide?.focusMobile} />
+      </div>
+      <Field label="คลิกภาพแล้วไปที่" htmlFor="slide-href" error={errors.href} hint="คลิกได้ทั้งภาพ ไม่มีปุ่ม · เช่น /promotions · /products/category/… · /product/… · https://… (ว่าง = คลิกไม่ได้)" className="sm:col-span-2">
         <input id="slide-href" name="href" defaultValue={v.href ?? slide?.href ?? ''} placeholder="/promotions" />
       </Field>
-      <Field label="ตำแหน่ง" htmlFor="slide-slot" error={errors.slot} hint="แบบ Shopee: ซ้ายเป็นสไลด์ใหญ่ ขวาเป็นภาพเล็ก 2 ช่อง (ใช้ 2 ภาพแรกตามลำดับ)">
-        <Select id="slide-slot" name="slot" defaultValue={v.slot ?? slide?.slot ?? 'main'} options={[{ value: 'main', label: 'สไลด์ใหญ่ด้านซ้าย (เลื่อน)' }, { value: 'side', label: 'ภาพเล็กด้านขวา (นิ่ง)' }]} />
-      </Field>
-      <Field label="ลำดับ" htmlFor="slide-order" error={errors.sortOrder}>
-        <input id="slide-order" name="sortOrder" type="number" min={0} defaultValue={v.sortOrder ?? slide?.sortOrder ?? 10} />
-      </Field>
-      <label className="flex items-center gap-2 self-end pb-2.5 text-sm">
+      <label className="flex items-center gap-2 text-sm sm:col-span-2">
         <input type="checkbox" name="active" defaultChecked={state.values ? v.active === 'on' : (slide?.active ?? true)} className="size-4" />
         แสดงบนหน้าแรก
       </label>
@@ -51,11 +50,47 @@ export function SlideForm({ slide }: { slide?: HeroSlide }) {
         <Button type="submit" disabled={pending}>
           {pending ? 'กำลังบันทึก…' : slide ? 'บันทึกสไลด์' : 'เพิ่มสไลด์'}
         </Button>
-        {slide && (
-          <Link href="/admin/homepage" className={buttonStyles({ variant: 'secondary' })}>
-            ยกเลิก
-          </Link>
-        )}
+        <Link href={cancelHref} className={buttonStyles({ variant: 'secondary' })}>
+          ยกเลิก
+        </Link>
+      </div>
+    </form>
+  );
+}
+
+/**
+ * ภาพค่าเริ่มต้น (ลำดับ 0 — พี่ต่อ 2026-12-11): ขึ้นเต็มแถวเมื่อไม่มีสไลด์ใหญ่ที่เปิดอยู่ · ไม่ใช่โฆษณา
+ * ไม่มีช่องเปิด/ปิด ไม่มีปุ่มลบ · ลบรูปออกแล้วบันทึก = กลับไปใช้รูปตั้งต้นของระบบ
+ */
+export function FallbackForm({ fallback, cancelHref }: { fallback: HeroFallback; cancelHref: string }) {
+  const [state, action, pending] = useActionState<FormState, FormData>(saveFallback, {});
+  const errors = state.errors ?? {};
+  const v = state.values ?? {};
+  const [images, setImages] = useState<string[]>([fallback.image]);
+  return (
+    <form action={action} className="grid gap-4 sm:grid-cols-2">
+      <div className="sm:col-span-2">
+        <p className="text-sm font-medium">รูปค่าเริ่มต้น</p>
+        <p className="text-xs text-muted">{SLIDE_SIZE_GUIDE.default} · ลบรูปออกแล้วบันทึก = กลับไปใช้รูปตั้งต้นของระบบ</p>
+        <div className="mt-2">
+          <ImageUploader initial={[fallback.image]} max={1} name="image" onChange={setImages} />
+        </div>
+        {errors.image && <p className="mt-1 text-xs text-danger-ink">{errors.image}</p>}
+      </div>
+      <div className="sm:col-span-2">
+        <p className="mb-2 text-sm font-medium">ส่วนที่แสดงในแต่ละจอ</p>
+        <FocusPicker image={images[0] ?? null} slot="default" focus={fallback.focus} focusMobile={fallback.focusMobile} />
+      </div>
+      <Field label="คลิกภาพแล้วไปที่" htmlFor="fallback-href" error={errors.href} hint="เช่น /products · ว่าง = คลิกไม่ได้" className="sm:col-span-2">
+        <input id="fallback-href" name="href" defaultValue={v.href ?? fallback.href} placeholder="/products" />
+      </Field>
+      <div className="flex gap-2 sm:col-span-2">
+        <Button type="submit" disabled={pending}>
+          {pending ? 'กำลังบันทึก…' : 'บันทึกค่าเริ่มต้น'}
+        </Button>
+        <Link href={cancelHref} className={buttonStyles({ variant: 'secondary' })}>
+          ยกเลิก
+        </Link>
       </div>
     </form>
   );
@@ -69,7 +104,7 @@ const WIDTHS = [
   { value: 960, label: 'กว้างมาก 960' },
 ];
 
-export function PopupForm({ popup }: { popup: HomePopup }) {
+export function PopupForm({ popup, cancelHref }: { popup: HomePopup; cancelHref: string }) {
   const [state, action, pending] = useActionState<FormState, FormData>(savePopup, {});
   const errors = state.errors ?? {};
   const v = state.values ?? {};
@@ -81,19 +116,16 @@ export function PopupForm({ popup }: { popup: HomePopup }) {
         เปิดป๊อปอัปตอนเข้าหน้าแรก
       </label>
       <div className="sm:col-span-2">
-        <p className="text-sm font-medium">รูป (ไม่บังคับ)</p>
+        <p className="text-sm font-medium">
+          รูปป๊อปอัป <span className="text-danger-ink">*</span>
+        </p>
+        <p className="text-xs text-muted">ข้อความอยู่ในรูปเลย · แสดงเต็มภาพไม่ครอป กว้างตามช่องความกว้างด้านล่าง · แนะนำ 1600×600 (8:3) หรือสัดส่วนไหนก็ได้</p>
         <div className="mt-2">
           <ImageUploader initial={popup.image ? [popup.image] : v.image ? [v.image] : []} max={1} name="image" />
         </div>
         {errors.image && <p className="mt-1 text-xs text-danger-ink">{errors.image}</p>}
       </div>
-      <Field label="หัวข้อ" htmlFor="popup-title" error={errors.title}>
-        <input id="popup-title" name="title" defaultValue={v.title ?? popup.title} maxLength={80} />
-      </Field>
-      <Field label="ข้อความ" htmlFor="popup-body" error={errors.body} className="sm:row-span-2">
-        <textarea id="popup-body" name="body" defaultValue={v.body ?? popup.body} rows={4} maxLength={500} />
-      </Field>
-      <Field label="คลิกรูป/เนื้อหาแล้วไปที่" htmlFor="popup-href" error={errors.href} hint="คลิกได้ทั้งป๊อปอัป ไม่มีปุ่ม · ว่าง = แค่แสดง (ปิดด้วยกากบาท)">
+      <Field label="คลิกรูปแล้วไปที่" htmlFor="popup-href" error={errors.href} hint="คลิกได้ทั้งป๊อปอัป ไม่มีปุ่ม · ว่าง = แค่แสดง (ปิดด้วยกากบาท)">
         <input id="popup-href" name="href" defaultValue={v.href ?? popup.href} placeholder="/promotions" />
       </Field>
       <Field label="ความกว้าง (px)" htmlFor="popup-width" error={errors.width} hint="จอเล็กกว่านี้จะย่อให้พอดีเอง · พิมพ์เองได้ 280–1200">
@@ -127,11 +159,55 @@ export function PopupForm({ popup }: { popup: HomePopup }) {
         <Button type="submit" disabled={pending}>
           {pending ? 'กำลังบันทึก…' : 'บันทึกป๊อปอัป'}
         </Button>
+        <Link href={cancelHref} className={buttonStyles({ variant: 'secondary' })}>
+          ยกเลิก
+        </Link>
         <a href="/?popup=1" target="_blank" rel="noreferrer" className={buttonStyles({ variant: 'secondary' })}>
           ดูตัวอย่างบนหน้าแรก
         </a>
         <p className="text-xs text-muted">บันทึกแล้วลูกค้าที่เคยปิดจะเห็นป๊อปอัปใหม่อีกครั้ง</p>
       </div>
     </form>
+  );
+}
+
+export type EditorKind = 'main' | 'side' | 'popup' | 'default';
+
+/** ค่าเริ่มต้นไม่อยู่ในรายการนี้ — รายการอื่นเลือกเป็นชนิดนี้ไม่ได้ (พี่ต่อ 2026-12-11) */
+const KINDS: { value: EditorKind; label: string }[] = [
+  { value: 'main', label: 'สไลด์ใหญ่ด้านซ้าย (เลื่อน)' },
+  { value: 'side', label: 'ภาพเล็กด้านขวา' },
+  { value: 'popup', label: 'ป๊อปอัปตอนเข้าเว็บ' },
+];
+
+/**
+ * ตัวเพิ่ม/แก้ไขอันเดียวของหน้าแรก (พี่ต่อสั่ง 2026-12-09: รวมฟอร์มเพิ่มสไลด์กับป๊อปอัป) — เลือกชนิดแล้วฟอร์มเปลี่ยนตาม
+ * แก้ไขสไลด์ = สลับได้เฉพาะใหญ่/เล็ก · แก้ไขป๊อปอัป = ชนิดคงที่ · สลับระหว่างสไลด์ใหญ่/เล็กไม่ล้างสิ่งที่กรอกไว้
+ */
+export function HomepageEditor({ kind: initial, slide, popup, fallback, editingPopup, cancelHref }: { kind: EditorKind; slide?: HeroSlide; popup: HomePopup; fallback: HeroFallback; editingPopup?: boolean; cancelHref: string }) {
+  const [kind, setKind] = useState<EditorKind>(initial);
+  if (initial === 'default') {
+    // ชนิดคงที่ เปลี่ยนไม่ได้
+    return (
+      <div className="grid gap-4">
+        <Field label="ชนิด" htmlFor="home-kind" hint="แสดงเต็มแถวเมื่อไม่มีสไลด์ใหญ่ที่เปิดอยู่ · มีสไลด์ใหญ่ = ไม่แสดง · ลบ/ปิดไม่ได้">
+          <Select id="home-kind" value="default" options={[{ value: 'default', label: 'ค่าเริ่มต้น' }]} disabled />
+        </Field>
+        <FallbackForm fallback={fallback} cancelHref={cancelHref} />
+      </div>
+    );
+  }
+  const options = slide ? KINDS.filter((k) => k.value !== 'popup') : editingPopup ? KINDS.filter((k) => k.value === 'popup') : KINDS;
+  return (
+    <div className="grid gap-4">
+      <Field
+        label="ชนิด"
+        htmlFor="home-kind"
+        hint={kind === 'popup' ? 'ป๊อปอัปมีได้ใบเดียว — บันทึกจะแทนของเดิม' : 'ภาพขวา: 1 ภาพ = เต็มคอลัมน์ · 2 ภาพ = นิ่ง · เกิน 2 = เลื่อนขึ้นวน · ไม่มี = สไลด์เต็มแถว'}
+      >
+        <Select id="home-kind" value={kind} onChange={(v) => setKind(v as EditorKind)} options={options} disabled={options.length === 1} />
+      </Field>
+      {kind === 'popup' ? <PopupForm popup={popup} cancelHref={cancelHref} /> : <SlideForm slide={slide} slot={kind === 'side' ? 'side' : 'main'} cancelHref={cancelHref} />}
+    </div>
   );
 }

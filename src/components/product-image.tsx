@@ -37,7 +37,7 @@ export function ProductImage({
       alt={alt}
       loading={priority ? 'eager' : 'lazy'}
       decoding="async"
-      className={cn('shrink-0', fit === 'contain' ? 'object-contain' : 'bg-surface-alt object-cover', aspect, className)}
+      className={cn('shrink-0', fit === 'contain' ? 'object-contain' : 'img-bone bg-surface-alt object-cover', aspect, className)}
     />
   );
 }

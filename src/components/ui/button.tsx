@@ -1,7 +1,7 @@
 import type { ButtonHTMLAttributes } from 'react';
 import { cn } from '@/lib/cn';
 
-export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'accent';
+export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'accent' | 'ok';
 export type ButtonSize = 'sm' | 'md' | 'lg';
 
 const VARIANT: Record<ButtonVariant, string> = {
@@ -10,6 +10,8 @@ const VARIANT: Record<ButtonVariant, string> = {
   secondary: 'bg-surface text-ink border border-line hover:bg-surface-alt',
   ghost: 'text-ink hover:bg-surface-alt',
   danger: 'bg-danger-soft text-danger-ink hover:brightness-95',
+  // เขียวละมุนคู่กับปุ่มแดงละมุน (ปุ่ม "เพิ่ม" ของสติกเกอร์ — พี่ต่อ 2026-12-11) · ตัวอักษร -ink เพราะเขียวสดบนพื้นอ่อนอ่านยาก
+  ok: 'bg-ok-soft text-ok-ink border border-ok/50 hover:brightness-95',
 };
 
 const SIZE: Record<ButtonSize, string> = {

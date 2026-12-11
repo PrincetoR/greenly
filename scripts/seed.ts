@@ -13,7 +13,7 @@ import { replaceCollection } from '../src/lib/db/collections';
 import { env } from '../src/lib/env';
 import path from 'node:path';
 import { hashPassword } from '../src/lib/auth/password';
-import type { Article, Category, Homepage, Order, Payment, Product, Promotion, Settings, User } from '../src/lib/types';
+import type { Article, Category, Homepage, Order, Payment, Product, Promotion, Settings, Stamp, User } from '../src/lib/types';
 import { CARRIERS } from '../src/lib/shipping/carriers';
 import { beamFee, mockReference, type BeamChannelId } from '../src/lib/payments/beam';
 
@@ -25,6 +25,20 @@ const WITH_HISTORY = !process.argv.includes('--no-history');
 const iso = (d: Date) => d.toISOString();
 const daysFromNow = (n: number) => new Date(now.getTime() + n * 86_400_000);
 const slugify = (s: string) => s.toLowerCase().replace(/[^a-z0-9ก-๙]+/g, '-').replace(/^-|-$/g, '');
+
+/* ---------- ตราบนรูป ----------
+ * โลโก้ Giffarine ตามที่ลูกค้าบรีฟ (ค่าเริ่มต้น ใช้กับทุกสินค้า) — ไฟล์ต้นฉบับจากเว็บทางการ giffarine.com (โลโก้ขาวพื้นโปร่ง สำหรับ header สี)
+ * เก็บคู่กันที่ public/seed/giffarine-logo-white.png · ไฟล์ที่ใช้จริง (stamp-giffarine-blue.png) = โลโก้เดิมเปลี่ยนเป็นสี #5C88DA ไม่มีพื้นหลัง (พี่ต่อสั่ง 2026-12-09)
+ * เครื่องหมายการค้าเป็นของ Giffarine · ลูกค้าส่งไฟล์ของจริงมาแล้ว เปลี่ยนรูปที่หน้า /admin/stamps */
+// ตัวเลือกเพิ่ม 3 แบบ (ไม่ใช้กับทุกสินค้า — เลือกรายสินค้า): ขาวล้วน · พื้นน้ำเงิน Giffarine ตัวหนังสือขาว · พื้นขาวตัวหนังสือน้ำเงิน
+const stamps: Stamp[] = [
+  { id: 's-giffarine', name: 'โลโก้ Giffarine', image: '/seed/stamp-giffarine-blue.png', corner: 'bottom-right', size: 24, applyAll: true, active: true, sortOrder: 10 },
+  { id: 's-giffarine-white', name: 'โลโก้ Giffarine (สีขาว)', image: '/seed/stamp-giffarine-white.png', corner: 'bottom-right', size: 24, applyAll: false, active: true, sortOrder: 11 },
+  { id: 's-giffarine-on-blue', name: 'โลโก้ Giffarine (พื้นน้ำเงิน ตัวหนังสือขาว)', image: '/seed/stamp-giffarine-on-blue.png', corner: 'bottom-right', size: 24, applyAll: false, active: true, sortOrder: 12 },
+  { id: 's-giffarine-on-white', name: 'โลโก้ Giffarine (พื้นขาว ตัวหนังสือน้ำเงิน)', image: '/seed/stamp-giffarine-on-white.png', corner: 'bottom-right', size: 24, applyAll: false, active: true, sortOrder: 13 },
+  // ตัวอย่างแถบโปรแบบ Shopee (12.12 · ส่งฟรี · ส่วนลด) เต็มแถวล่างของรูป — ให้ลูกค้าเห็นว่าใช้ทำแถบแคมเปญได้ (พี่ต่อ 2026-12-11)
+  { id: 's-promo-1212', name: 'แถบโปร 12.12 ส่งฟรี ส่วนลด (ตัวอย่าง)', image: '/seed/stamp-promo-1212.png', corner: 'bottom-full', size: 24, applyAll: false, active: true, sortOrder: 50 },
+];
 
 /* ---------- categories ---------- */
 // icon = ไอคอน lucide บนการ์ดหน้าแรก · withImage = สร้างรูป placeholder ให้ — ข้อมูลสาธิตใช้ไอคอนล้วน (พี่ต่อ: สวยกว่า) แต่ตั้งค่ายังอัปโหลดรูปได้
@@ -113,10 +127,13 @@ for (const [categoryId, seeds] of Object.entries(productSeed)) {
       slug: slugify(`SKU-${String(sku).padStart(4, '0')}`),
       name,
       description,
+      details: '',
+      howToUse: '',
       categoryId,
       price: baht * 100,
       stock,
       // 6 ตัวแรกมี 3 รูป (มุมต่าง ๆ จำลองด้วยเฉดสีต่างกัน) ให้ปัดดูแกลเลอรีได้ (พี่ต่อขอเลื่อนดูรูปแบบ Shopee)
+      stampIds: [],
       images: sku <= 6 ? [`/seed/${id}.svg`, `/seed/${id}-2.svg`, `/seed/${id}-3.svg`] : [`/seed/${id}.svg`],
       active: true,
       featured: Boolean(featured),
@@ -509,24 +526,36 @@ function bannerSvg(title: string, sub: string, hue: number, emoji: string, withT
 `;
 }
 
-const bannerSeed: { id: string; file: string; title: string; subtitle: string; href: string; hue: number; emoji: string; slot: 'main' | 'side' }[] = [
-  { id: 'slide-promo', file: 'banner-promo', title: 'ลด 20% เครื่องดื่มสุขภาพ', subtitle: 'สกัดเย็น คอมบูชา มัทฉะ — โปรถึงสิ้นเดือนนี้', href: '/promotions', hue: 150, emoji: '🥤', slot: 'main' },
-  { id: 'slide-new', file: 'banner-new', title: 'สินค้าใหม่ประจำสัปดาห์', subtitle: 'กราโนล่า โปรตีนบาร์ ขนมสุขภาพ ส่งฟรีเมื่อครบ 1,000 บาท', href: '/products?sort=newest', hue: 30, emoji: '🍪', slot: 'main' },
-  { id: 'slide-brand', file: 'banner-brand', title: 'LOGO', subtitle: 'อาหารสุขภาพ ส่งตรงถึงบ้าน', href: '/products', hue: 200, emoji: '🌿', slot: 'main' },
-  // ภาพเล็กด้านขวา 2 ช่อง (แบบ Shopee)
-  { id: 'side-freeship', file: 'banner-side-freeship', title: 'ส่งฟรีเมื่อครบ 1,000', subtitle: 'ทุกออเดอร์ ทั่วไทย', href: '/products', hue: 100, emoji: '🚚', slot: 'side' },
-  { id: 'side-coupon', file: 'banner-side-coupon', title: 'โค้ด SAVE100', subtitle: 'ลูกค้าใหม่ลดทันที 100 บาท', href: '/promotions', hue: 340, emoji: '🎟️', slot: 'side' },
+// ภาพโฆษณาเป็น JPG สำเร็จรูปใน public/seed (commit · สร้างด้วย scripts/make-banners.mjs) — รูปสินค้า Giffarine จริงบนพื้นโทนน้ำทะเลของเว็บ
+// ข้อความไทยอยู่ในภาพเลย หน้าเว็บไม่วาดทับ (พี่ต่อ 2026-12-11) · title ใช้เป็น alt ของรูปเท่านั้น · ไม่มีรางวัล/ไม่ชวนไปซื้อช่องทางอื่น
+const bannerSeed: { id: string; image: string; title: string; href: string; slot: 'main' | 'side'; active?: boolean }[] = [
+  // ลำดับสีจัดให้ 3 ช่องที่เห็นพร้อมกัน (สไลด์ + ภาพขวา 2 ช่อง) เป็นคนละโทนเสมอ (พี่ต่อ 2026-12-11) — สไลด์ 4 · ภาพขวา 4 ต้องเท่ากัน
+  // สไลด์ลำดับ i ต้องเป็นโทนเดียวกับภาพขวาลำดับ i−1 (ภาพสุดท้ายสำหรับสไลด์แรก) · ภาพขวา 4 ภาพคนละโทน
+  { id: 'slide-promo', image: 'hero-drinks-3.jpg', title: 'เครื่องดื่มสุขภาพ ลดทันที 20%', href: '/promotions', slot: 'main' }, // ฟ้า
+  { id: 'slide-new', image: 'hero-new-3.jpg', title: 'ของใหม่ประจำสัปดาห์', href: '/products/new', slot: 'main' }, // ม่วง
+  { id: 'slide-skin', image: 'hero-skin-3.jpg', title: 'ดูแลผิวหน้า ผิวชุ่มชื้นสดใสทั้งวัน', href: '/products', slot: 'main' }, // ชมพู
+  { id: 'slide-snacks', image: 'hero-snacks-3.jpg', title: 'ขนมสุขภาพ ซื้อ 2 แถม 1', href: '/promotions', slot: 'main' }, // พีช
+  // สำรอง — โทนฟ้าซ้ำกับเครื่องดื่ม เปิดแล้วสีจะชนกัน
+  { id: 'slide-wellness', image: 'hero-wellness-3.jpg', title: 'อาหารเสริม ดูแลสุขภาพได้ทุกวัน', href: '/products', slot: 'main', active: false },
+  // ภาพขวา 4 ภาพ — เกิน 2 จึงเลื่อนขึ้นวนบนหน้าแรก
+  { id: 'side-cod', image: 'side-cod-3.jpg', title: 'เก็บเงินปลายทาง', href: '/products', slot: 'side' }, // ม่วง
+  { id: 'side-coupon', image: 'side-coupon-3.jpg', title: 'ลูกค้าใหม่ลด 100 บาท โค้ด SAVE100', href: '/promotions', slot: 'side' }, // ชมพู
+  { id: 'side-best', image: 'side-best-3.jpg', title: 'สินค้าขายดี', href: '/products/bestsellers', slot: 'side' }, // พีช
+  { id: 'side-freeship', image: 'side-freeship-3.jpg', title: 'ส่งฟรีเมื่อครบ 1,000 บาท', href: '/products', slot: 'side' }, // ฟ้า
 ];
 
 const homepage: Homepage = {
-  slides: bannerSeed.map((b, i) => ({ id: b.id, image: `/seed/${b.file}.svg`, title: b.title, subtitle: b.subtitle, href: b.href, active: true, sortOrder: (i + 1) * 10, slot: b.slot })),
+  slides: bannerSeed.map((b, i) => ({ id: b.id, image: `/seed/${b.image}`, title: b.title, href: b.href, active: b.active ?? true, sortOrder: (i + 1) * 10, slot: b.slot })),
+  // ภาพค่าตั้งต้น (ลำดับ 0) — แสดงเต็มแถวเมื่อไม่มีสไลด์ใหญ่ที่เปิดอยู่ (พี่ต่อ 2026-12-11)
+  fallback: { image: '/seed/hero-default-1.jpg', href: '/products' },
   autoplaySeconds: 5,
   // ป๊อปอัปเปิดเฉพาะ seed สาธิต — e2e (seed:clean) ปิดไว้ ไม่งั้นบังปุ่มที่เทสต์กด
   popup: {
     enabled: WITH_HISTORY,
-    image: '/seed/popup-welcome.svg',
-    title: 'ลูกค้าใหม่รับส่วนลด 100 บาท',
-    body: 'ใส่โค้ด SAVE100 ที่หน้าตะกร้า เมื่อสั่งซื้อครบ 500 บาท · ใช้ได้ 1 ครั้งต่อลูกค้า',
+    image: '/seed/popup-hello-3.jpg',
+    // ข้อความอยู่ในรูป — title/body ว่าง (หลังบ้านไม่มีช่องแล้ว)
+    title: '',
+    body: '',
     href: '/promotions',
     width: 480,
     frequency: 'daily',
@@ -771,6 +800,7 @@ async function main() {
   // ทีละตาราง (แต่ละตัวเป็น transaction ของตัวเอง) — pool เล็ก ยิงพร้อมกันไม่ได้เร็วขึ้น
   await replaceCollection('categories', categories);
   await replaceCollection('products', products);
+  await replaceCollection('stamps', stamps);
   await replaceCollection('promotions', promotions);
   await replaceCollection('articles', articles);
   await replaceCollection('orders', orders);
@@ -790,8 +820,6 @@ async function main() {
     ...categorySeed.filter((c) => c.withImage).map((c) => writeFile(path.join(SEED_IMG, `${c.id}.svg`), placeholderSvg(c.name, c.emoji, c.hue))),
     // ปกบทความ 16:9
     ...articleSeed.map((a) => writeFile(path.join(SEED_IMG, `${a.id}.svg`), bannerSvg(a.title, '', a.hue, a.emoji, false, 900))),
-    ...bannerSeed.map((b) => writeFile(path.join(SEED_IMG, `${b.file}.svg`), bannerSvg(b.title, b.subtitle, b.hue, b.emoji, false, 800))),
-    writeFile(path.join(SEED_IMG, 'popup-welcome.svg'), bannerSvg('ส่วนลด 100 บาท', 'สำหรับลูกค้าใหม่', 340, '🎁', true, 600)),
   ]);
 
   console.log(

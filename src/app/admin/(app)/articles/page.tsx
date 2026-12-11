@@ -11,6 +11,7 @@ import { Alert } from '@/components/ui/alert';
 import { Button, buttonStyles } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { STICKY_BAR } from '@/components/admin/sticky-bar';
+import { StickyMeasure } from '@/components/admin/sticky-measure';
 
 export const metadata = { title: 'บทความ' };
 
@@ -32,10 +33,12 @@ export default async function AdminArticlesPage({ searchParams }: PageProps<'/ad
   return (
     <div>
       <h1 className="sr-only">บทความ</h1>
-      <form className={`grid gap-3 sm:grid-cols-[1fr_auto_auto] ${STICKY_BAR}`}>
-        <input type="search" name="q" defaultValue={q} placeholder="ค้นหาหัวข้อบทความ" aria-label="ค้นหาบทความ" />
+      {/* ช่องค้นหาสูง 40 เท่าปุ่มขนาดปกติ (พี่ต่อ 2026-12-10) */}
+      <form className={`grid auto-rows-[2.5rem] gap-3 sm:grid-cols-[1fr_auto_auto] ${STICKY_BAR}`}>
+        <StickyMeasure />
+        <input type="search" name="q" defaultValue={q} placeholder="ค้นหาหัวข้อบทความ" aria-label="ค้นหาบทความ" className="h-10" />
         <Button type="submit" variant="secondary" className="h-auto! min-h-10">
-          กรอง
+          ค้นหา
         </Button>
         <Link href="/admin/articles/new" className={buttonStyles({ className: 'h-auto! min-h-10' })}>
           <Plus className="size-4" aria-hidden />
@@ -107,7 +110,7 @@ export default async function AdminArticlesPage({ searchParams }: PageProps<'/ad
             {articles.map((a) => {
               const s = statusOf(a.published, a.publishedAt, now);
               return (
-                <li key={a.id} className="rounded-card bg-surface p-4 border border-line">
+                <li key={a.id} className="cap rounded-card bg-surface border border-line"><div className="p-4">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <p className="font-medium">{a.title}</p>
@@ -118,7 +121,7 @@ export default async function AdminArticlesPage({ searchParams }: PageProps<'/ad
                   <div className="mt-3 flex justify-end">
                     <RowActions id={a.id} published={a.published} />
                   </div>
-                </li>
+                </div></li>
               );
             })}
           </ul>

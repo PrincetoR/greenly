@@ -26,6 +26,7 @@ import { Alert } from '@/components/ui/alert';
 import { Button, buttonStyles } from '@/components/ui/button';
 import { ExternalLink, Gift, Printer } from 'lucide-react';
 import { STICKY_BAR } from '@/components/admin/sticky-bar';
+import { StickyMeasure } from '@/components/admin/sticky-measure';
 
 export const metadata = { title: 'รายละเอียดคำสั่งซื้อ' };
 
@@ -44,6 +45,7 @@ export default async function OrderDetailPage({ params, searchParams }: PageProp
   return (
     <div>
       <div className={`flex flex-wrap items-center gap-3 ${STICKY_BAR}`}>
+        <StickyMeasure />
         <div className="min-w-0 flex-1">
           <h1 className="truncate font-mono text-base font-bold">{order.orderNo}</h1>
           <p className="truncate text-xs text-muted">{`${formatDateTime(order.createdAt)} · อัปเดต ${formatDateTime(order.updatedAt)}`}</p>

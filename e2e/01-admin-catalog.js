@@ -82,7 +82,7 @@ fs.writeFileSync(UPLOAD_TMP, png);
   await page.locator('[role=listbox] [role=option]').first().click();
   await page.click('button:has-text("เพิ่มสินค้า")');
   await page.waitForSelector('form p[role=alert]');
-  ok((await page.textContent('form p[role=alert]')).includes('SKU'), 'duplicate SKU error shown under field');
+  ok((await page.textContent('form p[role=alert]')).includes('รหัสสินค้า'), 'duplicate SKU error shown under field (ป้ายเรียกว่า รหัสสินค้า)');
 
   // toggle active + delete
   await page.goto(`${BASE}/admin/products?q=SKU-E2E`);
@@ -118,13 +118,13 @@ fs.writeFileSync(UPLOAD_TMP, png);
   await page.goto(`${BASE}/admin/products`);
   // มือถือหลังบ้าน: ตะกร้า + hamburger (พี่ต่อสั่ง 2026-12-08)
   ok((await page.locator('header a[href="/cart"]').isVisible()) && (await page.locator('button[aria-label="เปิดเมนู"]').isVisible()), 'mobile admin: ตะกร้า + hamburger');
-  ok((await page.locator('nav[aria-label="เมนูมือถือ"] a[href="/admin"][aria-current=page]').isVisible()) && (await page.locator('nav[aria-label="เมนูมือถือ"] a').count()) === 4, 'mobile admin: มีแถบเมนูล่าง · การจัดการ active');
+  ok((await page.locator('nav[aria-label="เมนูมือถือ"] a').count()) === 5, 'mobile admin: มีแถบเมนูล่าง 5 ปุ่ม');
   await page.click('button[aria-label="เปิดเมนู"]');
   ok(await page.locator('#mobile-menu a[href="/admin/orders"]').isVisible(), 'mobile drawer opens with menu');
-  // staff login → แถบเมนูล่างหน้าร้านช่องขวาสุดเป็น การจัดการ
+  // staff login → ทางเข้าการจัดการอยู่บน header มือถือ
   await page.goto(`${BASE}/`);
   await page.waitForLoadState('networkidle');
-  ok((await page.locator('nav[aria-label="เมนูมือถือ"] a[href="/admin"][aria-label="การจัดการ"]').count()) === 1 && (await page.locator('nav[aria-label="เมนูมือถือ"] a[href="/account"]').count()) === 0, 'mobile: staff เห็นแท็บ การจัดการ แทนโปรไฟล์');
+  ok((await page.locator('header a[aria-label="การจัดการ"]').isVisible()) && (await page.locator('header a[aria-label="โปรไฟล์"]').isVisible()), 'mobile: staff เห็นการจัดการและโปรไฟล์บน header');
   await page.goto(`${BASE}/admin/products`);
   await shot(page, 'p2-mobile-products');
   const sw = await page.evaluate(() => document.documentElement.scrollWidth);

@@ -22,6 +22,7 @@ import { Select } from '@/components/ui/select';
 import { cn } from '@/lib/cn';
 import { ExternalLink, Printer, RefreshCw } from 'lucide-react';
 import { STICKY_BAR } from '@/components/admin/sticky-bar';
+import { StickyMeasure } from '@/components/admin/sticky-measure';
 
 export const metadata = { title: 'จัดส่ง' };
 
@@ -55,6 +56,7 @@ export default async function ShippingPage({ searchParams }: PageProps<'/admin/s
     <div>
       <h1 className="sr-only">จัดส่ง</h1>
       <div className={`flex flex-wrap items-center gap-3 md:flex-nowrap ${STICKY_BAR}`}>
+        <StickyMeasure />
       <nav aria-label="ขั้นตอนจัดส่ง" className="flex min-w-0 flex-1 flex-wrap gap-2">
         {TABS.map((t) => (
           <Link key={t.key} href={`/admin/shipping?tab=${t.key}`} aria-current={t.key === tab.key ? 'page' : undefined} className={cn('rounded-full px-3 py-1.5 text-sm font-medium border transition-colors', t.key === tab.key ? 'bg-sea text-white border-aqua' : 'bg-surface border-line hover:bg-surface-alt')}>
@@ -107,7 +109,7 @@ export default async function ShippingPage({ searchParams }: PageProps<'/admin/s
             </div>
             <ul className="flex flex-col gap-3 md:hidden">
               {rows.map((o) => (
-                <li key={o.id} className="rounded-card bg-surface p-4 border border-line">
+                <li key={o.id} className="cap rounded-card bg-surface border border-line"><div className="p-4">
                   <div className="flex items-center gap-2">
                     <RowCheckbox id={o.id} />
                     <Link href={`/admin/orders/${o.id}`} className="font-mono font-medium hover:text-aqua-deep">
@@ -122,7 +124,7 @@ export default async function ShippingPage({ searchParams }: PageProps<'/admin/s
                   <div className="mt-3">
                     <OrderActions order={o} shipping={settings.shipping} back={back} compact />
                   </div>
-                </li>
+                </div></li>
               ))}
             </ul>
           </ShippingQueue>

@@ -47,7 +47,7 @@ export function isRole(value: unknown): value is Role {
  * เมนูหลังบ้าน = แหล่งความจริงเดียวของ "หน้าไหนต้องใช้สิทธิ์อะไร"
  * sidebar, proxy และ layout อ่านจากตรงนี้ทั้งหมด — เมนูที่เห็นกับหน้าที่เข้าได้จึงตรงกันเสมอ
  */
-export type AdminIconName = 'dashboard' | 'products' | 'categories' | 'promotions' | 'articles' | 'homepage' | 'orders' | 'shipping' | 'payments' | 'accounting' | 'users' | 'settings';
+export type AdminIconName = 'dashboard' | 'products' | 'categories' | 'stamps' | 'promotions' | 'articles' | 'homepage' | 'orders' | 'shipping' | 'payments' | 'accounting' | 'users' | 'theme' | 'settings';
 
 export interface AdminMenuItem {
   href: string;
@@ -58,24 +58,38 @@ export interface AdminMenuItem {
   permission: Permission | null;
   /** เมนูนี้อยู่บน header (ต่อจาก "การจัดการ") จึงไม่ซ้ำในแผงข้าง · drawer มือถือยังมี */
   topNav?: boolean;
+  /** 'accounting' = อยู่ในแผงข้างของเมนู "บัญชี" (header) ไม่ใช่แผงการจัดการ */
+  section?: 'accounting';
 }
 
 export const ADMIN_MENU: AdminMenuItem[] = [
   { href: '/admin', label: 'แดชบอร์ด', icon: 'dashboard', permission: null },
   { href: '/admin/products', label: 'สินค้า', icon: 'products', permission: 'catalog.manage' },
   { href: '/admin/categories', label: 'หมวดหมู่', icon: 'categories', permission: 'catalog.manage' },
+  // สติกเกอร์ = โลโก้ PNG เล็ก ๆ ซ้อนมุมรูปสินค้า (เช่น โลโก้แบรนด์) เลือกใช้ในหน้าสินค้า หรือตั้งให้ใช้กับทุกสินค้า
+  { href: '/admin/stamps', label: 'สติกเกอร์', icon: 'stamps', permission: 'catalog.manage' },
   { href: '/admin/promotions', label: 'โปรโมชัน', icon: 'promotions', permission: 'promotion.manage' },
+  // หน้าแรก = สไลด์แบนเนอร์ + ป๊อปอัปตอนเข้าเว็บ (เนื้อหาการตลาด) — ให้ admin เหมือนตั้งค่าร้าน · อยู่ต่อจากโปรโมชัน (พี่ต่อ 2026-12-11 สลับกับบทความ)
+  { href: '/admin/homepage', label: 'โฆษณา', icon: 'homepage', permission: 'settings.manage' },
   { href: '/admin/articles', label: 'บทความ', icon: 'articles', permission: 'article.manage' },
-  // หน้าแรก = สไลด์แบนเนอร์ + ป๊อปอัปตอนเข้าเว็บ (เนื้อหาการตลาด) — ให้ admin เหมือนตั้งค่าร้าน
-  { href: '/admin/homepage', label: 'หน้าแรก', icon: 'homepage', permission: 'settings.manage' },
-  { href: '/admin/orders', label: 'คำสั่งซื้อ', icon: 'orders', permission: 'order.manage' },
-  // จัดส่ง = มุมมองคลัง (คิวแพ็ค · ใบปะหน้า · เลขพัสดุ · ตีกลับ) แยกจากคำสั่งซื้อที่เป็นมุมมองบริการลูกค้า/การเงิน — ข้อมูลชุดเดียวกัน
-  { href: '/admin/shipping', label: 'จัดส่ง', icon: 'shipping', permission: 'order.manage' },
-  { href: '/admin/payments', label: 'การชำระเงิน', icon: 'payments', permission: 'payment.manage' },
-  { href: '/admin/accounting', label: 'บัญชี', icon: 'accounting', permission: 'payment.manage', topNav: true },
-  { href: '/admin/users', label: 'ผู้ใช้', icon: 'users', permission: 'user.manage' },
+  // ธีมสี = ตัวแปรสีทั้งเว็บ (lib/theme.ts) ทับ globals.css ที่ root layout
+  { href: '/admin/theme', label: 'ธีมสี', icon: 'theme', permission: 'settings.manage' },
   { href: '/admin/settings', label: 'ตั้งค่าร้าน', icon: 'settings', permission: 'settings.manage' },
+  // เมนู "บัญชี" บน header (พี่ต่อ 2026-12-11 ย้ายคำสั่งซื้อ · จัดส่ง · การชำระเงิน · ผู้ใช้ มาอยู่ที่นี่) — แผงข้างของบัญชีแสดงกลุ่มนี้
+  { href: '/admin/accounting', label: 'บัญชี', icon: 'accounting', permission: 'payment.manage', topNav: true },
+  { href: '/admin/orders', label: 'คำสั่งซื้อ', icon: 'orders', permission: 'order.manage', section: 'accounting' },
+  // จัดส่ง = มุมมองคลัง (คิวแพ็ค · ใบปะหน้า · เลขพัสดุ · ตีกลับ) แยกจากคำสั่งซื้อที่เป็นมุมมองบริการลูกค้า/การเงิน — ข้อมูลชุดเดียวกัน
+  { href: '/admin/shipping', label: 'จัดส่ง', icon: 'shipping', permission: 'order.manage', section: 'accounting' },
+  { href: '/admin/payments', label: 'การชำระเงิน', icon: 'payments', permission: 'payment.manage', section: 'accounting' },
+  { href: '/admin/users', label: 'ผู้ใช้', icon: 'users', permission: 'user.manage', section: 'accounting' },
 ];
+
+/** หน้าที่อยู่ใต้เมนู "บัญชี" — header ไฮไลต์บัญชีแทนการจัดการ และแผงข้างเปลี่ยนเป็นเมนูบัญชี */
+export const ACCOUNTING_PATHS = ['/admin/accounting', ...ADMIN_MENU.filter((m) => m.section === 'accounting').map((m) => m.href)];
+
+export function isAccountingPath(pathname: string): boolean {
+  return ACCOUNTING_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+}
 
 /** แดชบอร์ดคือ /admin ตรง ๆ ไม่งั้นทุกหน้าใต้ /admin จะ active พร้อมกัน */
 export function isAdminMenuActive(href: string, pathname: string): boolean {

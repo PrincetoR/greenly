@@ -43,6 +43,9 @@ export function PromoCardView({ data: d }: { data: PromoCardData }) {
 
   return (
     <>
+      {/* opacity อยู่ที่กล่องนอก ให้ขอบโค้งตอนจมใต้แถบค้นหา (.card-cap) จางเท่าการ์ด */}
+      <div data-reveal className={cn('card-cap-wrap flex min-w-0 flex-col', !d.live && 'opacity-80')}>
+      <i aria-hidden className="card-cap" />
       <article
         role="button"
         tabIndex={0}
@@ -54,20 +57,21 @@ export function PromoCardView({ data: d }: { data: PromoCardData }) {
             setOpen(true);
           }
         }}
-        className={cn('group card-hover flex h-full min-w-0 cursor-pointer flex-col gap-3 rounded-card bg-surface p-5 border border-line', !d.live && 'opacity-80')}
+        className={cn('group card-hover @container flex min-w-0 flex-1 cursor-pointer flex-col gap-3 rounded-card bg-surface p-5 border border-line')}
       >
         {/* ไอคอน 52 ใหญ่กว่าบล็อกชื่อ+สถานะ (24 + 4 + 20 = 48) นิดหน่อย ไม่ให้ข้อความดูล้นออกมา (พี่ต่อสั่ง) */}
-        <div className="flex items-center gap-3">
-          <span className={cn('flex size-13 shrink-0 items-center justify-center rounded-xl', accent)} aria-hidden>
+        {/* การ์ดแคบกว่า 24rem: ป้ายส่วนลดลงไปอยู่บรรทัดสถานะ ไม่งั้นเบียดชื่อจนอ่านไม่ออก (พี่ต่อเจอบน iPad mini) — วัดจากการ์ดเอง ใช้ได้ทุกกริด */}
+        <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1">
+          <span className={cn('row-span-2 flex size-13 shrink-0 items-center justify-center rounded-xl', accent)} aria-hidden>
             <PromoTypeIcon type={d.type} className="size-6" />
           </span>
-          <div className="min-w-0 flex-1">
-            <h3 className="truncate leading-6 font-bold transition-colors group-hover:text-aqua-deep" title={d.name}>
-              {d.name}
-            </h3>
-            <div className="mt-1 flex h-5 items-center">{d.live ? <Badge tone="ok">กำลังใช้งาน</Badge> : <Badge tone="info">เร็ว ๆ นี้</Badge>}</div>
-          </div>
-          <span className={cn('shrink-0 rounded-lg px-3 py-1.5 text-lg font-bold', accent)}>{d.discount}</span>
+          <h3 className="col-span-2 truncate leading-6 font-bold transition-colors group-hover:text-aqua-deep @min-[24rem]:col-span-1" title={d.name}>
+            {d.name}
+          </h3>
+          <span className={cn('col-start-3 row-start-2 flex h-5 items-center rounded-lg px-2 text-sm font-bold whitespace-nowrap @min-[24rem]:row-span-2 @min-[24rem]:row-start-1 @min-[24rem]:h-auto @min-[24rem]:px-3 @min-[24rem]:py-1.5 @min-[24rem]:text-lg', accent)}>
+            {d.discount}
+          </span>
+          <div className="col-start-2 row-start-2 flex h-5 min-w-0 items-center overflow-hidden whitespace-nowrap">{d.live ? <Badge tone="ok">กำลังใช้งาน</Badge> : <Badge tone="info">เร็ว ๆ นี้</Badge>}</div>
         </div>
         {/* คำอธิบาย 1 บรรทัด ตัด … (ทำอะไร) — ช่วงเวลา/เงื่อนไขไม่โชว์บนการ์ดแล้ว (พี่ต่อ: การ์ดแน่นไป) ดูในป๊อปอัป */}
         <p className="min-w-0 truncate text-sm leading-6 text-muted" title={d.summary}>
@@ -85,6 +89,7 @@ export function PromoCardView({ data: d }: { data: PromoCardData }) {
           )}
         </div>
       </article>
+      </div>
 
       {open && <PromoDialog data={d} onClose={() => setOpen(false)} />}
     </>

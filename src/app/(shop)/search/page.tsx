@@ -12,6 +12,10 @@ import { ArticleCard, ArticleGrid } from '@/components/shop/article-card';
 import { PromoProductCard } from '@/components/shop/promo-product-card';
 import { EmptyState } from '@/components/ui/empty-state';
 
+// จำหน้านี้ไว้ทั้งวัน (เท่ากับจนกว่าจะปิดแอป/รีเฟรช — พี่ต่อ 2026-12-11) กลับมาขึ้นทันที แล้ว BackgroundRefresh ขอข้อมูลล่าสุดเงียบ ๆ ด้านหลัง
+// (action ที่ revalidatePath เช่นใส่ตะกร้าจะล้างให้เอง) — ตัวเลขต้องเขียนตรงในไฟล์ Next อ่านค่าแบบ static
+export const unstable_dynamicStaleTime = 86400;
+
 export const metadata = { title: 'ค้นหา' };
 
 /**
@@ -21,26 +25,33 @@ export const metadata = { title: 'ค้นหา' };
 export default async function SearchPage({ searchParams }: PageProps<'/search'>) {
   const sp = await searchParams;
   const q = typeof sp.q === 'string' ? sp.q.trim() : '';
+  // ยังไม่พิมพ์ = มีแค่ช่องค้นหา ไม่แตะฐานข้อมูล (พี่ต่อ 2026-12-08: ค่อยโหลดตอนค้นหา)
+  if (!q) {
+    return (
+      <div data-search-page className="mx-auto max-w-6xl px-4 pt-4 pb-8">
+        <SearchBox q="" />
+      </div>
+    );
+  }
   const [ctx, categories, allProducts, products, articles] = await Promise.all([
     loadPromotionContext(),
     listCategories({ activeOnly: true }),
     listProducts(),
-    q ? listProducts({ activeOnly: true, q, sort: 'newest' }) : [],
-    q ? listArticles({ visibleOnly: true, q }) : [],
+    listProducts({ activeOnly: true, q, sort: 'newest' }),
+    listArticles({ visibleOnly: true, q }),
   ]);
   const { promotions, usage, now } = ctx;
   const names = { categories: new Map(categories.map((c) => [c.id, c.name])), products: new Map(allProducts.map((p) => [p.id, p.name])) };
   const needle = q.toLowerCase();
-  const promos = q
-    ? promotions
-        .map((p) => ({ p, status: promotionStatus(p, now, usage[p.id]) }))
-        .filter(({ p, status }) => (status === 'live' || status === 'scheduled') && `${p.name} ${describePromotion(p, names)} ${p.coupon?.code ?? ''}`.toLowerCase().includes(needle))
-    : [];
-  const none = q && promos.length === 0 && products.length === 0 && articles.length === 0;
+  const promos = promotions
+    .map((p) => ({ p, status: promotionStatus(p, now, usage[p.id]) }))
+    .filter(({ p, status }) => (status === 'live' || status === 'scheduled') && `${p.name} ${describePromotion(p, names)} ${p.coupon?.code ?? ''}`.toLowerCase().includes(needle));
+  const none = promos.length === 0 && products.length === 0 && articles.length === 0;
 
   return (
     // data-search-page: globals.css ซ่อน footer เว็บ — หน้ามีแค่ header กับช่องค้นหา (+ แถบเมนูล่างมือถือ — พี่ต่อขอให้คงไว้)
-    <div data-search-page className="mx-auto max-w-6xl px-4 pt-4 pb-8">
+    // data-search-result/q: ไอคอนโปรไฟล์บนมือถือ (search-lens.tsx) อ่านไปแสดงท่าเจอ/ไม่เจอ
+    <div data-search-page data-search-result={none ? 'none' : 'found'} data-search-q={q} className="mx-auto max-w-6xl px-4 pt-4 pb-8">
       <SearchBox q={q} />
 
       {promos.length > 0 && (
@@ -82,7 +93,12 @@ export default async function SearchPage({ searchParams }: PageProps<'/search'>)
         </section>
       )}
 
-      {none && <EmptyState icon={<SearchX />} title={`ไม่พบ "${q}"`} description="ลองคำอื่น หรือสะกดให้สั้นลง" />}
+      {none && (
+        /* เว้นจากช่องค้นหาเท่าระยะของหมวดผลลัพธ์ */
+        <div className="mt-6">
+          <EmptyState icon={<SearchX />} title={`ไม่พบ "${q}"`} description="ลองคำอื่น หรือสะกดให้สั้นลง" />
+        </div>
+      )}
     </div>
   );
 }

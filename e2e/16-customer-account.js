@@ -43,7 +43,7 @@ const { BASE, launch, ok, shot } = require('./lib');
     return { last: all[all.length - 1] === btn, text: btn.textContent.trim() };
   });
   ok(bottom.last && bottom.text === 'ออกจากระบบ', 'ลูกค้า: ปุ่มออกจากระบบอยู่ล่างสุดของโปรไฟล์');
-  ok((await page.locator('nav[aria-label="เมนูมือถือ"] a[href="/account"][aria-current=page]').count()) === 1 && (await page.locator('nav[aria-label="เมนูมือถือ"] a[href="/admin"]').count()) === 0 && !(await page.locator('button[aria-label="เปิดเมนู"]').isVisible()), 'ลูกค้า: แถบล่างยังเป็นโปรไฟล์ · ไม่มีการจัดการ/hamburger');
+  ok((await page.locator('header a[aria-label="โปรไฟล์"][aria-current=page]').count()) === 1 && (await page.locator('header a[aria-label="การจัดการ"]').count()) === 0 && !(await page.locator('button[aria-label="เปิดเมนู"]').isVisible()), 'ลูกค้า: โปรไฟล์อยู่บน header · ไม่มีการจัดการ/hamburger');
   await page.goto(`${BASE}/admin`);
   ok(page.url().endsWith('/account'), 'ลูกค้าเข้า /admin → เด้งกลับโปรไฟล์');
   await page.goto(`${BASE}/admin/products`);

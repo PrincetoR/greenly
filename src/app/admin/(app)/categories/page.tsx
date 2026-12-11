@@ -2,7 +2,8 @@ import Link from 'next/link';
 import { requirePermission } from '@/lib/auth/session';
 import { listCategories } from '@/lib/db/categories';
 import { listProducts } from '@/lib/db/products';
-import { deleteCategory } from '@/lib/actions/catalog';
+import { deleteCategory, reorderCategories } from '@/lib/actions/catalog';
+import { DragHandle, SortNumber, Sortable } from '@/components/admin/sortable';
 import { Table, Td, Th } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Alert } from '@/components/ui/alert';
@@ -10,9 +11,10 @@ import { Button, buttonStyles } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { FolderOpen, Plus } from 'lucide-react';
 import { ConfirmButton } from '@/components/ui/confirm-button';
-import { CategoryIcon } from '@/components/category-icon';
+import { SideIcon } from '@/components/side-icons';
 import { ProductImage } from '@/components/product-image';
 import { STICKY_BAR } from '@/components/admin/sticky-bar';
+import { StickyMeasure } from '@/components/admin/sticky-measure';
 
 export const metadata = { title: 'หมวดหมู่' };
 
@@ -30,10 +32,12 @@ export default async function CategoriesPage({ searchParams }: PageProps<'/admin
       {/* ไม่แสดงหัวหน้า เหมือนหน้าสินค้า (พี่ต่อสั่ง 2026-12-08) */}
       <h1 className="sr-only">หมวดหมู่</h1>
 
-      <form className={`grid gap-3 sm:grid-cols-[1fr_auto_auto] ${STICKY_BAR}`}>
-        <input type="search" name="q" defaultValue={q} placeholder="ค้นหาหมวดหมู่" aria-label="ค้นหาหมวดหมู่" />
+      {/* หัวตารางติดจอแบบหน้าสินค้า (พี่ต่อ 2026-12-10) — แถวสูง 40 เท่าปุ่มขนาดปกติ + StickyMeasure ให้หัวติดตรงจุดเริ่ม ไม่ขยับ */}
+      <form className={`grid auto-rows-[2.5rem] gap-3 sm:grid-cols-[1fr_auto_auto] ${STICKY_BAR}`}>
+        <StickyMeasure />
+        <input type="search" name="q" defaultValue={q} placeholder="ค้นหาหมวดหมู่" aria-label="ค้นหาหมวดหมู่" className="h-10" />
         <Button type="submit" variant="secondary" className="h-auto! min-h-10">
-          กรอง
+          ค้นหา
         </Button>
         <Link href="/admin/categories/new" className={buttonStyles({ className: 'h-auto! min-h-10' })}>
           <Plus className="size-4" aria-hidden />
@@ -56,62 +60,88 @@ export default async function CategoriesPage({ searchParams }: PageProps<'/admin
 
       {/* ตารางบน desktop */}
       <div className={categories.length ? 'hidden md:block' : 'hidden'}>
-        <Table>
+        <Table stickyHead>
           <thead>
             <tr>
-              <Th className="w-16">ลำดับ</Th>
-              <Th>ชื่อ</Th>
-              <Th className="text-right">สินค้า</Th>
-              <Th>สถานะ</Th>
-              <Th className="w-40" />
+              {/* ด้ามจับแยกคอลัมน์จากเลขลำดับ (พี่ต่อ 2026-12-10) · ต่ำกว่า lg ระยะแคบลงให้ตารางพอดีการ์ดจอ 768 */}
+              <Th className="w-px pr-0 pl-2 lg:pl-3" />
+              <Th className="w-px px-1.5! text-right! lg:px-3!">ลำดับ</Th>
+              {/* ระยะคอลัมน์แบบหน้าสินค้า (พี่ต่อ 2026-12-10): คอลัมน์หมวดหมู่กินที่เหลือ อื่น ๆ กว้างตามเนื้อหา + pl-6 lg:pl-10 · สถานะกึ่งกลาง */}
+              <Th className="w-full pl-6">หมวดหมู่</Th>
+              <Th className="w-px pl-6 lg:pl-10 text-right">สินค้า</Th>
+              {/* สถานะกว้างคงที่ (กล่องข้างใน w-14 — width ที่ตัวเซลล์ไม่มีผลเมื่อคอลัมน์ชื่อเป็น w-full) เท่าหน้าสติกเกอร์ — สลับหน้าไปมาแล้วคอลัมน์อยู่ที่เดิม (พี่ต่อ 2026-12-10) */}
+              <Th className="w-px pl-6 text-center! lg:pl-10">
+                <span className="inline-block w-14">สถานะ</span>
+              </Th>
+              <Th className="w-px pl-6">จัดการ</Th>
             </tr>
           </thead>
-          <tbody>
-            {categories.map((c) => (
-              <tr key={c.id} className="hover:bg-surface-alt/50">
-                <Td className="text-muted">{c.sortOrder}</Td>
-                <Td className="font-medium">
-                  <span className="flex items-center gap-3">
-                    {c.image ? (
-                      <ProductImage src={c.image} alt="" fit="contain" className="size-9" />
-                    ) : (
-                      <span className="flex size-9 items-center justify-center rounded-md bg-sea text-white" aria-hidden>
-                        <CategoryIcon icon={c.icon} className="size-5" />
+          <Sortable
+            as="tbody"
+            onReorder={reorderCategories}
+            items={categories.map((c) => ({
+              id: c.id,
+              node: (
+                <tr data-sort-row={c.id} className="icon-hover hover:bg-surface-alt/50">
+                  <Td className="py-1.5 pr-0 pl-2 lg:pl-3">
+                    <DragHandle id={c.id} label={c.name} number={false} />
+                  </Td>
+                  <Td className="px-1.5! text-right lg:px-3!">
+                    <SortNumber id={c.id} />
+                  </Td>
+                  <Td className="max-w-0 pl-6 font-medium">
+                    <span className="flex items-center gap-3">
+                      {c.image ? (
+                        <ProductImage src={c.image} alt="" fit="contain" className="size-10 shrink-0" />
+                      ) : (
+                        <span className="flex size-10 shrink-0 items-center justify-center rounded-md bg-sea text-white [&_svg]:size-5" aria-hidden>
+                          <SideIcon name={c.icon ?? 'shopping-bag'} />
+                        </span>
+                      )}
+                      {/* แถวสูงเท่าหน้าสติกเกอร์: รูป 40 + ชื่อบรรทัดเดียว ย่อ … ชี้ดูชื่อเต็ม */}
+                      <span className="truncate leading-6" title={c.name}>
+                        {c.name}
                       </span>
-                    )}
-                    {c.name}
-                  </span>
-                </Td>
-                <Td className="text-right">{countOf(c.id)}</Td>
-                <Td>{c.active ? <Badge tone="ok">แสดง</Badge> : <Badge>ซ่อน</Badge>}</Td>
-                <Td>
-                  <RowActions id={c.id} name={c.name} inUse={countOf(c.id) > 0} />
-                </Td>
-              </tr>
-            ))}
-          </tbody>
+                    </span>
+                  </Td>
+                  <Td className="pl-6 lg:pl-10 text-right">{countOf(c.id)}</Td>
+                  <Td className="pl-6 text-center lg:pl-10">
+                    <span className="inline-block w-14">{c.active ? <Badge tone="ok">แสดง</Badge> : <Badge>ซ่อน</Badge>}</span>
+                  </Td>
+                  <Td className="pl-6">
+                    <RowActions id={c.id} name={c.name} inUse={countOf(c.id) > 0} />
+                  </Td>
+                </tr>
+              ),
+            }))}
+          />
         </Table>
       </div>
 
       {/* card list บนมือถือ */}
-      <ul className="flex flex-col gap-3 md:hidden">
-        {categories.map((c) => (
-          <li key={c.id} className="rounded-card bg-surface p-4 border border-line">
-            <div className="flex items-start justify-between gap-2">
-              <div className="min-w-0">
-                <p className="font-medium">{c.name}</p>
+      <Sortable
+        as="ul"
+        className="flex flex-col gap-3 md:hidden"
+        onReorder={reorderCategories}
+        items={categories.map((c) => ({
+          id: c.id,
+          node: (
+            <li data-sort-row={c.id} className="cap rounded-card border border-line bg-surface"><div className="p-4">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex min-w-0 items-center gap-1">
+                  <DragHandle id={c.id} label={c.name} />
+                  <p className="truncate font-medium">{c.name}</p>
+                </div>
+                {c.active ? <Badge tone="ok">แสดง</Badge> : <Badge>ซ่อน</Badge>}
               </div>
-              {c.active ? <Badge tone="ok">แสดง</Badge> : <Badge>ซ่อน</Badge>}
-            </div>
-            <div className="mt-3 flex items-center justify-between">
-              <span className="text-xs text-muted">
-                ลำดับ {c.sortOrder} · สินค้า {countOf(c.id)}
-              </span>
-              <RowActions id={c.id} name={c.name} inUse={countOf(c.id) > 0} />
-            </div>
-          </li>
-        ))}
-      </ul>
+              <div className="mt-3 flex items-center justify-between">
+                <span className="text-xs text-muted">สินค้า {countOf(c.id)}</span>
+                <RowActions id={c.id} name={c.name} inUse={countOf(c.id) > 0} />
+              </div>
+            </div></li>
+          ),
+        }))}
+      />
     </div>
   );
 }
@@ -124,13 +154,8 @@ function RowActions({ id, name, inUse }: { id: string; name: string; inUse: bool
       </Link>
       <form action={deleteCategory}>
         <input type="hidden" name="id" value={id} />
-        <ConfirmButton
-          variant="danger"
-          size="sm"
-          disabled={inUse}
-          title={inUse ? 'ย้ายสินค้าออกจากหมวดก่อน' : undefined}
-          message={`ลบหมวดหมู่ "${name}" ?`}
-        >
+        {/* ลบ = แดงละมุนแบบปุ่มปิดขายหน้าสินค้า (พี่ต่อ 2026-12-10) */}
+        <ConfirmButton variant="danger" size="sm" className="border border-danger/50 text-danger!" disabled={inUse} title={inUse ? 'ย้ายสินค้าออกจากหมวดก่อน' : undefined} message={`ลบหมวดหมู่ "${name}" ?`}>
           ลบ
         </ConfirmButton>
       </form>

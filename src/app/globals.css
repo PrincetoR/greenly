@@ -37,6 +37,8 @@
   --ok-soft: #f1fcf6;
   --warn: #886522;
   --warn-soft: #fbf3e3;
+  /* ดาวรีวิวที่เติมแล้ว (หน้าสินค้า) */
+  --star: #f5b400;
   --info: #446986;
   --info-soft: #eaf3f9;
 
@@ -50,22 +52,19 @@
    */
   --aside-w: 220px;
 
-  /* ความสูงแถบสถานะที่ค้างบนจอ (md+) — header และของ sticky ทุกตัวบวกค่านี้ · html.bar-tucked = หดแล้ว (StatusBarTuck) */
+  /* ความสูงแถบสถานะที่ค้างบนจอ (md+) — header และของ sticky ทุกตัวบวกค่านี้ · ไม่หดแล้วแม้เลื่อนถึงก้นหน้า (พี่ต่อ 2026-12-10) */
   --bar-h: 0px;
 }
-@media (min-width: 48rem) {
+@media (min-width: 42rem) {
   :root {
     --bar-h: 24px;
-  }
-  html.bar-tucked {
-    --bar-h: 0px;
-  }
-  html.bar-tucked .status-bar {
-    transform: translateY(-100%);
   }
 }
 
 @theme inline {
+  /* md = 672px (ค่าเดิม Tailwind 768): Galaxy Z Fold กางจอแนวตั้ง (~690–710) และ iPad mini 6 (744) ได้โครงแท็บเล็ตเหมือน iPad mini (พี่ต่อ 2026-12-11) · มือถือแนวตั้งกว้างสุด ~440 ไม่โดน
+   * media query ที่เขียนเองใน CSS/JS ต้องใช้ 42rem / 41.99rem / 671px ให้ตรงกัน */
+  --breakpoint-md: 42rem;
   --color-page: var(--bg);
   --color-surface: var(--surface);
   --color-surface-alt: var(--surface-alt);
@@ -88,6 +87,7 @@
   --color-ok-soft: var(--ok-soft);
   --color-warn: var(--warn);
   --color-warn-soft: var(--warn-soft);
+  --color-star: var(--star);
   --color-info: var(--info);
   --color-info-soft: var(--info-soft);
   --radius-card: var(--radius);
@@ -143,6 +143,12 @@
   /* หน้า /search มีแค่ header + ช่องค้นหา — ซ่อน footer เว็บ (page เป็น server component ไม่รู้ pathname เลยใช้ :has) */
   body:has([data-search-page]) footer {
     display: none;
+  }
+  /* หน้าที่มีแถบซื้อติดล่างจอมือถือ (หน้าสินค้า) — footer ยืดพื้นลงใต้แถบ เลื่อนสุดแล้วเนื้อหา footer ไม่ถูกทับ (พี่ต่อ 2026-12-11) */
+  @media (max-width: 41.99rem) {
+    body:has([data-buy-bar]) footer {
+      padding-bottom: calc(72px + env(safe-area-inset-bottom));
+    }
   }
   /* รัศมีรู = วงกลม 32 + ช่องว่าง 12 · รัศมี 0 = ไม่มีรู จึงค่อย ๆ เปิด/ปิดตามปุ่มได้ */
   .tabbar-bg {
@@ -343,3 +349,341 @@
     page-break-inside: avoid;
   }
 }
+
+/* skeleton ตอนเน็ตช้า — กะพริบเบา ๆ แบน ไม่มีแสงวิ่ง */
+:root {
+  --bone: color-mix(in srgb, var(--aqua-splash) 24%, var(--surface));
+}
+.skeleton-page {
+  animation: skeleton-in 0.2s ease both;
+}
+.bone {
+  background-color: var(--bone);
+}
+/* ใต้รูปการ์ด/แบนเนอร์: รูปยังไม่มาใน 0.8 วิ ถึงเริ่มกะพริบ · โหลดจบแล้วหยุด (ImageLoadMarker) */
+img.img-bone:not([data-loaded]) {
+  animation: img-bone 1.4s ease-in-out 0.8s infinite;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bone {
+    animation: bone-pulse 1.4s ease-in-out infinite;
+  }
+}
+/* กรอบรูปการ์ดสินค้า (.img-wrap + รูปหลัก .wrap-img — รูป contain พื้นขาว): รูปยังไม่มา = ทั้งกรอบสี skeleton ทันที (ต่อจากโครงตอนเน็ตช้า ไม่มีช่วงขาว)
+   และซ่อนตรา/ป้ายโปร/สินค้าหมด ให้ขึ้นพร้อมรูป (พี่ต่อ 2026-12-11) · มีผลหลัง ImageLoadMarker พร้อม (html.img-ready) · ไม่มีรูป (ไอคอนแทน) ไม่เข้าเงื่อนไข */
+html.img-ready .img-wrap:has(> img.wrap-img:not([data-loaded])) {
+  background-color: var(--bone);
+}
+/* รูปที่ยังโหลดไม่ครบไม่วาดครึ่ง ๆ (เบราว์เซอร์วาดทีละแถวจากบนลงล่างตอนเน็ตช้า — พี่ต่อเห็นรูปไม่เต็มการ์ด 2026-12-11) ครบแล้วค่อยจางขึ้น
+   ต้องคง transition ของ transform ไว้ (การ์ดขยายรูปตอน hover) */
+html.img-ready .img-wrap > img.wrap-img {
+  transition:
+    opacity 0.25s ease-out,
+    transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+html.img-ready .img-wrap > img.wrap-img:not([data-loaded]) {
+  opacity: 0;
+}
+/* ตราเป็น <img> เหมือนกัน — รูปหลักจึงมี class wrap-img แยกออกมา */
+html.img-ready .img-wrap:has(> img.wrap-img:not([data-loaded])) > :not(.wrap-img) {
+  visibility: hidden;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html.img-ready .img-wrap:has(> img.wrap-img:not([data-loaded])) {
+    animation: img-bone 1.4s ease-in-out 0.8s infinite;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  img.img-bone:not([data-loaded]) {
+    animation: img-bone-still 0s 0.8s forwards;
+  }
+}
+@keyframes skeleton-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes bone-pulse {
+  50% {
+    opacity: 0.55;
+  }
+}
+@keyframes img-bone {
+  0%,
+  100% {
+    background-color: var(--bone);
+  }
+  50% {
+    background-color: color-mix(in srgb, var(--bone) 45%, var(--surface));
+  }
+}
+@keyframes img-bone-still {
+  to {
+    background-color: var(--bone);
+  }
+}
+
+/* ลากจัดลำดับ (components/admin/sortable.tsx): แถวที่ถูกจับเด่นขึ้น · ระหว่างลากเคอร์เซอร์เป็นมือกำทั้งจอ */
+[data-sort-row][data-dragging] {
+  position: relative;
+  z-index: 1;
+  background: var(--brand-soft);
+  outline: 1px solid var(--aqua-splash);
+}
+html.is-sorting,
+html.is-sorting * {
+  cursor: grabbing !important;
+}
+
+/* หัวตารางหลังบ้านติดจอ "ตรงที่มันอยู่ตั้งแต่แรก" (Table stickyHead + StickyMeasure เขียน --tool-h = ความสูงแถวเครื่องมือทั้งหมด)
+   หัวตารางเริ่มชิดใต้แถวเครื่องมือพอดี → top = ขอบล่างแถวนั้น หัวจึงไม่ขยับเลยสักพิกเซลตั้งแต่เริ่มเลื่อน (พี่ต่อ 2026-12-09: ให้นิ่งเหมือนช่องค้นหา ไม่ต้องเด้งไปติด)
+   การ์ดไม่มีขอบบน/มุมบน — หัวตารางวาดเส้นบนและมุมโค้งเอง จะได้เป็นขอบการ์ดชุดเดียวกันทั้งตอนอยู่นิ่งและตอนแถวไหลลอดใต้หัว (เดิมมุมแหว่ง) */
+@media (min-width: 42rem) {
+  /* separate: ตาราง collapse วาดเส้นรวมที่ตัวตาราง เซลล์ sticky แยกชั้นไม่ได้ · sticky ทั้ง thead ให้ตรึงเป็นก้อนเดียว */
+  table.sticky-head {
+    border-collapse: separate;
+    border-spacing: 0;
+  }
+  table.sticky-head > thead {
+    position: sticky;
+    top: calc(65px + var(--bar-h) + var(--tool-h, 0px));
+    z-index: 21;
+  }
+  table.sticky-head > thead th {
+    position: relative;
+    background: var(--surface);
+    border-bottom-color: transparent;
+    box-shadow: inset 0 1px 0 var(--line), inset 0 -1px 0 var(--line);
+  }
+  /* มุมบนโค้ง: ::before = สี่เหลี่ยมสีพื้นหน้าปิดมุม (แถวที่ไหลลอดและเส้นขอบเหลี่ยมของการ์ด) · ::after = เส้นบน+ข้างโค้งตาม --radius พื้นขาว
+     วางทับเส้นขอบข้างการ์ด (-1px) ให้ต่อเป็นเส้นเดียวกัน */
+  table.sticky-head > thead th:is(:first-child, :last-child)::before,
+  table.sticky-head > thead th:is(:first-child, :last-child)::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    width: calc(var(--radius) + 1px);
+    height: calc(var(--radius) + 1px);
+    pointer-events: none;
+  }
+  table.sticky-head > thead th:is(:first-child, :last-child)::before {
+    background: var(--bg);
+  }
+  table.sticky-head > thead th:is(:first-child, :last-child)::after {
+    background: var(--surface);
+    border-top: 1px solid var(--line);
+  }
+  table.sticky-head > thead th:first-child::before,
+  table.sticky-head > thead th:first-child::after {
+    left: -1px;
+  }
+  table.sticky-head > thead th:first-child::after {
+    border-left: 1px solid var(--line);
+    border-top-left-radius: var(--radius);
+  }
+  table.sticky-head > thead th:last-child::before,
+  table.sticky-head > thead th:last-child::after {
+    right: -1px;
+  }
+  table.sticky-head > thead th:last-child::after {
+    border-right: 1px solid var(--line);
+    border-top-right-radius: var(--radius);
+  }
+}
+
+/* ขอบบนโค้งของการ์ดตอนเลื่อนจมใต้ header / แถบค้นหา (พี่ต่อ 2026-12-10: จุดตัดเป็นเส้นตรงดูเหมือนการ์ดขาด — ใช้ทุกหน้า)
+   แถบ sticky สูงเท่ามุมโค้ง ติดที่เส้นตัด (--cut) · ปกติทับขอบบนของการ์ดพอดีจึงมองไม่เห็น
+   ตอนการ์ดลอดแถบ มันค้างที่เส้นตัด วาดเส้นบน+มุมโค้ง และทาสีพื้นหน้านอกมุม ให้ดูเหมือนการ์ดจมทั้งใบ · พ้นเส้นตัดก็หายเอง (sticky อยู่ได้แค่ในกล่องการ์ด)
+   ใช้ 2 แบบ:
+   - `.cap` บนตัวการ์ด → ::before เป็นแถบนี้ (การ์ดต้องไม่ overflow-hidden/auto · ไม่เป็น flex แนวนอน/grid)
+     **การ์ดต้องไม่มี padding** (ใส่ที่กล่องข้างใน) — sticky ไปได้แค่ขอบ content ของการ์ด มี padding = ขอบโค้งหยุดก่อนท้ายการ์ด เห็นรอยขาดช่วงท้าย
+   - `<i class="card-cap">` ลูกตัวแรกของกล่องนอก `.card-cap-wrap` → ใช้กับการ์ดที่ overflow-hidden (สินค้า/บทความ/แกลเลอรี)
+   ห้ามอยู่ในกล่องเลื่อน (overflow auto) — sticky จะยึดกล่องนั้นแทนจอ ค้างกลางการ์ด จึงปิดไว้ด้านล่าง
+   เส้นตัด: ค่าเริ่ม = ใต้ header · md+ บวกแถวเครื่องมือหลังบ้าน (--tool-h จาก StickyMeasure) · หน้ารายการหน้าร้าน = ใต้แถบค้นหา (.card-caps) */
+:root {
+  /* ใต้ header มีช่องว่าง 16px (.site-header::after) เนื้อหาหายตรงนั้น — เส้นตัดจึงอยู่ใต้ช่องว่าง */
+  --cut: calc(65px + var(--bar-h) + 16px);
+}
+@media (min-width: 42rem) {
+  :root {
+    /* แถวเครื่องมือหลังบ้านมี pt-4 อยู่แล้ว (--tool-h รวม 16 นั้น) · ไม่มีแถวเครื่องมือ = ช่องว่าง 16 */
+    --cut: calc(65px + var(--bar-h) + max(16px, var(--tool-h, 0px)));
+  }
+}
+
+/*
+ * ช่องว่างใต้ header ทั้งเว็บ (พี่ต่อ 2026-12-11): แถบสีพื้นหน้า 16px ติดใต้เส้น header — เท่าระยะ header → แผงข้าง
+ * เนื้อหาที่เลื่อนขึ้นไปหายใต้แถบนี้ ไม่ชนเส้น header · ของ sticky ใต้ header จึงต้องเว้น 16 (top 81 + bar-h) หรือมี pt-4 พื้นทึบเอง
+ * ไม่วาดเมื่อ: หน้าแรกตอนแถบแบนเนอร์ยังอยู่ใต้ header (รูปชิดเส้น header) · มือถือหน้าที่เนื้อหาชิด header ตั้งแต่ต้น ([data-flush-top] เช่นแกลเลอรีหน้าสินค้า) จนกว่ากล่องนั้นเลื่อนพ้น
+ */
+.site-header::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  top: calc(100% + 1px);
+  height: 16px;
+  background: var(--bg);
+  pointer-events: none;
+}
+html.hero-at-top .site-header::after {
+  display: none;
+}
+@media (max-width: 41.99rem) {
+  /* ช่องว่างโผล่ตามขอบล่างของกล่องที่ชิด header (FlushTopSync เขียน --flush-gap 0–16) — ส่วนบนของแถบยังเป็นของกล่องนั้น */
+  html:has([data-flush-top]) .site-header::after {
+    top: calc(100% + 1px + 16px - var(--flush-gap, 0px));
+    height: var(--flush-gap, 0px);
+  }
+}
+@media print {
+  .site-header::after {
+    display: none;
+  }
+}
+
+.card-caps {
+  /* มือถือ/iPad แนวตั้ง: header 65 (+แถบสถานะ --bar-h บน md) + แถบเครื่องมือ 2 แถว (16 + 40 + 8 + 40 + 12) */
+  --cut: calc(65px + var(--bar-h) + 116px);
+}
+@media (min-width: 64rem) {
+  .card-caps {
+    /* lg+ (มีแผงข้าง แถบค้นหาแถวเดียว): header 65 + แถบ 24 (--bar-h) + แถบเครื่องมือแถวเดียว (16 + 40 + 12) · แก้ความสูง/ระยะแถบค้นหาต้องแก้ตรงนี้ */
+    --cut: calc(65px + var(--bar-h) + 68px);
+  }
+}
+.card-cap,
+.cap::before {
+  --cap-c: var(--cap-line, var(--line));
+  /* --cap-r: มุมโค้งตอนการ์ดเหลือเตี้ยกว่า 2 เท่าของมุม ย่อเหลือครึ่งความสูงที่เหลือ (CardCapRadius ตั้งให้) ปลายเลยมนเป็นครึ่งวงกลม ไม่แหลม */
+  --r: var(--cap-r, var(--radius));
+  /* --cap-h: ช่วงท้ายสูงเท่าส่วนที่เหลือของการ์ด ไม่ห้อยเลยขอบล่าง (CardCapRadius ตั้งให้) */
+  --h: var(--cap-h, var(--radius));
+  display: block;
+  position: sticky;
+  top: var(--cut);
+  z-index: 2;
+  height: var(--h);
+  pointer-events: none;
+  /* มุมซ้าย/ขวา = วงแหวนเส้นขอบ + พื้นหน้านอกวง (วาดเป็นพื้นหลังทั้งหมด — border-radius จะตัดพื้นนอกมุมทิ้ง) · เส้นบนระหว่างมุม */
+  background:
+    radial-gradient(
+        circle at var(--r) var(--r),
+        transparent calc(var(--r) - 1.25px),
+        var(--cap-c) calc(var(--r) - 0.75px),
+        var(--cap-c) calc(var(--r) - 0.25px),
+        var(--cap-bg, var(--bg)) calc(var(--r) + 0.25px)
+      )
+      left top / var(--r) var(--r) no-repeat,
+    radial-gradient(
+        circle at 0 var(--r),
+        transparent calc(var(--r) - 1.25px),
+        var(--cap-c) calc(var(--r) - 0.75px),
+        var(--cap-c) calc(var(--r) - 0.25px),
+        var(--cap-bg, var(--bg)) calc(var(--r) + 0.25px)
+      )
+      right top / var(--r) var(--r) no-repeat,
+    linear-gradient(var(--cap-c), var(--cap-c)) var(--r) 0 / calc(100% - 2 * var(--r)) 1px no-repeat;
+}
+.card-cap {
+  margin-bottom: calc(-1 * var(--h));
+}
+.cap::before {
+  content: '';
+  align-self: stretch;
+  /* ขึ้นไปทับขอบบน 1px และคลุมเส้นข้าง แล้วคืนที่ให้เนื้อหา (ไม่กินที่) — margin ล่างต้องติดลบ ไม่งั้น sticky หยุดก่อนถึงท้ายการ์ด */
+  margin: -1px -1px calc(1px - var(--h));
+}
+/* มุมล่างของการ์ดย่อตาม --cap-r ช่วงท้าย ให้โค้งบนกับโค้งล่างเท่ากัน
+   ห้ามใช้ clip-path ตัดส่วนที่ห้อย — Chrome ไม่วาดรูปที่โหลดทีหลังในกล่องที่มี clip-path จนกว่าจะ hover (พี่ต่อเจอ 2026-12-11 การ์ดว่าง) */
+.cap,
+.card-cap-wrap > .card-cap + .rounded-card {
+  border-bottom-left-radius: var(--cap-r, var(--radius));
+  border-bottom-right-radius: var(--cap-r, var(--radius));
+}
+/* แกลเลอรีหน้าสินค้าเป็นการ์ดเฉพาะจอ md+ (มือถือรูปเต็มจอ มุมเหลี่ยม) */
+@media (min-width: 42rem) {
+  .card-cap-wrap > .card-cap + .md\:rounded-card {
+    border-bottom-left-radius: var(--cap-r, var(--radius));
+    border-bottom-right-radius: var(--cap-r, var(--radius));
+  }
+}
+.card-hover:hover,
+.card-cap-wrap:has(> .card-hover:hover),
+.card-cap-wrap[data-hover] {
+  --cap-line: var(--aqua-splash);
+}
+/* เงาการ์ดของ HScroller เลื่อนไปพร้อมแถวด้วย scroll-driven animation (ทำงานบน compositor ตรงกับนิ้วทุกเฟรม)
+   ชื่อ timeline อยู่ในขอบเขตของแต่ละแถว (timeline-scope) หลายแถวในหน้าเดียวไม่ปนกัน · --hs-max = ระยะเลื่อนสุด จาก JS */
+@supports (animation-timeline: --a) {
+  .hs-scope {
+    timeline-scope: --hs-x;
+  }
+  .hs-track {
+    scroll-timeline: --hs-x inline;
+  }
+  .hs-ghost-layer {
+    animation: hs-ghost-slide linear both;
+    animation-timeline: --hs-x;
+  }
+}
+@keyframes hs-ghost-slide {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(calc(-1 * var(--hs-max, 0px)));
+  }
+}
+/* การ์ดในแถวเลื่อนข้างที่ใช้เงา (HScroller) — มุมล่างย่อตามช่วงท้ายเหมือน .cap */
+[data-cap] {
+  border-bottom-left-radius: var(--cap-r, var(--radius));
+  border-bottom-right-radius: var(--cap-r, var(--radius));
+}
+:is(.overflow-auto, .overflow-x-auto, .overflow-y-auto) .card-cap,
+/* ในแถวเลื่อนข้างใช้เงาการ์ดของ HScroller แทน */
+:is(.overflow-auto, .overflow-x-auto, .overflow-y-auto) .cap::before {
+  display: none;
+}
+@media print {
+  .card-cap,
+  .cap::before {
+    display: none;
+  }
+}
+
+/* รายละเอียดสินค้าแบบจัดรูปแบบ (ตัวแก้ไขหลังบ้าน + หน้าสินค้า) — HTML ผ่าน sanitizeRichText แล้ว มีแค่ p/div/br/b/i/u/span สี/img/ul/ol */
+.rich-text p,
+.rich-text div {
+  margin: 0;
+}
+.rich-text p + p,
+.rich-text div + p,
+.rich-text p + div {
+  margin-top: 0.75em;
+}
+.rich-text ul {
+  list-style: disc;
+  padding-left: 1.25rem;
+}
+.rich-text ol {
+  list-style: decimal;
+  padding-left: 1.25rem;
+}
+.rich-text img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 0.5em 0;
+  border-radius: var(--radius);
+}
+/* ตัวแก้ไขว่าง (contenteditable มักเหลือ <br> เลยใช้ :empty ไม่ได้) — data-empty ตั้งจาก richTextIsEmpty */
+.rich-editor[data-empty]::before {
+  content: attr(data-placeholder);
+  color: var(--muted);
+  pointer-events: none;
+  position: absolute;
+}
+.rich-editor {
+  position: relative;
+}
+

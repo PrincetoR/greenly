@@ -8,6 +8,10 @@ import { ArticleCard, ArticleCover, ArticleGrid } from '@/components/shop/articl
 import { BackButton } from '@/components/shop/back-button';
 import { buttonStyles } from '@/components/ui/button';
 
+// จำหน้านี้ไว้ทั้งวัน (เท่ากับจนกว่าจะปิดแอป/รีเฟรช — พี่ต่อ 2026-12-11) กลับมาขึ้นทันที แล้ว BackgroundRefresh ขอข้อมูลล่าสุดเงียบ ๆ ด้านหลัง
+// (action ที่ revalidatePath เช่นใส่ตะกร้าจะล้างให้เอง) — ตัวเลขต้องเขียนตรงในไฟล์ Next อ่านค่าแบบ static
+export const unstable_dynamicStaleTime = 86400;
+
 export async function generateMetadata({ params }: PageProps<'/articles/[slug]'>) {
   const { slug } = await params;
   const article = await findArticleBySlug(decodeSlug(slug));

@@ -24,15 +24,20 @@ export function HeroHeaderSync() {
       const fadeDistance = Math.max(1, rect.height * 0.3);
       content.style.opacity = String(Math.max(0, 1 - window.scrollY / fadeDistance));
       // "เส้นเดียวกันหดขึ้นมา": เส้นล่างของแถบเลื่อนขึ้นจนถึง header แล้วเส้น header รับช่วงต่อ — ก่อนหน้านั้น header ไม่มีเส้น (พี่ต่อสั่งย้ำ 2026-09-15)
-      root.classList.toggle('hero-at-top', rect.bottom > headerBottom + 0.5);
+      // สูง 0 = หน้าแรกถูกซ่อนอยู่ (กำลังโชว์โครงของหน้าอื่น) ต้องคืนเส้นให้ header
+      root.classList.toggle('hero-at-top', rect.height > 0 && rect.bottom > headerBottom + 0.5);
     };
     const onScroll = () => {
       if (!raf) raf = requestAnimationFrame(update);
     };
     update();
+    // การซ่อน/แสดงแถบไม่ยิง scroll หรือ resize ของ window
+    const observer = new ResizeObserver(onScroll);
+    observer.observe(band);
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', onScroll);
     return () => {
+      observer.disconnect();
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onScroll);
       if (raf) cancelAnimationFrame(raf);

@@ -16,7 +16,7 @@ import { settleMockPaymentAction } from '@/lib/actions/payments';
  */
 const GROUP_ICON = { qr: QrCode, card: CreditCard, bank: Building2, wallet: Wallet, intl: Globe, credit: Smartphone } as const;
 
-const mq = '(max-width: 767px)';
+const mq = '(max-width: 671px)'; // ตรงกับ md = 42rem ใน globals.css
 const subscribe = (cb: () => void) => {
   const m = window.matchMedia(mq);
   m.addEventListener('change', cb);
@@ -93,7 +93,7 @@ export function PaymentCheckout({
     // grid-cols-1 (minmax(0,1fr)) กัน track ถ่างตาม min-content ของลูกบนมือถือ
     <div className="mx-auto grid max-w-5xl grid-cols-1 gap-3 px-4 py-4 pb-[calc(8rem+env(safe-area-inset-bottom))] md:grid-cols-[300px_1fr] md:items-start md:gap-4 md:pb-8">
       {/* สรุปยอด — มือถือย่อเป็นแถวเดียว · จอใหญ่เป็นการ์ดเต็ม sticky */}
-      <aside className="rounded-card bg-surface p-4 border border-line md:sticky md:top-[calc(81px+var(--bar-h))] md:p-5">
+      <aside className="cap rounded-card bg-surface border border-line md:sticky md:top-[calc(81px+var(--bar-h))]"><div className="p-4 md:p-5">
         <div className="flex items-center justify-between gap-3 md:block">
           <div>
             <p className="text-xs text-muted">ยอดชำระ · {merchant}</p>
@@ -114,9 +114,9 @@ export function PaymentCheckout({
           ))}
           {items.length > 5 && <li>และอีก {items.length - 5} รายการ</li>}
         </ul>
-      </aside>
+      </div></aside>
 
-      <section className="rounded-card bg-surface border border-line">
+      <section className="cap rounded-card bg-surface border border-line">
         <div className="border-b border-line px-4 py-3 md:px-5 md:py-4">
           <h1 className="font-semibold">เลือกวิธีชำระเงิน</h1>
           <p className="text-xs text-muted">ลูกค้าจ่ายเท่ายอดที่แสดง ไม่มีค่าธรรมเนียมเพิ่ม · ข้อมูลการชำระเงินเข้ารหัสทั้งหมด</p>

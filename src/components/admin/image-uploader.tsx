@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState, useTransition } from 'react';
+import { useEffect, useRef, useState, useTransition } from 'react';
 import { uploadImage } from '@/lib/actions/upload';
 import { ProductImage } from '@/components/product-image';
 import { Button } from '@/components/ui/button';
@@ -10,8 +10,23 @@ import { ChevronLeft, ChevronRight, ImagePlus, Loader2, Trash2 } from 'lucide-re
  * อัปโหลดรูปหลายรูป — รูปแรกในลิสต์คือรูปปก
  * ส่งค่ากลับให้ฟอร์มผ่าน <input type="hidden" name="images"> หลายตัว
  */
-export function ImageUploader({ initial, max = 6, name = 'images' }: { initial: string[]; max?: number; /** ชื่อ field ใน FormData */ name?: string }) {
+export function ImageUploader({
+  initial,
+  max = 6,
+  name = 'images',
+  fit = 'cover',
+  hint,
+  onChange,
+}: {
+  /** แทนข้อความใต้ช่อง (ฟอร์มที่อยากให้สั้น) */ hint?: string;
+  /** contain = โชว์รูปทั้งใบไม่ครอป (สติกเกอร์ โลโก้ยาว ๆ) */ fit?: 'cover' | 'contain';
+  initial: string[];
+  max?: number;
+  /** ชื่อ field ใน FormData */ name?: string;
+  /** แจ้งรายการรูปปัจจุบัน (ให้ฟอร์มแสดงตัวอย่างสด) */ onChange?: (images: string[]) => void;
+}) {
   const [images, setImages] = useState(initial);
+  useEffect(() => onChange?.(images), [images, onChange]);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -51,13 +66,11 @@ export function ImageUploader({ initial, max = 6, name = 'images' }: { initial: 
         <input key={src} type="hidden" name={name} value={src} />
       ))}
 
-      <ul className="grid grid-cols-[repeat(auto-fill,minmax(6rem,1fr))] gap-3">
+      <ul className={`grid gap-3 ${fit === 'contain' ? 'grid-cols-[repeat(auto-fill,8rem)]' : 'grid-cols-[repeat(auto-fill,minmax(6rem,1fr))]'}`}>
         {images.map((src, i) => (
           <li key={src} className="group relative overflow-hidden rounded-lg border border-line">
-            <ProductImage src={src} alt={`รูปที่ ${i + 1}`} />
-            {i === 0 && max > 1 && (
-              <span className="absolute top-1 left-1 rounded-full bg-aqua px-2 py-0.5 text-[10px] font-bold text-white">รูปปก</span>
-            )}
+            <ProductImage src={src} alt={`รูปที่ ${i + 1}`} fit={fit} className={fit === 'contain' ? 'w-full bg-surface-alt p-2' : undefined} />
+            {i === 0 && max > 1 && <span className="absolute top-1 left-1 rounded-full bg-aqua px-2 py-0.5 text-[10px] font-bold text-white">รูปปก</span>}
             <div className="absolute inset-x-0 bottom-0 flex justify-center gap-1 bg-ink/60 p-1 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
               <IconBtn label="เลื่อนไปซ้าย" onClick={() => move(i, i - 1)} disabled={i === 0}>
                 <ChevronLeft className="size-4" aria-hidden />
@@ -74,26 +87,16 @@ export function ImageUploader({ initial, max = 6, name = 'images' }: { initial: 
 
         {images.length < max && (
           <li>
-            <label className="flex aspect-square cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed border-line text-muted transition-colors hover:border-aqua hover:text-aqua-deep">
+            <label className={`flex aspect-square cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed border-line text-muted transition-colors hover:border-aqua hover:text-aqua-deep`}>
               <span aria-hidden>{pending ? <Loader2 className="size-7 animate-spin" /> : <ImagePlus className="size-7" />}</span>
               <span className="text-xs">{pending ? 'กำลังอัปโหลด' : 'เพิ่มรูป'}</span>
-              <input
-                ref={inputRef}
-                type="file"
-                accept="image/jpeg,image/png,image/webp,image/gif"
-                multiple
-                className="sr-only"
-                disabled={pending}
-                onChange={(e) => onFiles(e.target.files)}
-              />
+              <input ref={inputRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple className="sr-only" disabled={pending} onChange={(e) => onFiles(e.target.files)} />
             </label>
           </li>
         )}
       </ul>
 
-      <p className="mt-2 text-xs text-muted">
-        JPG / PNG / WebP / GIF ไม่เกิน 5 MB{max > 1 ? ` · สูงสุด ${max} รูป · รูปแรกจะเป็นรูปปก (ชี้ที่รูปเพื่อจัดลำดับ)` : ' · 1 รูป (สี่เหลี่ยมจัตุรัสจะพอดีที่สุด)'}
-      </p>
+      <p className="mt-2 text-xs text-muted">{hint ?? <>JPG / PNG / WebP / GIF ไม่เกิน 5 MB{max > 1 ? ` · สูงสุด ${max} รูป · รูปแรกจะเป็นรูปปก (ชี้ที่รูปเพื่อจัดลำดับ)` : ' · 1 รูป'}</>}</p>
       {error && (
         <p className="mt-1 text-xs text-danger-ink" role="alert">
           {error}
@@ -103,17 +106,7 @@ export function ImageUploader({ initial, max = 6, name = 'images' }: { initial: 
   );
 }
 
-function IconBtn({
-  label,
-  onClick,
-  disabled,
-  children,
-}: {
-  label: string;
-  onClick: () => void;
-  disabled?: boolean;
-  children: React.ReactNode;
-}) {
+function IconBtn({ label, onClick, disabled, children }: { label: string; onClick: () => void; disabled?: boolean; children: React.ReactNode }) {
   return (
     <Button size="sm" variant="ghost" aria-label={label} onClick={onClick} disabled={disabled} className="h-7 px-2 text-white hover:bg-white/20">
       {children}

@@ -3,35 +3,25 @@ import { requireSession } from '@/lib/auth/session';
 import { roleCan } from '@/lib/auth/roles';
 import { listOrders } from '@/lib/db/orders';
 import { listProducts } from '@/lib/db/products';
-import { listCategories } from '@/lib/db/categories';
 import { loadPromotionContext } from '@/lib/promotions/service';
-import { promotionStatus, PROMOTION_STATUS_LABEL } from '@/lib/pricing/status';
+import { promotionStatus } from '@/lib/pricing/status';
 import { formatBaht } from '@/lib/money';
-import { formatRange } from '@/lib/datetime';
 import { parseRange, RANGES } from '@/lib/analytics/periods';
 import { salesReport } from '@/lib/analytics/sales';
-import { promotionReport } from '@/lib/analytics/promotions';
-import { categoryReport, topProducts } from '@/lib/analytics/categories';
 import { Card, CardHeader } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { Table, Td, Th } from '@/components/ui/table';
-import { BarChart, Delta, RangeTabs, Stat } from '@/components/admin/analytics';
-import { PromoTypeIcon } from '@/components/shop/promo-type-icon';
-import { ProductImage } from '@/components/product-image';
-import { RankSetting } from '@/components/admin/rank-setting';
+import { BarChart, RangeTabs, Stat } from '@/components/admin/analytics';
 
 export const metadata = { title: 'แดชบอร์ด' };
 
 /**
- * แดชบอร์ด = KPI 4 ใบ (กดไปดูรายละเอียด) + สถิติที่วิเคราะห์ได้จริง (พี่ต่อไม่เอารายการละเอียดซ้ำกับหน้าอื่น)
+ * แดชบอร์ด = KPI 4 ใบ (กดไปดูรายละเอียด) + การ์ดยอดขาย · เอาการ์ดโปรกระตุ้นยอด/หมวดขายดี/สินค้าขายดีออกแล้ว (พี่ต่อ 2026-12-11)
  * ช่วงเวลาเลือกผ่าน ?range=day|month|year — ทุกการ์ดสถิติใช้ช่วงเดียวกัน
  */
 export default async function AdminDashboard({ searchParams }: PageProps<'/admin'>) {
   const [session, sp] = await Promise.all([requireSession(), searchParams]);
-  const [orders, products, categories, ctx] = await Promise.all([listOrders(), listProducts(), listCategories(), loadPromotionContext()]);
+  const [orders, products, ctx] = await Promise.all([listOrders(), listProducts(), loadPromotionContext()]);
   const { settings, promotions, usage, now } = ctx;
   const range = parseRange(sp.range);
-  const ranks = settings.dashboard;
 
   const startOfToday = new Date(now);
   startOfToday.setHours(0, 0, 0, 0);
@@ -46,14 +36,7 @@ export default async function AdminDashboard({ searchParams }: PageProps<'/admin
   const canPromo = roleCan(session.role, 'promotion.manage');
 
   const sales = salesReport(orders, range, now);
-  const promo = promotionReport(orders, promotions, now, sales.window);
-  const cats = categoryReport(orders, products, categories, sales.window, sales.previousWindow);
-  const top = topProducts(orders, sales.window, ranks.topProducts);
   const hint = RANGES.find((r) => r.value === range)!.hint;
-  const shownCats = cats.slice(0, ranks.topCategories);
-  const bestCat = cats[0]?.revenue > 0 ? cats[0].category.id : null;
-  // ป้าย "ขายน้อยสุด" ติดเฉพาะเมื่อแสดงครบทุกหมวด — ถ้าตัดที่ N อันดับ ตัวท้ายที่เห็นไม่ใช่ตัวที่ขายน้อยสุดจริง
-  const worstCat = shownCats.length === cats.length && cats.length > 1 && cats[cats.length - 1].revenue < (cats[0]?.revenue ?? 0) ? cats[cats.length - 1].category.id : null;
 
   return (
     // ระยะระหว่างการ์ดทุกช่องเท่ากัน 12px (เท่าการ์ดหน้าร้าน — พี่ต่อสั่ง) · gap คอลัมน์ซ้าย/ขวายัง 16
@@ -80,129 +63,6 @@ export default async function AdminDashboard({ searchParams }: PageProps<'/admin
         </div>
       </Card>
 
-      {/* โปรโมชันกระตุ้นยอดขายได้ไหม */}
-      <Card>
-        {/* ไม่มีแถวสรุปรวม (สัดส่วนออเดอร์ที่ใช้โปร / AOV / ส่วนลดรวม) — พี่ต่อ: เป็นค่าเฉลี่ยรวม ไม่ใช่ข้อมูลเฉพาะโปร ดูแล้วงง เอาเฉพาะตารางรายโปร */}
-        <CardHeader
-          title={`โปรโมชันกระตุ้นยอดขาย ${ranks.topPromotions} อันดับ`}
-          description="เรียงตามยอดขายจากโปร · เทียบยอดขาย/วัน ระหว่างโปรกับช่วงก่อนเริ่ม (ยังไม่ตัดปัจจัยอื่น)"
-          action={<RankSetting field="topPromotions" value={ranks.topPromotions} label="โปรโมชัน" />}
-        />
-        {promo.items.length === 0 ? (
-          <p className="px-5 py-4 text-sm text-muted">ไม่มีโปรโมชันที่เปิดในช่วงนี้</p>
-        ) : (
-          <div className="p-5">
-            <Table>
-              <thead>
-                <tr>
-                  <Th>โปรโมชัน</Th>
-                  <Th className="text-right whitespace-nowrap">ออเดอร์ที่ใช้</Th>
-                  <Th className="text-right whitespace-nowrap">ยอดขายจากโปร</Th>
-                  <Th className="text-right whitespace-nowrap">ส่วนลดที่ให้</Th>
-                  <Th className="text-right whitespace-nowrap">ยอดขาย/วัน</Th>
-                  <Th className="whitespace-nowrap">เทียบก่อนโปร</Th>
-                </tr>
-              </thead>
-              <tbody>
-                {promo.items.slice(0, ranks.topPromotions).map((it) => {
-                  const st = promotionStatus(it.promotion, now, usage[it.promotion.id]);
-                  return (
-                    <tr key={it.promotion.id}>
-                      <Td>
-                        <div className="flex items-center gap-2">
-                          <PromoTypeIcon type={it.promotion.type} className="size-4 shrink-0 text-muted" />
-                          <div className="min-w-0">
-                            {canPromo ? (
-                              <Link href={`/admin/promotions/${it.promotion.id}`} className="block truncate font-medium hover:underline">
-                                {it.promotion.name}
-                              </Link>
-                            ) : (
-                              <p className="truncate font-medium">{it.promotion.name}</p>
-                            )}
-                            <p className="mt-0.5 flex items-center gap-2 text-xs text-muted whitespace-nowrap">
-                              <Badge tone={st === 'live' ? 'ok' : 'neutral'}>{PROMOTION_STATUS_LABEL[st]}</Badge>
-                              {formatRange(it.promotion.startsAt, it.promotion.endsAt)}
-                            </p>
-                          </div>
-                        </div>
-                      </Td>
-                      <Td className="text-right tabular-nums">{it.orders.toLocaleString('th-TH')}</Td>
-                      <Td className="text-right font-medium tabular-nums">{formatBaht(it.revenue)}</Td>
-                      <Td className="text-right text-accent tabular-nums whitespace-nowrap">{it.discount > 0 ? `−${formatBaht(it.discount)}` : '—'}</Td>
-                      <Td className="text-right tabular-nums whitespace-nowrap">
-                        {formatBaht(it.perDayDuring)}
-                        <span className="block text-xs text-muted">ก่อนโปร {formatBaht(it.perDayBefore)}</span>
-                      </Td>
-                      <Td>
-                        <Delta value={it.uplift} label="" />
-                      </Td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </Table>
-          </div>
-        )}
-      </Card>
-
-      {/* min-w-0 ที่ card: ไม่งั้น track ของ grid ถ่างตามชื่อหมวด/สินค้าที่ยาว (truncate ไม่ทำงาน) จนหน้าเลื่อนข้างได้บนมือถือ */}
-      <div className="grid gap-3 lg:grid-cols-2">
-        {/* หมวดหมู่ขายดี / ขายไม่ดี */}
-        <Card className="min-w-0">
-          <CardHeader
-            title={`หมวดหมู่ขายดี ${ranks.topCategories} อันดับ`}
-            description={`ตามรายได้ ${hint} · เทียบช่วงก่อนหน้า · ไม่นับของแถม`}
-            action={<RankSetting field="topCategories" value={ranks.topCategories} label="หมวดหมู่" />}
-          />
-          <ol className="flex flex-col gap-4 p-5">
-            {shownCats.map((c) => (
-              <li key={c.category.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1">
-                <p className="flex min-w-0 items-center gap-2 text-sm font-medium">
-                  <span className="truncate">{c.category.name}</span>
-                  {c.category.id === bestCat && <Badge tone="ok">ขายดีสุด</Badge>}
-                  {c.category.id === worstCat && <Badge tone="warn">ขายน้อยสุด</Badge>}
-                </p>
-                <p className="text-sm font-semibold tabular-nums">{formatBaht(c.revenue)}</p>
-                <div className="col-span-2 h-2 overflow-hidden rounded-full bg-surface-alt" aria-hidden>
-                  <div className="h-full rounded-full bg-aqua" style={{ width: `${c.share}%` }} />
-                </div>
-                <p className="text-xs text-muted">
-                  {c.share.toLocaleString('th-TH', { maximumFractionDigits: 1 })}% · {c.qty.toLocaleString('th-TH')} ชิ้น · {c.orders.toLocaleString('th-TH')} ออเดอร์
-                </p>
-                <Delta value={c.change} label="" />
-              </li>
-            ))}
-          </ol>
-        </Card>
-
-        {/* สินค้าขายดี */}
-        <Card className="min-w-0">
-          <CardHeader
-            title={`สินค้าขายดี ${ranks.topProducts} อันดับ`}
-            description={`ตามจำนวนชิ้นที่ขายได้ ${hint}`}
-            action={<RankSetting field="topProducts" value={ranks.topProducts} label="สินค้า" />}
-          />
-          {top.length === 0 ? (
-            <p className="p-5 text-sm text-muted">ยังไม่มีออเดอร์ในช่วงนี้</p>
-          ) : (
-            <ol className="flex flex-col gap-4 p-5">
-              {top.map((p, i) => (
-                <li key={p.productId} className="flex items-center gap-3">
-                  <span className="w-5 shrink-0 text-center text-sm font-bold text-muted tabular-nums">{i + 1}</span>
-                  <ProductImage src={p.image} alt="" className="size-12 rounded-md border border-line" />
-                  <div className="min-w-0 flex-1">
-                    <Link href={`/admin/products/${p.productId}`} className="block truncate text-sm font-medium hover:underline">
-                      {p.name}
-                    </Link>
-                    <p className="text-xs text-muted">{p.qty.toLocaleString('th-TH')} ชิ้น</p>
-                  </div>
-                  <p className="text-sm font-semibold tabular-nums">{formatBaht(p.revenue)}</p>
-                </li>
-              ))}
-            </ol>
-          )}
-        </Card>
-      </div>
     </div>
   );
 }
@@ -215,12 +75,12 @@ function Kpi({ label, value, sub, href, tone }: { label: string; value: string; 
       {sub && <p className="text-xs text-muted">{sub}</p>}
     </>
   );
-  const cls = 'block rounded-card bg-surface p-4 border border-line';
+  const cls = 'cap block rounded-card bg-surface border border-line';
   return href ? (
-    <Link href={href} className={`${cls} card-hover`}>
+    <Link href={href} className={`${cls} card-hover`}><div className="p-4">
       {body}
-    </Link>
+    </div></Link>
   ) : (
-    <div className={cls}>{body}</div>
+    <div className={cls}><div className="p-4">{body}</div></div>
   );
 }

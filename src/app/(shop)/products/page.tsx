@@ -5,6 +5,10 @@ import { matchesScope } from '@/lib/pricing/quote';
 import { ProductListing, parseSort } from '@/components/shop/product-listing';
 import { PromoProductCard } from '@/components/shop/promo-product-card';
 
+// จำหน้านี้ไว้ทั้งวัน (เท่ากับจนกว่าจะปิดแอป/รีเฟรช — พี่ต่อ 2026-12-11) กลับมาขึ้นทันที แล้ว BackgroundRefresh ขอข้อมูลล่าสุดเงียบ ๆ ด้านหลัง
+// (action ที่ revalidatePath เช่นใส่ตะกร้าจะล้างให้เอง) — ตัวเลขต้องเขียนตรงในไฟล์ Next อ่านค่าแบบ static
+export const unstable_dynamicStaleTime = 86400;
+
 export const metadata = { title: 'สินค้าทั้งหมด' };
 
 export default async function ProductsPage({ searchParams }: PageProps<'/products'>) {
@@ -27,6 +31,8 @@ export default async function ProductsPage({ searchParams }: PageProps<'/product
       q={q}
       sort={sort}
       basePath="/products"
+      promoId={promo?.id}
+      version={ctx.now.getTime()}
       renderCard={(p, i) => <PromoProductCard key={p.id} product={p} ctx={ctx} priority={i < 4} />}
     />
   );

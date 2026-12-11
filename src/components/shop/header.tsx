@@ -5,12 +5,13 @@ import { usePathname } from 'next/navigation';
 import { useState } from 'react';
 import { Heart, LayoutDashboard, Menu, Package, ShoppingCart, User, X } from 'lucide-react';
 import { cn } from '@/lib/cn';
-import { isAdminMenuActive, type AdminMenuItem } from '@/lib/auth/roles';
+import { isAccountingPath, isAdminMenuActive, type AdminMenuItem } from '@/lib/auth/roles';
 import { logout } from '@/lib/actions/auth';
 import { SideNavIcon, sideNavRow } from '@/components/side-nav';
+import { SideIcon } from '@/components/side-icons';
 import { TopLine } from './top-line';
+import { SearchLens } from './search-lens';
 import { DeliveryTagline } from './delivery-tagline';
-import { StatusBarTuck } from './status-bar-tuck';
 
 const NAV = [
   { href: '/products', label: 'สินค้าทั้งหมด' },
@@ -20,15 +21,15 @@ const NAV = [
 /** โผล่เฉพาะเมื่อ login หลังบ้านอยู่ (admin/staff) — layout ฝั่ง server เป็นคนตัดสิน */
 const STAFF_NAV = { href: '/admin', label: 'การจัดการ' } as const;
 const ACCOUNTING_NAV = { href: '/admin/accounting', label: 'บัญชี' } as const;
-type NavItem = (typeof NAV)[number] | typeof STAFF_NAV | typeof ACCOUNTING_NAV;
+type NavItem = { href: string; label: string };
 
 /**
  * หัวเว็บฝั่งลูกค้า
  * แถบสถานะบนสุด (แบบ Shopee, จอ md+): ขวา = รายการโปรด · ประวัติการสั่งซื้อ · ชื่อผู้ใช้ (หรือ guest) — เลื่อนไปกับหน้า
  * แถบหลัก (sticky): โลโก้ · เมนู · การจัดการ/บัญชี (พนักงาน) · ตะกร้า (ขวาสุด)
- * มือถือ (พี่ต่อสั่ง 2026-09-15): หน้าร้าน = ตะกร้าอย่างเดียว (นำทางด้วยแถบเมนูล่าง MobileTabBar) · หน้าหลังบ้าน = ตะกร้า + ปุ่มเมนู (hamburger)
+ * มือถือ: หน้าร้าน = โปรไฟล์ + ตะกร้า (นำทางด้วยแถบเมนูล่าง MobileTabBar) · หน้าหลังบ้าน = ตะกร้า + ปุ่มเมนู (hamburger)
  * → drawer มือถือจึงเปิดได้เฉพาะหลังบ้าน และมีแค่เมนูหลังบ้าน + ออกจากระบบ (ไม่มีเมนูหน้าร้าน/บัญชี/หมวดหมู่ — แถบเมนูล่างทำหน้าที่แทน)
- * หลังบ้านใช้ header ตัวนี้ด้วย — เมนู "การจัดการ" active และเส้นแนวตั้งตรงกับ card เมนูหลังบ้าน
+ * หลังบ้านใช้ header ตัวนี้ด้วย — เมนู "การจัดการ" active
  */
 export function ShopHeader({
   storeName,
@@ -38,6 +39,7 @@ export function ShopHeader({
   isStaff = false,
   previewAdmin = false,
   showAccounting = false,
+  accountingHref = ACCOUNTING_NAV.href,
   userName,
   adminItems,
 }: {
@@ -47,10 +49,12 @@ export function ShopHeader({
   wishlistCount: number;
   /** login หลังบ้านอยู่ → แสดงเมนู "การจัดการ" */
   isStaff?: boolean;
-  /** โหมดพัฒนา: guest เห็นเมนูการจัดการด้วย (ตะกร้ายังอยู่) */
+  /** โหมดพัฒนา: guest เห็นเมนูการจัดการบนจอใหญ่ด้วย (มือถือไม่แสดง) */
   previewAdmin?: boolean;
-  /** มีสิทธิ์การเงิน → เมนู "บัญชี" ต่อท้ายการจัดการ */
+  /** มีสิทธิ์หน้าใดหน้าหนึ่งในเมนูบัญชี (การเงิน/คำสั่งซื้อ/ผู้ใช้) → เมนู "บัญชี" ต่อท้ายการจัดการ */
   showAccounting?: boolean;
+  /** หน้าแรกของเมนูบัญชีที่คนนี้เข้าได้ — ไม่มีสิทธิ์การเงินจะเริ่มที่คำสั่งซื้อ */
+  accountingHref?: string;
   /** ชื่อที่แสดงของบัญชีที่ login (เช่น ผู้ดูแลระบบ) · ไม่มี = ยังไม่ login → "เข้าสู่ระบบ" พาไปบาน login ในโปรไฟล์ */
   userName?: string | null;
   /** หน้าหลังบ้านส่งเมนู (กรองสิทธิ์แล้ว) มาใส่ drawer มือถือ — จอใหญ่เมนูอยู่ใน card ซ้ายของ AdminShell */
@@ -60,6 +64,7 @@ export function ShopHeader({
   const [open, setOpen] = useState(false);
   // อยู่หน้าหลังบ้าน (layout admin ส่งเมนูมา) → มือถือมี hamburger
   const onAdmin = Boolean(adminItems);
+  const onProfile = ['/account', '/orders', '/order/', '/wishlist'].some((p) => pathname.startsWith(p));
 
   // ปิด drawer ทุกครั้งที่เปลี่ยนหน้า — ปรับ state ระหว่าง render ตามแนวทาง React แทน useEffect
   const [seenPath, setSeenPath] = useState(pathname);
@@ -70,11 +75,11 @@ export function ShopHeader({
 
   return (
     <>
+      <SearchLens />
       {/* เส้นสีแบรนด์ตรึงบนสุด + วิ่งตอนโหลดหน้า */}
       <TopLine />
-      {/* แถบสถานะค้างบนจอ (พี่ต่อสั่ง) หดเฉพาะตอนฝืนเลื่อนที่ก้นหน้า — ของ sticky ข้างล่างบวก --bar-h */}
-      <StatusBarTuck />
-      <div className="status-bar sticky top-0 z-[41] hidden bg-sea-bar text-xs text-white transition-transform duration-200 motion-reduce:transition-none md:block">
+      {/* แถบสถานะค้างบนจอตลอด ไม่หดแม้เลื่อนสุดหน้า (พี่ต่อ 2026-12-10) — ของ sticky ข้างล่างบวก --bar-h */}
+      <div className="status-bar sticky top-0 z-[41] hidden bg-sea-bar text-xs font-medium text-white md:block">
         {/* เว้นบน-ล่าง 2px — แถบสูง 24px */}
         <div className="mx-auto flex max-w-6xl items-end px-4 py-0.5 leading-5">
           {tagline && <DeliveryTagline text={tagline} />}
@@ -90,7 +95,7 @@ export function ShopHeader({
                 ประวัติการสั่งซื้อ
               </Link>
             )}
-            <Link href={userName ? '/account' : '/account?login=1'} className="flex items-center gap-1 font-medium hover:underline">
+            <Link href={userName ? '/account' : '/account?login=1'} className="flex items-center gap-1 hover:underline">
               <User className="size-3.5" aria-hidden />
               {userName ?? 'เข้าสู่ระบบ'}
             </Link>
@@ -114,14 +119,9 @@ export function ShopHeader({
     {/* พื้นทึบ ไม่ใช้ backdrop-blur — ตอนแบนเนอร์ใหญ่เลื่อนมุดใต้ header การเบลอต้องคำนวณใหม่ทุกเฟรม ทำให้กระตุก (พี่ต่อเห็นตอนเลื่อนไปหมวดหมู่) */}
     <header className="site-header sticky top-[var(--bar-h)] z-40 border-b border-line bg-surface transition-[top] duration-200 motion-reduce:transition-none">
       <div className="mx-auto flex h-16 max-w-6xl items-center gap-2 px-4">
-        {/*
-         * เส้นแนวตั้งร่วมกับหน้ารายการสินค้า (จอ md+):
-         * กล่องซ้ายกว้าง = --aside-w และดันเมนูแรกไปชิดขวา → ขอบขวา "สินค้าทั้งหมด" = ขอบขวา card หมวดหมู่
-         * เมนูถัดไปห่าง 4px + padding 12 → ข้อความ "โปรโมชัน" เริ่มตรงขอบซ้ายของการ์ดสินค้า/ช่องค้นหา
-         * ทุกเมนูกว้างตามข้อความ padding ซ้าย-ขวาเท่ากัน · โลโก้ยาวเกินจะถูกตัด
-         */}
+        {/* เมนูต่อจากโลโก้เลย — เดิมยืดตามความกว้างแผงหมวดหมู่ พอชื่อร้านสั้นจะเหลือช่องว่างกว้าง (พี่ต่อ 2026-12-09) */}
         <nav aria-label="เมนูหลัก" className={cn('flex min-w-0 items-center', (isStaff || previewAdmin) && 'flex-1')}>
-          <div className="flex min-w-0 items-center md:w-[var(--aside-w)] md:shrink-0 md:justify-between md:gap-2">
+          <div className="flex min-w-0 items-center md:gap-5">
             {/* โลโก้สองเฉด โดยเน้นสองตัวท้ายของชื่อร้าน */}
             <Link href="/" className="flex min-w-0 items-center text-3xl font-bold tracking-tight text-brand">
               <span className="truncate">
@@ -146,19 +146,30 @@ export function ShopHeader({
           {(isStaff || previewAdmin) && (
             <div className="ml-auto hidden items-center gap-1 md:flex">
               <NavLink item={STAFF_NAV} pathname={pathname} />
-              {showAccounting && <NavLink item={ACCOUNTING_NAV} pathname={pathname} />}
+              {showAccounting && <NavLink item={{ ...ACCOUNTING_NAV, href: accountingHref }} pathname={pathname} />}
             </div>
           )}
         </nav>
 
         {/* ไม่มีช่องค้นหาใน header (พี่ต่อไม่ชอบ) — ค้นหาได้ในหน้ารายการสินค้า · ไม่มี hover effect */}
         <div className="ml-auto flex items-center">
-          {/* มือถือ: แถบล่างยังต้องมีโปรไฟล์ ทางเข้าการจัดการของโหมดพัฒนาจึงอยู่ข้างตะกร้า */}
-          {previewAdmin && (
+          {/* มือถือ: [การจัดการ] [โปรไฟล์] [ตะกร้า] (พี่ต่อ 2026-12-09: แถบล่างช่องขวาสุดเป็นบทความ) · การจัดการแสดงเฉพาะตอน login พนักงาน แม้โหมดพัฒนา · หลังบ้านเข้าเมนูด้วย hamburger อยู่แล้ว */}
+          {isStaff && !onAdmin && (
             <Link href="/admin" aria-label="การจัดการ" className="flex size-9 items-center justify-center text-ink md:hidden">
               <LayoutDashboard className="size-5" aria-hidden />
             </Link>
           )}
+          <Link
+            href="/account"
+            aria-label="โปรไฟล์"
+            data-profile-icon
+            aria-current={onProfile ? 'page' : undefined}
+            className={cn('flex size-9 items-center justify-center md:hidden', onProfile ? 'text-brand' : 'text-ink')}
+          >
+            <span className={cn('tab-icon flex [&>svg]:size-[22px]!', onProfile && 'tab-icon-play')}>
+              <SideIcon name="profile" />
+            </span>
+          </Link>
           {/* ตะกร้าแสดงทุกบัญชีทุกหน้า (พี่ต่อ 2026-12-08: ยังไม่ต้องซ่อน) */}
           <Link
             href="/cart"
@@ -181,8 +192,9 @@ export function ShopHeader({
             aria-expanded={open}
             aria-controls="mobile-menu"
             aria-label={open ? 'ปิดเมนู' : 'เปิดเมนู'}
-            className={cn('size-9 items-center justify-center md:hidden', onAdmin ? 'flex' : 'hidden')}
+            className={cn('size-9 items-center justify-center min-[48rem]:hidden', onAdmin ? 'flex' : 'hidden')}
           >
+            {/* หลังบ้านไม่มีแผงเมนูต่ำกว่า 768 (ดู AdminShell) จึงมีปุ่มนี้ถึง 767 แม้ md = 672 */}
             {open ? <X className="size-5" aria-hidden /> : <Menu className="size-5" aria-hidden />}
           </button>
         </div>
@@ -190,7 +202,7 @@ export function ShopHeader({
 
       {/* drawer มือถือ — เปิดได้เฉพาะหลังบ้าน: เมนูหลังบ้าน (แดชบอร์ด … ตั้งค่าร้าน) + ออกจากระบบ เท่านั้น ไม่มีหัวข้อ/เมนูหน้าร้าน (พี่ต่อสั่ง 2026-09-15) */}
       {adminItems && (
-        <div id="mobile-menu" hidden={!open} className="border-t border-line bg-surface px-4 py-4 md:hidden">
+        <div id="mobile-menu" hidden={!open} className="border-t border-line bg-surface px-4 py-4 min-[48rem]:hidden">
           <nav aria-label="เมนูหลังบ้าน (มือถือ)" className="flex flex-col">
             {adminItems.map(({ href, label, icon }) => {
               const active = isAdminMenuActive(href, pathname);
@@ -215,16 +227,22 @@ export function ShopHeader({
 }
 
 function NavLink({ item, pathname, className }: { item: NavItem; pathname: string; className?: string }) {
-  // บัญชีมีเมนูของตัวเอง — "การจัดการ" ต้องไม่ติดสถานะเลือกพร้อมกัน
-  const active = pathname.startsWith(item.href) && !(item.href === STAFF_NAV.href && pathname.startsWith(ACCOUNTING_NAV.href));
+  // บัญชีมีเมนูของตัวเอง (เงิน · คำสั่งซื้อ · จัดส่ง · การชำระเงิน · ผู้ใช้) — "การจัดการ" ต้องไม่ติดสถานะเลือกพร้อมกัน
+  const active =
+    item.label === ACCOUNTING_NAV.label
+      ? isAccountingPath(pathname)
+      : item.href === STAFF_NAV.href
+        ? pathname.startsWith(item.href) && !isAccountingPath(pathname)
+        : pathname.startsWith(item.href);
   return (
     <Link
       href={item.href}
       aria-current={active ? 'page' : undefined}
-      // ตัวอักษรสีปกติ เมนูที่เลือกบอกด้วยเส้นใต้หนาสีหลักต่อท้ายด้วยจุดกลมหนาเท่าเส้น กว้างรวมเท่าข้อความ (พี่ต่อสั่ง 2026-12-08) · ::after = เส้น ::before = จุด ไม่กระทบระยะ
+      // เมนูที่เลือกบอกด้วยเส้นใต้หนาสีหลักต่อท้ายด้วยจุดกลม (พี่ต่อ 2026-12-08) · ::after = เส้น ::before = จุด ไม่กระทบระยะ · อนิเมชันอยู่ที่ .nav-mark
+      // hover เปลี่ยนแค่สีตัวอักษร ไม่โชว์เส้นจาง (พี่ต่อ 2026-12-09)
       className={cn(
-        'relative px-3 py-2 text-sm font-medium whitespace-nowrap text-ink after:absolute after:right-[18px] after:bottom-[3px] after:left-3 after:h-[3px] after:rounded-full after:transition-colors before:absolute before:right-3 before:bottom-[3px] before:size-[3px] before:rounded-full before:transition-colors',
-        active ? 'after:bg-aqua before:bg-aqua' : 'hover:after:bg-aqua/40 hover:before:bg-aqua/40',
+        'nav-mark relative px-3 py-2 text-sm font-medium whitespace-nowrap text-ink hover:text-aqua-deep after:absolute after:right-[18.5px] after:bottom-[7px] after:left-3 after:h-[3px] after:rounded-full before:absolute before:right-3 before:bottom-[7px] before:size-1 before:translate-y-[0.5px] before:scale-[0.875] before:rounded-full',
+        active && 'after:bg-aqua/75 before:bg-aqua/75',
         className,
       )}
     >

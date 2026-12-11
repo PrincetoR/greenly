@@ -32,7 +32,8 @@ export default async function UsersPage({ searchParams }: PageProps<'/admin/user
 
       <ul className="flex flex-col gap-3">
         {users.map((u) => (
-          <li key={u.id} className="flex flex-wrap items-center gap-3 rounded-card bg-surface p-4 border border-line">
+          <li key={u.id} className="cap rounded-card bg-surface border border-line">
+            <div className="flex flex-wrap items-center gap-3 p-4">
             <div className="min-w-0 flex-1 basis-52">
               <p className="flex flex-wrap items-center gap-2 font-medium">
                 {u.name}
@@ -51,6 +52,7 @@ export default async function UsersPage({ searchParams }: PageProps<'/admin/user
                 {u.active ? 'ปิดใช้งาน' : 'เปิดใช้งาน'}
               </Button>
             </form>
+          </div>
           </li>
         ))}
       </ul>

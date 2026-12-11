@@ -1,5 +1,6 @@
 'use client';
 
+import { categoryOptionIcon } from '@/components/category-option-icon';
 import { useMemo, useState } from 'react';
 import { cn } from '@/lib/cn';
 import { Select } from '@/components/ui/select';
@@ -38,8 +39,8 @@ export function ProductPicker({
   return (
     <div className="rounded-lg border border-line">
       <div className="flex flex-wrap items-center gap-2 border-b border-line p-2">
-        <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="ค้นหาชื่อ / SKU" aria-label="ค้นหาสินค้า" className="min-w-0 flex-1" />
-        <Select value={cat} onChange={setCat} aria-label="กรองหมวดหมู่" className="shrink-0" options={[{ value: '', label: 'ทุกหมวด' }, ...categories.map((c) => ({ value: c.id, label: c.name }))]} />
+        <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="ค้นหาชื่อ / รหัสสินค้า" aria-label="ค้นหาสินค้า" className="h-10 min-w-0 flex-1" />
+        <Select muted value={cat} onChange={setCat} aria-label="กรองหมวดหมู่" className="h-10 shrink-0" options={[{ value: '', label: 'ทุกหมวด', icon: categoryOptionIcon() }, ...categories.map((c) => ({ value: c.id, label: c.name, icon: categoryOptionIcon(c.icon) }))]} />
         <button
           type="button"
           onClick={() => onChange(allShownSelected ? selected.filter((id) => !shown.some((p) => p.id === id)) : [...new Set([...selected, ...shown.map((p) => p.id)])])}

@@ -1,5 +1,5 @@
 import 'server-only';
-import { and, count, eq, gte, ilike, inArray, or, sql, type SQL } from 'drizzle-orm';
+import { and, count, eq, gte, ilike, inArray, notInArray, or, sql, type SQL } from 'drizzle-orm';
 import type { Product } from '@/lib/types';
 import { db, type DbOrTx } from './client';
 import { newId, nowIso } from './ids';
@@ -62,6 +62,70 @@ export async function findProduct(id: string): Promise<Product | undefined> {
 export async function findProductBySlug(slug: string): Promise<Product | undefined> {
   const [r] = await db().select().from(products).where(eq(products.slug, slug));
   return r && toProduct(r);
+}
+
+export async function countProducts(): Promise<number> {
+  const [row] = await db().select({ n: count() }).from(products);
+  return Number(row?.n ?? 0);
+}
+
+/** สินค้าที่ติ๊กสติกเกอร์นี้ไว้รายตัว (สติกเกอร์แบบใช้กับทุกสินค้าไม่ถูกเก็บในสินค้า) */
+export async function listProductsWithStamp(stampId: string): Promise<Product[]> {
+  const rows = await db().select().from(products).where(sql`${products.stampIds} ? ${stampId}`);
+  return rows.map(toProduct).sort((a, b) => a.name.localeCompare(b.name, 'th'));
+}
+
+/** เงื่อนไขชุดเดียวของการ์ด "เพิ่มสินค้า" — ค้นทีละหน้า กับ "เพิ่มทั้งหมด" ต้องได้ชุดเดียวกัน */
+function withoutStampWhere(stampId: string, q: string, exclude: string[], categoryId: string): SQL {
+  const where: SQL[] = [sql`not (${products.stampIds} ? ${stampId})`];
+  if (categoryId) where.push(eq(products.categoryId, categoryId));
+  // หน้าเพิ่มสติกเกอร์ยังไม่มี id — ตัวที่เลือกไว้ในหน้า (ยังไม่บันทึก) ส่งมาให้ตัดออก
+  if (exclude.length) where.push(notInArray(products.id, exclude));
+  const text = q.trim();
+  if (text) {
+    const p = likePattern(text);
+    where.push(or(ilike(products.name, p), ilike(products.sku, p))!);
+  }
+  return and(...where)!;
+}
+
+/** สินค้าที่ยังไม่ได้ติ๊กสติกเกอร์นี้ (การ์ด "เพิ่มสินค้า" ในหน้าแก้ไขสติกเกอร์) — ใหม่สุดก่อน ทีละ `limit` · total = ทั้งชุดที่ตรงเงื่อนไข */
+export async function searchProductsWithoutStamp(stampId: string, q: string, limit: number, exclude: string[] = [], categoryId = ''): Promise<{ items: Product[]; more: boolean; total: number }> {
+  const where = withoutStampWhere(stampId, q, exclude, categoryId);
+  const [rows, [{ n }]] = await Promise.all([db().select().from(products).where(where).orderBy(sql`${products.createdAt} desc`).limit(limit + 1), db().select({ n: count() }).from(products).where(where)]);
+  return { items: rows.slice(0, limit).map(toProduct), more: rows.length > limit, total: n };
+}
+
+/** ทั้งชุดที่ตรงเงื่อนไข (ปุ่ม "เพิ่มทั้งหมด") — ใหม่สุดก่อน ไม่เกิน `cap` ตัว */
+export async function listProductsWithoutStamp(stampId: string, q: string, exclude: string[] = [], categoryId = '', cap = 5000): Promise<Product[]> {
+  const rows = await db().select().from(products).where(withoutStampWhere(stampId, q, exclude, categoryId)).orderBy(sql`${products.createdAt} desc`).limit(cap);
+  return rows.map(toProduct);
+}
+
+/** แปะสติกเกอร์ให้สินค้า (ตัวที่มีอยู่แล้วข้าม) · คืนจำนวนที่เพิ่ม */
+export async function attachStamp(stampId: string, productIds: string[]): Promise<number> {
+  if (productIds.length === 0) return 0;
+  const rows = await db()
+    .update(products)
+    .set({ stampIds: sql`${products.stampIds} || jsonb_build_array(${stampId}::text)`, updatedAt: new Date() })
+    .where(and(inArray(products.id, productIds), sql`not (${products.stampIds} ? ${stampId})`))
+    .returning({ id: products.id });
+  return rows.length;
+}
+
+/** ถอดสติกเกอร์ออกจากสินค้า — ไม่ระบุสินค้า = ทุกตัวที่ผูกไว้ · คืนจำนวนที่ถอด */
+export async function detachStamp(stampId: string, productIds?: string[]): Promise<number> {
+  const where = [sql`${products.stampIds} ? ${stampId}`];
+  if (productIds) {
+    if (productIds.length === 0) return 0;
+    where.push(inArray(products.id, productIds));
+  }
+  const rows = await db()
+    .update(products)
+    .set({ stampIds: sql`${products.stampIds} - ${stampId}::text`, updatedAt: new Date() })
+    .where(and(...where))
+    .returning({ id: products.id });
+  return rows.length;
 }
 
 export async function findProductsByIds(ids: string[]): Promise<Product[]> {

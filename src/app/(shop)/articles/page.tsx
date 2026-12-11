@@ -5,6 +5,10 @@ import { ArticleCard, ArticleGrid } from '@/components/shop/article-card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { buttonStyles } from '@/components/ui/button';
 
+// จำหน้านี้ไว้ทั้งวัน (เท่ากับจนกว่าจะปิดแอป/รีเฟรช — พี่ต่อ 2026-12-11) กลับมาขึ้นทันที แล้ว BackgroundRefresh ขอข้อมูลล่าสุดเงียบ ๆ ด้านหลัง
+// (action ที่ revalidatePath เช่นใส่ตะกร้าจะล้างให้เอง) — ตัวเลขต้องเขียนตรงในไฟล์ Next อ่านค่าแบบ static
+export const unstable_dynamicStaleTime = 86400;
+
 export const metadata = { title: 'บทความ' };
 
 /** รายการบทความทั้งหมดที่เผยแพร่แล้ว — ใหม่สุดขึ้นก่อน (บทความตั้งเวลาไว้ล่วงหน้ายังไม่ขึ้น) */

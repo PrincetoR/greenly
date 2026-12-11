@@ -22,9 +22,9 @@ export default async function LoginPage({ searchParams }: PageProps<'/admin/logi
           <h1 className="mt-2 text-2xl font-bold">{storeName}</h1>
           <p className="text-sm text-muted">ระบบหลังบ้าน</p>
         </div>
-        <div className="mt-6 rounded-card bg-surface p-6 border border-line">
+        <div className="cap mt-6 rounded-card bg-surface border border-line"><div className="p-6">
           <LoginForm next={typeof next === 'string' ? next : undefined} />
-        </div>
+        </div></div>
         {/* รหัสบัญชีสาธิตโชว์เฉพาะโหมดสาธิต — production ต้องสร้างบัญชีจริงด้วย npm run admin:create */}
         {isDemo() && (
           <p className="mt-4 text-center text-xs text-muted">

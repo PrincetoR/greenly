@@ -15,6 +15,27 @@
       "when": 1796683018855,
       "tag": "0001_product_url_from_sku",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796828971524,
+      "tag": "0002_dizzy_talisman",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796838350859,
+      "tag": "0003_certain_toxin",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796839859633,
+      "tag": "0004_windy_hellfire_club",
+      "breakpoints": true
     }
   ]
 }

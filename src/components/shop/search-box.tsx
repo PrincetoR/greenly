@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, useTransition } from 'react';
-import { Search, X } from 'lucide-react';
+import { LoaderCircle, Search, X } from 'lucide-react';
 import { handOverKeyboard } from './search-keyboard';
 
 /**
@@ -11,7 +11,7 @@ import { handOverKeyboard } from './search-keyboard';
  */
 export function SearchBox({ q }: { q: string }) {
   const router = useRouter();
-  const [, start] = useTransition();
+  const [pending, start] = useTransition();
   const [term, setTerm] = useState(q);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -43,8 +43,8 @@ export function SearchBox({ q }: { q: string }) {
   }, []);
 
   return (
-    <div className="flex items-center gap-2">
-      <div className="relative min-w-0 flex-1">
+    <div>
+      <div className="relative">
         <Search className="pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2 text-muted" aria-hidden />
         <input
           ref={input}
@@ -77,6 +77,13 @@ export function SearchBox({ q }: { q: string }) {
           </button>
         )}
       </div>
+      {/* เน็ตช้าผลมาช้าเป็นวินาที ต้องบอกว่ากำลังทำงาน */}
+      {pending && term.trim() && (
+        <p role="status" className="mt-3 flex items-center gap-2 text-sm text-muted">
+          <LoaderCircle className="size-4 animate-spin" aria-hidden />
+          กำลังค้นหา
+        </p>
+      )}
     </div>
   );
 }

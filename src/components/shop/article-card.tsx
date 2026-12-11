@@ -15,7 +15,7 @@ export function ArticleCover({ src, alt, className, priority }: { src: string | 
   }
   return (
     // eslint-disable-next-line @next/next/no-img-element
-    <img src={src} alt={alt} loading={priority ? 'eager' : 'lazy'} decoding="async" className={cn('aspect-[16/9] w-full bg-surface-alt object-cover', className)} />
+    <img src={src} alt={alt} loading={priority ? 'eager' : 'lazy'} decoding="async" className={cn('img-bone aspect-[16/9] w-full bg-surface-alt object-cover', className)} />
   );
 }
 
@@ -25,7 +25,10 @@ export function ArticleCover({ src, alt, className, priority }: { src: string | 
  */
 export function ArticleCard({ article, priority }: { article: Article; priority?: boolean }) {
   return (
-    <article className="group card-hover flex flex-col overflow-hidden rounded-card bg-surface border border-line">
+    // กล่องนอกให้ .card-cap (ขอบบนโค้งตอนจมใต้ header) — การ์ด overflow-hidden วางข้างในไม่ได้
+    <div data-reveal className="card-cap-wrap flex flex-col">
+    <i aria-hidden className="card-cap" />
+    <article className="group card-hover flex flex-1 flex-col overflow-hidden rounded-card bg-surface border border-line">
       <Link href={`/articles/${article.slug}`} className="flex flex-1 flex-col">
         <div className="overflow-hidden">
           <ArticleCover src={article.cover} alt={article.title} priority={priority} className="transition-transform duration-300 group-hover:scale-[1.03]" />
@@ -37,6 +40,7 @@ export function ArticleCard({ article, priority }: { article: Article; priority?
         </div>
       </Link>
     </article>
+    </div>
   );
 }
 

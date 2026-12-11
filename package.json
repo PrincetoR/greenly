@@ -19,6 +19,7 @@
     "admin:create": "tsx --env-file-if-exists=.env.local scripts/create-admin.ts",
     "seed": "tsx --env-file-if-exists=.env.local scripts/seed.ts",
     "seed:clean": "tsx --env-file-if-exists=.env.local scripts/seed.ts --no-history",
+    "giffarine:import": "tsx --env-file-if-exists=.env.local scripts/import-giffarine.ts",
     "e2e": "node e2e/run-all.js"
   },
   "dependencies": {

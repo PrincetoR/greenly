@@ -4,23 +4,25 @@ import { listPayments } from '@/lib/db/payments';
 import { listOrders } from '@/lib/db/orders';
 import { getSettings } from '@/lib/db/settings';
 import { updateBeamSettings, testBeamConnection } from '@/lib/actions/settings';
-import { refundPaymentAction } from '@/lib/actions/payments';
+import { loadMoreAdminPayments } from '@/lib/actions/admin-lists';
+import { sliceBatch } from '@/lib/admin-batch';
+import { PAYMENT_STATUSES, findAdminPayments, paymentRows, paymentsBackHref } from '@/components/admin/rows/payments';
+import { InfiniteList, MoreRows } from '@/components/admin/infinite-list';
 import { formatBaht } from '@/lib/money';
-import { formatDateTime } from '@/lib/datetime';
-import { PAYMENT_CHANNEL_LABEL, PAYMENT_STATUS_LABEL, PAYMENT_STATUS_TONE } from '@/lib/orders/labels';
+import { PAYMENT_STATUS_LABEL } from '@/lib/orders/labels';
 import { BEAM_CHANNELS, BEAM_FEATURES, BEAM_GROUP_LABEL } from '@/lib/payments/beam';
 import type { PaymentStatus } from '@/lib/types';
 import { Card, CardHeader } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { Table, Td, Th } from '@/components/ui/table';
+import { Table, Th } from '@/components/ui/table';
 import { Field } from '@/components/ui/field';
 import { Select } from '@/components/ui/select';
 import { cn } from '@/lib/cn';
 import { isDemo } from '@/lib/env';
 import { CheckCircle2, Circle } from 'lucide-react';
 import { STICKY_BAR } from '@/components/admin/sticky-bar';
+import { StickyMeasure } from '@/components/admin/sticky-measure';
 
 export const metadata = { title: 'การชำระเงิน' };
 
@@ -29,8 +31,6 @@ const TABS = [
   { key: 'transactions', label: 'รายการ' },
   { key: 'settings', label: 'ตั้งค่า Beam' },
 ];
-const STATUSES: PaymentStatus[] = ['succeeded', 'pending', 'failed', 'expired', 'refunded', 'partially_refunded'];
-const PAGE_SIZE = 50;
 
 /**
  * การชำระเงิน = ledger ฝั่ง Beam (mock): ภาพรวมยอด/ค่าธรรมเนียม/ช่องทาง · รายการ + คืนเงิน · ตั้งค่าช่องทาง
@@ -61,15 +61,17 @@ export default async function PaymentsPage({ searchParams }: PageProps<'/admin/p
   const maxAmount = Math.max(1, ...byChannel.map((b) => b.amount));
 
   // รายการ
-  const status = STATUSES.includes(sp.status as PaymentStatus) ? (sp.status as PaymentStatus) : undefined;
+  const status = PAYMENT_STATUSES.includes(sp.status as PaymentStatus) ? (sp.status as PaymentStatus) : undefined;
   const q = typeof sp.q === 'string' ? sp.q.trim().toLowerCase() : '';
-  const matched = payments.filter((p) => (!status || p.status === status) && (!q || `${p.orderNo} ${p.reference ?? ''} ${p.customer.name} ${p.customer.phone}`.toLowerCase().includes(q)));
-  const pages = Math.max(1, Math.ceil(matched.length / PAGE_SIZE));
-  const page = Math.min(pages, Math.max(1, Number.parseInt(String(sp.page ?? '1'), 10) || 1));
-  const rows = matched.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const txQuery = { status: status ?? '', q };
+  const matched = await findAdminPayments(txQuery, payments);
+  // ทยอยโหลดตอนเลื่อนแทนการแบ่งหน้า (พี่ต่อ 2026-12-10)
+  const rows = sliceBatch(matched);
+  // eslint-disable-next-line react-hooks/purity
+  const version = Date.now();
   const txHref = (over: Record<string, string | undefined>) => {
     const p = new URLSearchParams({ tab: 'transactions' });
-    const m = { status, q, page: undefined as string | undefined, ...over };
+    const m = { status, q, ...over };
     for (const [k, v] of Object.entries(m)) if (v) p.set(k, v);
     return `/admin/payments?${p.toString()}`;
   };
@@ -78,6 +80,7 @@ export default async function PaymentsPage({ searchParams }: PageProps<'/admin/p
     <div>
       <h1 className="sr-only">การชำระเงิน</h1>
       <nav aria-label="หน้าย่อยการชำระเงิน" className={`flex flex-wrap items-center gap-2 ${STICKY_BAR}`}>
+        <StickyMeasure />
         {TABS.map((t) => (
           <Link key={t.key} href={`/admin/payments?tab=${t.key}`} aria-current={t.key === tab ? 'page' : undefined} className={cn('rounded-full px-3 py-1.5 text-sm font-medium border transition-colors', t.key === tab ? 'bg-sea text-white border-aqua' : 'bg-surface border-line hover:bg-surface-alt')}>
             {t.label}
@@ -151,7 +154,7 @@ export default async function PaymentsPage({ searchParams }: PageProps<'/admin/p
             <Chip href={txHref({ status: undefined })} active={!status}>
               ทั้งหมด ({payments.length})
             </Chip>
-            {STATUSES.map((s) => (
+            {PAYMENT_STATUSES.map((s) => (
               <Chip key={s} href={txHref({ status: s })} active={status === s}>
                 {PAYMENT_STATUS_LABEL[s]} ({payments.filter((p) => p.status === s).length})
               </Chip>
@@ -159,7 +162,7 @@ export default async function PaymentsPage({ searchParams }: PageProps<'/admin/p
             <form className="ml-auto flex gap-2">
               <input type="hidden" name="tab" value="transactions" />
               {status && <input type="hidden" name="status" value={status} />}
-              <input type="search" name="q" defaultValue={q} placeholder="เลขที่ / อ้างอิง / ชื่อ / เบอร์" aria-label="ค้นหารายการชำระ" className="w-64!" />
+              <input type="search" name="q" defaultValue={q} placeholder="เลขที่ / อ้างอิง / ชื่อ / เบอร์" aria-label="ค้นหารายการชำระ" className="h-10 w-64!" />
             </form>
           </div>
           {rows.length === 0 ? (
@@ -167,84 +170,27 @@ export default async function PaymentsPage({ searchParams }: PageProps<'/admin/p
               <p className="p-8 text-center text-sm text-muted">ไม่มีรายการ</p>
             </Card>
           ) : (
-            <Table>
-              <thead>
-                <tr>
-                  <Th>เวลา</Th>
-                  <Th>คำสั่งซื้อ</Th>
-                  <Th>ช่องทาง</Th>
-                  <Th className="text-right">ยอด</Th>
-                  <Th className="text-right">ค่าธรรมเนียม</Th>
-                  <Th className="text-right">สุทธิ</Th>
-                  <Th>สถานะ</Th>
-                  <Th>อ้างอิง Beam</Th>
-                  <Th />
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((p) => {
-                  const refundedAmt = p.refunds.reduce((s, r) => s + r.amount, 0);
-                  const refundable = p.status === 'succeeded' || p.status === 'partially_refunded' ? p.amount - refundedAmt : 0;
-                  return (
-                    <tr key={p.id} className="hover:bg-surface-alt/50">
-                      <Td className="whitespace-nowrap text-muted">{formatDateTime(p.paidAt ?? p.createdAt)}</Td>
-                      <Td>
-                        <Link href={`/admin/orders/${p.orderId}`} className="font-mono font-medium hover:text-aqua-deep">
-                          {p.orderNo}
-                        </Link>
-                        <span className="block text-xs text-muted">{p.customer.name}</span>
-                      </Td>
-                      <Td className="whitespace-nowrap">
-                        {p.channel ? PAYMENT_CHANNEL_LABEL[p.channel] : '—'}
-                        {p.installmentTerm && <span className="block text-xs text-muted">{p.installmentTerm} งวด</span>}
-                      </Td>
-                      <Td className="text-right tabular-nums">{formatBaht(p.amount)}</Td>
-                      <Td className="text-right text-accent tabular-nums">{p.fee ? `-${formatBaht(p.fee)}` : '—'}</Td>
-                      <Td className="text-right font-medium tabular-nums">{p.net ? formatBaht(p.net - refundedAmt) : '—'}</Td>
-                      <Td>
-                        <Badge tone={PAYMENT_STATUS_TONE[p.status]}>{PAYMENT_STATUS_LABEL[p.status]}</Badge>
-                        {refundedAmt > 0 && <span className="block text-xs text-muted">คืน {formatBaht(refundedAmt)}</span>}
-                      </Td>
-                      <Td className="max-w-24 truncate font-mono text-xs text-muted" title={p.reference ?? undefined}>{p.reference ?? '—'}</Td>
-                      <Td>
-                        {refundable > 0 && (
-                          <details className="relative">
-                            <summary className="cursor-pointer text-xs font-medium text-brand">คืนเงิน</summary>
-                            <form action={refundPaymentAction} className="absolute right-0 z-10 mt-1 grid w-56 gap-2 rounded-lg bg-surface p-3 shadow-lg border border-line">
-                              <input type="hidden" name="paymentId" value={p.id} />
-                              <input type="hidden" name="back" value={txHref({ page: String(page) })} />
-                              <input name="amount" type="number" step="0.01" min={0.01} max={refundable / 100} defaultValue={(refundable / 100).toFixed(2)} aria-label="ยอดคืน (บาท)" className="h-9!" />
-                              <input name="reason" placeholder="เหตุผล" aria-label="เหตุผล" className="h-9!" />
-                              <Button type="submit" size="sm" variant="secondary">
-                                ยืนยันคืนเงิน
-                              </Button>
-                            </form>
-                          </details>
-                        )}
-                      </Td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </Table>
-          )}
-          {pages > 1 && (
-            <nav aria-label="แบ่งหน้า" className="mt-4 flex items-center justify-between gap-2 text-sm">
-              <p className="text-muted">
-                {(page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, matched.length)} จาก {matched.length.toLocaleString('th-TH')} รายการ
-              </p>
-              <div className="flex gap-2">
-                <PageLink href={txHref({ page: String(page - 1) })} disabled={page <= 1}>
-                  ก่อนหน้า
-                </PageLink>
-                <span className="px-2 py-1.5 text-muted">
-                  หน้า {page} / {pages}
-                </span>
-                <PageLink href={txHref({ page: String(page + 1) })} disabled={page >= pages}>
-                  ถัดไป
-                </PageLink>
-              </div>
-            </nav>
+            <InfiniteList key={JSON.stringify(txQuery)} load={loadMoreAdminPayments} query={txQuery} total={matched.length} version={version}>
+              <Table>
+                <thead>
+                  <tr>
+                    <Th>เวลา</Th>
+                    <Th>คำสั่งซื้อ</Th>
+                    <Th>ช่องทาง</Th>
+                    <Th className="text-right">ยอด</Th>
+                    <Th className="text-right">ค่าธรรมเนียม</Th>
+                    <Th className="text-right">สุทธิ</Th>
+                    <Th>สถานะ</Th>
+                    <Th>อ้างอิง Beam</Th>
+                    <Th />
+                  </tr>
+                </thead>
+                <tbody>
+                  {paymentRows(rows, paymentsBackHref(txQuery))}
+                  <MoreRows cols={9} />
+                </tbody>
+              </Table>
+            </InfiniteList>
           )}
         </div>
       )}
@@ -347,11 +293,11 @@ export default async function PaymentsPage({ searchParams }: PageProps<'/admin/p
 
 function Kpi({ label, value, sub, tone }: { label: string; value: string; sub?: string; tone?: 'accent' }) {
   return (
-    <div className="rounded-card bg-surface p-4 border border-line">
+    <div className="cap rounded-card bg-surface border border-line"><div className="p-4">
       <p className="text-xs font-semibold tracking-wide text-muted uppercase">{label}</p>
       <p className={cn('mt-1 text-2xl font-bold', tone === 'accent' && 'text-accent')}>{value}</p>
       {sub && <p className="text-xs text-muted">{sub}</p>}
-    </div>
+    </div></div>
   );
 }
 
@@ -363,15 +309,3 @@ function Chip({ href, active, children }: { href: string; active: boolean; child
   );
 }
 
-function PageLink({ href, disabled, children }: { href: string; disabled: boolean; children: React.ReactNode }) {
-  const cls = 'rounded-lg px-3 py-1.5 font-medium border border-line';
-  return disabled ? (
-    <span aria-disabled className={cn(cls, 'text-muted opacity-50')}>
-      {children}
-    </span>
-  ) : (
-    <Link href={href} className={cn(cls, 'bg-surface hover:bg-surface-alt')}>
-      {children}
-    </Link>
-  );
-}

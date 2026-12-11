@@ -1,6 +1,11 @@
 import type { Metadata, Viewport } from 'next';
 import { IBM_Plex_Sans_Thai } from 'next/font/google';
+import { ImageLoadMarker } from '@/components/image-load-marker';
+import { ServiceWorker } from '@/components/service-worker';
+import { CardCapRadius } from '@/components/card-cap-radius';
 import { getSettings } from '@/lib/db/settings';
+import { getTheme } from '@/lib/db/theme';
+import { resolveTheme, themeCss } from '@/lib/theme';
 import './globals.css';
 
 /* UI เป็นภาษาไทยทั้งหมด — Geist ที่ scaffold ให้มาไม่มี glyph ไทย */
@@ -12,20 +17,36 @@ const thai = IBM_Plex_Sans_Thai({
 });
 
 /* iPhone: ต้อง cover ถึงจะได้ค่า env(safe-area-inset-bottom) — แถบที่ติดล่างจอทุกตัวต้องบวกค่านี้ ไม่งั้นชนแถบ home */
-export const viewport: Viewport = { viewportFit: 'cover' };
+/* สีแถบเบราว์เซอร์มือถือ = พื้น header (พื้นหลัง card ของธีม) */
+export async function generateViewport(): Promise<Viewport> {
+  return { viewportFit: 'cover', themeColor: resolveTheme(await getTheme()).surface };
+}
 
 export async function generateMetadata(): Promise<Metadata> {
   const { storeName, tagline } = await getSettings();
   return {
     title: { default: storeName, template: `%s · ${storeName}` },
     description: tagline,
+    appleWebApp: { capable: true, title: storeName, statusBarStyle: 'default' },
   };
 }
 
-export default function RootLayout({ children }: LayoutProps<'/'>) {
+export default async function RootLayout({ children }: LayoutProps<'/'>) {
+  // ธีมสีจากหลังบ้าน (/admin/theme) ทับตัวแปรใน globals.css — ค่าผ่าน normalizeHex แล้ว เป็นได้แค่ #rrggbb
+  const css = themeCss(await getTheme());
   return (
     <html lang="th" className={`${thai.variable} h-full antialiased`}>
-      <body className="flex min-h-full flex-col font-sans">{children}</body>
+      {css && (
+        <head>
+          <style id="shop-theme" dangerouslySetInnerHTML={{ __html: css }} />
+        </head>
+      )}
+      <body className="flex min-h-full flex-col font-sans">
+        {children}
+        <ImageLoadMarker />
+        <ServiceWorker />
+        <CardCapRadius />
+      </body>
     </html>
   );
 }

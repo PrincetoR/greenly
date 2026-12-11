@@ -15,6 +15,8 @@ import { Button, buttonStyles } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { cn } from '@/lib/cn';
 import { STICKY_BAR } from '@/components/admin/sticky-bar';
+import { StickyMeasure } from '@/components/admin/sticky-measure';
+import { FilterChip } from '@/components/admin/filter-chip';
 
 export const metadata = { title: 'โปรโมชัน' };
 
@@ -39,6 +41,7 @@ export default async function PromotionsPage({ searchParams }: PageProps<'/admin
       {/* ไม่แสดงหัวหน้า · ชิปสถานะ + ปุ่มสร้าง อยู่แถวเดียว ติดใต้ header ตอนเลื่อน (พี่ต่อสั่ง 2026-12-08) */}
       <h1 className="sr-only">โปรโมชัน</h1>
       <div className={`flex flex-wrap items-center gap-3 md:flex-nowrap ${STICKY_BAR}`}>
+        <StickyMeasure />
         <div className="flex min-w-0 flex-1 flex-wrap gap-2">
           <FilterChip href="/admin/promotions" active={!filter}>
             ทั้งหมด ({rows.length})
@@ -70,7 +73,7 @@ export default async function PromotionsPage({ searchParams }: PageProps<'/admin
       ) : (
         <ul aria-label="รายการโปรโมชัน" className="flex flex-col gap-3">
           {shown.map(({ p, status, u }) => (
-            <li key={p.id} className={cn('rounded-card bg-surface p-4 border border-line', status === 'ended' && 'opacity-70')}>
+            <li key={p.id} className={cn('cap rounded-card bg-surface border border-line', status === 'ended' && 'opacity-70')}><div className="p-4">
               <div className="flex flex-wrap items-start gap-3">
                 <span className={cn('flex size-10 shrink-0 items-center justify-center rounded-lg', p.type === 'bogo' ? 'bg-sea text-white' : 'bg-accent-soft text-accent')} aria-hidden>
                   <PromoTypeIcon type={p.type} className="size-5" />
@@ -124,19 +127,11 @@ export default async function PromotionsPage({ searchParams }: PageProps<'/admin
                   </form>
                 </div>
               </div>
-            </li>
+            </div></li>
           ))}
         </ul>
       )}
     </div>
-  );
-}
-
-function FilterChip({ href, active, children }: { href: string; active: boolean; children: React.ReactNode }) {
-  return (
-    <Link href={href} className={cn('rounded-full px-3 py-1.5 text-sm font-medium ring-1 transition-colors', active ? 'bg-sea text-white ring-aqua' : 'bg-surface ring-line hover:bg-surface-alt')}>
-      {children}
-    </Link>
   );
 }
 

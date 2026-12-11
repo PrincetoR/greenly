@@ -4,9 +4,10 @@ import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { SideNavIcon, sideNavRow } from '@/components/side-nav';
-import { ROLE_LABEL, isAdminMenuActive, type AdminMenuItem } from '@/lib/auth/roles';
+import { ROLE_LABEL, isAccountingPath, isAdminMenuActive, type AdminMenuItem } from '@/lib/auth/roles';
 import { logout } from '@/lib/actions/auth';
 import type { Session } from '@/lib/auth/session';
+import { SlowNavigation } from '@/components/skeleton/slow-navigation';
 
 const ACCOUNTING_MENU = [
   { href: '/admin/accounting', label: 'ภาพรวม', icon: 'dashboard' },
@@ -23,15 +24,27 @@ const ACCOUNTING_MENU = [
 export function AdminShell({ items, session, children }: { items: AdminMenuItem[]; session: Session; children: ReactNode }) {
   const pathname = usePathname();
   const period = useSearchParams().get('period');
-  // หน้าบัญชีเป็นหมวดแยกบน header — แผงข้างเปลี่ยนเป็นเมนูของบัญชี และคงช่วงเวลาที่เลือกไว้ตอนสลับ
-  const accounting = pathname.startsWith('/admin/accounting');
+  // หน้าบัญชีเป็นหมวดแยกบน header — แผงข้างเปลี่ยนเป็นเมนูของบัญชี (ภาพรวม/เงินเข้า/เงินออก + คำสั่งซื้อ จัดส่ง การชำระเงิน ผู้ใช้ — พี่ต่อ 2026-12-11)
+  // ช่วงเวลาที่เลือกไว้คงอยู่ตอนสลับเฉพาะ 3 หน้าเงินเข้า-ออก · ภาพรวมเงินโชว์เฉพาะคนมีสิทธิ์การเงิน (items กรองสิทธิ์มาแล้ว)
+  const accounting = isAccountingPath(pathname);
+  const money = items.some((m) => m.href === '/admin/accounting');
   const rows = accounting
-    ? ACCOUNTING_MENU.map((m) => ({ ...m, to: period ? `${m.href}?period=${encodeURIComponent(period)}` : m.href, active: pathname === m.href }))
-    : items.filter((m) => !m.topNav).map((m) => ({ href: m.href, label: m.label, icon: m.icon, to: m.href, active: isAdminMenuActive(m.href, pathname) }));
+    ? [
+        ...(money
+          ? ACCOUNTING_MENU.map((m) => ({ ...m, to: period ? `${m.href}?period=${encodeURIComponent(period)}` : m.href, active: pathname === m.href }))
+          : []),
+        ...items
+          .filter((m) => m.section === 'accounting')
+          .map((m) => ({ href: m.href, label: m.label, icon: m.icon as string, to: m.href, active: isAdminMenuActive(m.href, pathname) })),
+      ]
+    : items
+        .filter((m) => !m.topNav && !m.section)
+        .map((m) => ({ href: m.href, label: m.label, icon: m.icon as string, to: m.href, active: isAdminMenuActive(m.href, pathname) }));
 
   return (
-    <div className="mx-auto max-w-6xl px-4 pb-8 md:grid md:grid-cols-[var(--aside-w)_1fr] md:items-start md:gap-4">
-      <aside className="sticky top-[calc(81px+var(--bar-h))] mt-4 hidden md:block">
+    // แผงเมนูเริ่มที่ 768 (ไม่ใช่ md = 672): จอ 672–767 (Galaxy Fold กาง) ถ้ามีแผง 220 เนื้อหาเหลือ 405 ตาราง/แถวเครื่องมือล้น → ใช้ hamburger แทน (2026-12-11)
+    <div className="mx-auto max-w-6xl px-4 pb-8 min-[48rem]:grid min-[48rem]:grid-cols-[var(--aside-w)_1fr] min-[48rem]:items-start min-[48rem]:gap-4">
+      <aside className="sticky top-[calc(81px+var(--bar-h))] mt-4 hidden min-[48rem]:block">
         {/* หน้าตาเดียวกับแผงหมวดหมู่หน้าสินค้า (พี่ต่อสั่ง 2026-12-08): ไอคอนวงกลม ไม่มีหัวข้อ ไม่ถมพื้นแถว */}
         <nav aria-label={accounting ? 'เมนูบัญชี' : 'เมนูหลังบ้าน'} className="rounded-card border border-line bg-surface p-2">
           <ul className="flex flex-col">
@@ -59,7 +72,10 @@ export function AdminShell({ items, session, children }: { items: AdminMenuItem[
       </aside>
 
       {/* เนื้อหาเริ่มที่ 16px ใต้ header เท่าขอบบน card ซ้าย */}
-      <div className="min-w-0 pt-4">{children}</div>
+      {/* เปลี่ยนหน้าช้าเกิน 0.8 วิ เนื้อหาสลับเป็นโครงของหน้าปลายทาง แผงเมนูซ้ายอยู่ที่เดิม (พี่ต่อ 2026-12-10) */}
+      <div className="min-w-0 pt-4">
+        <SlowNavigation scope="admin">{children}</SlowNavigation>
+      </div>
     </div>
   );
 }

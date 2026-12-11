@@ -27,7 +27,7 @@ export default async function CheckoutPage() {
           cod={settings.payments.cod.enabled}
         />
 
-        <aside className="rounded-card bg-surface p-5 border border-line lg:sticky lg:top-[calc(80px+var(--bar-h))]">
+        <aside className="cap rounded-card bg-surface border border-line lg:sticky lg:top-[calc(81px+var(--bar-h))]"><div className="p-5">
           <h2 className="font-semibold">รายการสินค้า</h2>
           <ul className="mt-3 flex flex-col gap-2 text-sm">
             {quote.lines.map((l) => (
@@ -49,7 +49,7 @@ export default async function CheckoutPage() {
           <Link href="/cart" className="mt-3 block text-center text-sm text-muted hover:text-ink">
             แก้ไขตะกร้า
           </Link>
-        </aside>
+        </div></aside>
       </div>
     </div>
   );

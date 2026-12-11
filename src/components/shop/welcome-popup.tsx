@@ -62,7 +62,7 @@ export function WelcomePopup({ popup, force = false }: { popup: HomePopup; force
     remember(popup.version);
   };
 
-  if (!open) return null;
+  if (!open || !popup.image) return null;
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="presentation">
       <button type="button" aria-label="ปิดป๊อปอัป" onClick={close} className="absolute inset-0 bg-ink/60" />
@@ -70,24 +70,14 @@ export function WelcomePopup({ popup, force = false }: { popup: HomePopup; force
         <button type="button" onClick={close} aria-label="ปิด" className="absolute top-2 right-2 z-10 flex size-9 items-center justify-center rounded-full bg-surface/90 text-ink shadow hover:bg-surface">
           <X className="size-5" aria-hidden />
         </button>
-        {/* ทั้งรูปและข้อความคลิกได้ถ้ามี href (ไม่มีปุ่ม — พี่ต่อสั่ง) · ปิดด้วยกากบาท/คลิกนอก/Esc */}
+        {/* รูปอย่างเดียว ข้อความอยู่ในรูป (พี่ต่อ 2026-12-11 เอาหัวข้อ/ข้อความออก) · คลิกได้ถ้ามี href (ไม่มีปุ่ม) · ปิดด้วยกากบาท/คลิกนอก/Esc */}
+        <span className="sr-only" id="welcome-popup-title">
+          {popup.title || 'ประกาศ'}
+        </span>
         <Clickable href={popup.href} onClick={close}>
-          {popup.image && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={popup.image} alt="" className="block w-full object-cover" />
-          )}
-          {(popup.title || popup.body) && (
-            <div className="flex flex-col gap-2 p-5 sm:p-6">
-              {popup.title && (
-                <p id="welcome-popup-title" className="text-xl font-bold sm:text-2xl">
-                  {popup.title}
-                </p>
-              )}
-              {popup.body && <p className="text-sm whitespace-pre-line text-muted sm:text-base">{popup.body}</p>}
-            </div>
-          )}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={popup.image!} alt={popup.title || 'ประกาศ'} className="block w-full" />
         </Clickable>
-        {!popup.title && !popup.body && popup.image && <span className="sr-only" id="welcome-popup-title">ประกาศ</span>}
       </div>
     </div>
   );

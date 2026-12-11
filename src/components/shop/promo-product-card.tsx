@@ -4,6 +4,7 @@ import { displayPrice } from '@/lib/pricing/quote';
 import { ProductCard } from './product-card';
 import { PriceTag } from './price-tag';
 import { PromoBadge } from './promo-badge';
+import { ProductStamps } from './product-stamps';
 
 /**
  * การ์ดสินค้าที่คิดราคาโปรแล้ว — ใช้แทน ProductCard ทุกที่ที่มี PromotionContext
@@ -15,6 +16,7 @@ export function PromoProductCard({ product, ctx, priority, rank }: { product: Pr
     <ProductCard
       product={product}
       priority={priority}
+      stamps={<ProductStamps product={product} />}
       wishlisted={ctx.wishlist.includes(product.id)}
       priceSlot={<PriceTag price={d.price} original={d.original} />}
       tag={rank ? <span className="flex h-5 items-center rounded-full bg-aqua px-2 text-[11px] font-bold text-white">ขายดี #{rank}</span> : null}

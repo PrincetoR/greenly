@@ -1,4 +1,4 @@
-import type { Article, Category, Order, Payment, Product, Promotion, User } from '@/lib/types';
+import type { Article, Category, Order, Payment, Product, Promotion, Stamp, User } from '@/lib/types';
 import type * as s from './schema';
 
 /**
@@ -15,6 +15,9 @@ export const fromUser = (u: User): typeof s.users.$inferInsert => ({ ...u, creat
 
 export const toCategory = (r: typeof s.categories.$inferSelect): Category => ({ ...r, image: r.image ?? null, icon: r.icon ?? null });
 export const fromCategory = (c: Category): typeof s.categories.$inferInsert => ({ ...c, image: c.image ?? null, icon: c.icon ?? null });
+
+export const toStamp = (r: typeof s.stamps.$inferSelect): Stamp => ({ ...r });
+export const fromStamp = (x: Stamp): typeof s.stamps.$inferInsert => ({ ...x });
 
 export const toProduct = (r: typeof s.products.$inferSelect): Product => ({ ...r, createdAt: iso(r.createdAt), updatedAt: iso(r.updatedAt) });
 export const fromProduct = (p: Product): typeof s.products.$inferInsert => ({ ...p, createdAt: date(p.createdAt), updatedAt: date(p.updatedAt) });

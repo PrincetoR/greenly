@@ -15,7 +15,7 @@ const near = (a, b) => Math.abs(a - b) < 0.5;
   await page.goto(`${BASE}/admin`);
   ok(await page.locator('header nav[aria-label="เมนูหลัก"] a[href="/admin"][aria-current=page]').isVisible(), 'หลังบ้านใช้ header หน้าร้าน · เมนูการจัดการ active');
   const labels = await page.locator('main aside nav ul a').allTextContents();
-  ok(JSON.stringify(labels.map((t) => t.trim())) === JSON.stringify(['แดชบอร์ด', 'สินค้า', 'หมวดหมู่', 'โปรโมชัน', 'บทความ', 'หน้าแรก', 'คำสั่งซื้อ', 'จัดส่ง', 'การชำระเงิน', 'ผู้ใช้', 'ตั้งค่าร้าน']), `เมนู: ${labels.join(' · ')}`);
+  ok(JSON.stringify(labels.map((t) => t.trim())) === JSON.stringify(['แดชบอร์ด', 'สินค้า', 'หมวดหมู่', 'สติกเกอร์', 'โปรโมชัน', 'โฆษณา', 'บทความ', 'ธีมสี', 'ตั้งค่าร้าน']), `เมนู: ${labels.join(' · ')}`);
   ok((await page.getAttribute('main aside nav ul a[aria-current=page]', 'href')) === '/admin', 'แดชบอร์ด active');
 
   const card = await box(page, 'main aside nav');
@@ -39,6 +39,10 @@ const near = (a, b) => Math.abs(a - b) < 0.5;
   await page.goto(`${BASE}/admin/orders`);
   const chip = await box(page, 'main a[href="/admin/orders"].rounded-full');
   ok(near(chip.y, card.y), `หน้าคำสั่งซื้อ: ชิปแถวแรกขอบบนตรงแผงเมนู (${chip.y} / ${card.y})`);
+  // คำสั่งซื้อ · จัดส่ง · การชำระเงิน · ผู้ใช้ อยู่ใต้เมนูบัญชี (พี่ต่อ 2026-12-11)
+  const accLabels = await page.locator('main aside nav[aria-label="เมนูบัญชี"] ul a').allTextContents();
+  ok(JSON.stringify(accLabels.map((t) => t.trim())) === JSON.stringify(['ภาพรวม', 'เงินเข้า', 'เงินออก', 'คำสั่งซื้อ', 'จัดส่ง', 'การชำระเงิน', 'ผู้ใช้']), `เมนูบัญชี: ${accLabels.join(' · ')}`);
+  ok(await page.locator('header nav[aria-label="เมนูหลัก"] a[href="/admin/accounting"][aria-current=page]').isVisible(), 'หน้าคำสั่งซื้อ → header "บัญชี" active');
   await page.goto(`${BASE}/admin`);
   await shot(page, 'p13-admin-aside');
 
@@ -53,8 +57,13 @@ const near = (a, b) => Math.abs(a - b) < 0.5;
   await page.context().clearCookies();
   await login(page, 'staff', 'staff1234');
   const staffLabels = await page.locator('main aside nav ul a').allTextContents();
-  ok(JSON.stringify(staffLabels.map((t) => t.trim())) === JSON.stringify(['แดชบอร์ด', 'สินค้า', 'หมวดหมู่', 'บทความ', 'คำสั่งซื้อ', 'จัดส่ง']), `staff: ${staffLabels.join(' · ')}`);
+  ok(JSON.stringify(staffLabels.map((t) => t.trim())) === JSON.stringify(['แดชบอร์ด', 'สินค้า', 'หมวดหมู่', 'สติกเกอร์', 'บทความ']), `staff: ${staffLabels.join(' · ')}`);
   ok((await page.textContent('main aside > div')).includes('พนักงาน'), 'card ผู้ใช้แสดง role');
+  // staff ไม่มีสิทธิ์การเงิน: เมนูบัญชีพาไปคำสั่งซื้อ ไม่มีภาพรวม/เงินเข้า-ออก
+  await page.goto(`${BASE}/admin/orders`);
+  const staffAcc = await page.locator('main aside nav[aria-label="เมนูบัญชี"] ul a').allTextContents();
+  ok(JSON.stringify(staffAcc.map((t) => t.trim())) === JSON.stringify(['คำสั่งซื้อ', 'จัดส่ง']), `staff เมนูบัญชี: ${staffAcc.join(' · ')}`);
+  ok(await page.locator('header nav[aria-label="เมนูหลัก"] a[href="/admin/orders"][aria-current=page]').isVisible(), 'staff: header "บัญชี" ชี้คำสั่งซื้อ');
 
   // มือถือ: ซ่อน card → เมนูหลังบ้านอยู่ใน drawer ของ header + ออกจากระบบ
   await page.setViewportSize({ width: 375, height: 800 });

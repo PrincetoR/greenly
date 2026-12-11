@@ -1,23 +1,36 @@
+import { richTextIsEmpty, sanitizeRichText } from '@/lib/rich-text';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { findCategory } from '@/lib/db/categories';
 import { findProductBySlug, listProducts } from '@/lib/db/products';
+import { soldQty } from '@/lib/db/orders';
+import { StarRating } from '@/components/shop/star-rating';
 import { loadPromotionContext } from '@/lib/promotions/service';
 import { displayPrice } from '@/lib/pricing/quote';
 import { formatBaht } from '@/lib/money';
 import { clockCountdown } from '@/lib/datetime';
 import { decodeSlug } from '@/lib/validation/common';
 import { Gallery } from '@/components/shop/gallery';
+import { loadStamps } from '@/lib/db/stamps';
+import { stampsForProduct } from '@/lib/stamps';
 import { BackButton } from '@/components/shop/back-button';
 import { AddToCart } from '@/components/shop/add-to-cart';
-import { ProductGrid } from '@/components/shop/product-card';
+import { cn } from '@/lib/cn';
+import { FilledGrid } from '@/components/shop/filled-grid';
+import { FlushTopSync } from '@/components/shop/flush-top-sync';
+import { HScroller } from '@/components/shop/h-scroller';
 import { PromoProductCard } from '@/components/shop/promo-product-card';
 import { PriceTag } from '@/components/shop/price-tag';
 import { Countdown } from '@/components/shop/countdown';
 import { Section } from '@/components/shop/section';
 import { Badge } from '@/components/ui/badge';
 import { WishlistButton } from '@/components/shop/wishlist-button';
+import { ProductTabs } from '@/components/shop/product-tabs';
 import { Gift, Tag } from 'lucide-react';
+
+// จำหน้านี้ไว้ทั้งวัน (เท่ากับจนกว่าจะปิดแอป/รีเฟรช — พี่ต่อ 2026-12-11) กลับมาขึ้นทันที แล้ว BackgroundRefresh ขอข้อมูลล่าสุดเงียบ ๆ ด้านหลัง
+// (action ที่ revalidatePath เช่นใส่ตะกร้าจะล้างให้เอง) — ตัวเลขต้องเขียนตรงในไฟล์ Next อ่านค่าแบบ static
+export const unstable_dynamicStaleTime = 86400;
 
 export async function generateMetadata({ params }: PageProps<'/product/[slug]'>) {
   const { slug } = await params;
@@ -30,36 +43,35 @@ export default async function ProductPage({ params }: PageProps<'/product/[slug]
   const product = await findProductBySlug(decodeSlug(slug));
   if (!product || !product.active) notFound();
 
-  const [category, ctx, related] = await Promise.all([
+  const [category, ctx, related, sold] = await Promise.all([
     findCategory(product.categoryId),
     loadPromotionContext(),
     listProducts({ categoryId: product.categoryId, activeOnly: true, sort: 'newest' }),
+    soldQty(product.id),
   ]);
   const { settings, usage, now } = ctx;
-  const others = related.filter((p) => p.id !== product.id).slice(0, 4);
+  const others = related.filter((p) => p.id !== product.id).slice(0, 6);
   const lowStock = product.stock > 0 && product.stock <= settings.lowStockThreshold;
   const d = displayPrice(product, ctx.promotions, usage, now);
 
   /** สิทธิ์โปรที่เหลือสำหรับสินค้าตัวนี้ (ถ้าโปรจำกัดชิ้นต่อสินค้า) */
-  const remaining = (promoId: string | undefined, limit: number | null | undefined) =>
-    promoId && limit != null ? Math.max(0, limit - (usage[promoId]?.perProduct[product.id] ?? 0)) : null;
+  const remaining = (promoId: string | undefined, limit: number | null | undefined) => (promoId && limit != null ? Math.max(0, limit - (usage[promoId]?.perProduct[product.id] ?? 0)) : null);
   const discountLeft = remaining(d.promotion?.id, d.promotion?.limits.perProductQty);
   const bogoLeft = remaining(d.bogo?.id, d.bogo?.limits.perProductQty);
 
   return (
-    // แบบ Shopee (พี่ต่อสั่ง 2026-09-15): ไม่มี breadcrumb · มือถือรูปเต็มความกว้างจอ · จอใหญ่มีปุ่ม "กลับ" เหนือกริด
-    <div className="pb-[calc(7rem+env(safe-area-inset-bottom))] md:pb-8">
-      <div className="mx-auto max-w-6xl md:px-4 md:pt-4 md:pb-8">
-        <div className="mb-4 hidden md:block">
-          <BackButton fallback={category ? `/products/category/${category.slug}` : '/products'} />
-        </div>
-
+    // แบบ Shopee (พี่ต่อสั่ง 2026-09-15): ไม่มี breadcrumb · มือถือรูปเต็มความกว้างจอ · จอใหญ่ไม่มีปุ่ม "กลับ" แล้ว (พี่ต่อ 2026-12-10)
+    // ท้ายหน้าเว้นปกติ — ที่ให้แถบใส่ตะกร้าอยู่ท้าย footer แทน (globals.css [data-buy-bar])
+    <div className="pb-8">
+      <FlushTopSync />
+      <div data-flush-top className="mx-auto max-w-6xl md:px-4 md:pt-4 md:pb-8">
         <div className="grid gap-4 md:grid-cols-2 md:gap-10">
           {/* ไม่มีปุ่มย้อนกลับบนรูปแล้ว (พี่ต่อสั่ง 2026-12-08) — มือถือใช้ปุ่มในแถบล่าง */}
           <div className="relative">
-            <Gallery images={product.images} alt={product.name} />
+            <Gallery images={product.images} alt={product.name} stamps={stampsForProduct(product, await loadStamps())} />
           </div>
 
+          {/* ไม่มี sticky บนหน้าสินค้ามือถือ (พี่ต่อ 2026-12-11 ลองชื่อ/แท็บ/หัวข้อติดจอแล้วให้เอาออกทั้งหมด — จอมือถือมีหลายขนาด) */}
           <div className="px-4 md:px-0">
             {category && (
               <Link href={`/products/category/${category.slug}`} className="text-sm font-medium text-brand hover:underline">
@@ -67,7 +79,12 @@ export default async function ProductPage({ params }: PageProps<'/product/[slug]
               </Link>
             )}
             <h1 className="mt-1 text-2xl font-bold sm:text-3xl">{product.name}</h1>
-            <p className="mt-1 font-mono text-xs text-muted">SKU {product.sku}</p>
+            {/* ดาวรีวิว · ขายแล้ว · รหัสสินค้า (พี่ต่อ 2026-12-10) — ยังไม่มีระบบรีวิว ดาวจึงว่างตามจริง */}
+            <p className="mt-1 flex flex-wrap items-center gap-y-1 text-xs text-muted [&>*+*]:ml-3 [&>*+*]:border-l [&>*+*]:border-line [&>*+*]:pl-3">
+              <StarRating rating={0} count={0} />
+              <span>ขายแล้ว {sold.toLocaleString('th-TH')} ชิ้น</span>
+              <span>รหัสสินค้า: {product.sku}</span>
+            </p>
 
             <div className="mt-4">
               <PriceTag price={d.price} original={d.original} size="lg" />
@@ -102,13 +119,7 @@ export default async function ProductPage({ params }: PageProps<'/product/[slug]
             )}
 
             <div className="mt-3 flex flex-wrap gap-2">
-              {product.stock <= 0 ? (
-                <Badge tone="danger">สินค้าหมด</Badge>
-              ) : lowStock ? (
-                <Badge tone="warn">เหลือเพียง {product.stock} ชิ้น</Badge>
-              ) : (
-                <Badge tone="ok">พร้อมส่ง</Badge>
-              )}
+              {product.stock <= 0 ? <Badge tone="danger">สินค้าหมด</Badge> : lowStock ? <Badge tone="warn">เหลือเพียง {product.stock} ชิ้น</Badge> : <Badge tone="ok">พร้อมส่ง</Badge>}
               {settings.freeShippingMin !== null && <Badge tone="info">ส่งฟรีเมื่อซื้อครบ {formatBaht(settings.freeShippingMin)}</Badge>}
             </div>
 
@@ -119,28 +130,65 @@ export default async function ProductPage({ params }: PageProps<'/product/[slug]
               <WishlistButton productId={product.id} saved={ctx.wishlist.includes(product.id)} variant="button" />
             </div>
 
+            {/* คำอธิบาย (เลข อย. ปริมาณ — แบบหน้า Giffarine) อยู่ใต้ปุ่มใส่ตะกร้า · มือถือปุ่มอยู่แถบล่าง จึงต่อจากป้ายสถานะ (ลองย้ายไปต่อจากชื่อแบบตัด 4 บรรทัดแล้วพี่ต่อว่าไม่สวย) */}
             {product.description && (
-              <div className="mt-8">
-                <h2 className="font-semibold">รายละเอียดสินค้า</h2>
-                <p className="mt-2 text-muted whitespace-pre-line">{product.description}</p>
+              <div className="mt-6">
+                <h2 className="font-semibold">คำอธิบาย</h2>
+                <p className="selectable mt-2 text-muted whitespace-pre-line">{product.description}</p>
               </div>
             )}
           </div>
+        </div>
+
+        {/* แท็บใต้รูปและข้อมูลซื้อ กว้างเต็มคอนเทนเนอร์ ไม่จำกัดเท่าคอลัมน์รูป (พี่ต่อ 2026-12-10) */}
+        <div className="mt-8 px-4 md:px-0">
+          <ProductTabs
+            tabs={[
+              {
+                key: 'details',
+                label: 'รายละเอียด',
+                // กรองซ้ำตอนแสดง เผื่อข้อมูลเก่าที่เข้าฐานข้อมูลทางอื่น
+                content: richTextIsEmpty(product.details) ? (
+                  <p className="text-muted">ยังไม่มีรายละเอียด</p>
+                ) : (
+                  <div className="rich-text selectable text-muted" dangerouslySetInnerHTML={{ __html: sanitizeRichText(product.details) }} />
+                ),
+              },
+              {
+                key: 'how-to-use',
+                label: 'วิธีใช้',
+                content: product.howToUse ? <p className="selectable text-muted whitespace-pre-line">{product.howToUse}</p> : <p className="text-muted">ยังไม่มีวิธีใช้</p>,
+              },
+              // ยังไม่มีระบบรีวิว — แท็บรอไว้ก่อน
+              { key: 'reviews', label: 'รีวิว', content: <p className="text-muted">ยังไม่มีรีวิวสำหรับสินค้านี้</p> },
+            ]}
+          />
         </div>
       </div>
 
       {others.length > 0 && (
         <Section title="สินค้าในหมวดเดียวกัน" href={category ? `/products/category/${category.slug}` : '/products'}>
-          <ProductGrid>
-            {others.map((p) => (
-              <PromoProductCard key={p.id} product={p} ctx={ctx} />
+          {/* มือถือ: เห็นทีละ 2 ใบ ปัดไปด้านข้างทีละคู่ (พี่ต่อ 2026-12-11) · จอใหญ่เป็นกริดเหมือนเดิม · ขอบ 16 ทุกความกว้างที่ต่ำกว่า md (ขอบ 4 ของ sm ทำให้หน้าเลื่อนไม่ตรงคู่ จุดบอกหน้าเกิน) */}
+          <HScroller ariaLabel="สินค้าในหมวดเดียวกัน" className="md:hidden" gridClassName="grid grid-flow-col auto-cols-[calc((100%-0.75rem)/2)] gap-3 py-1 sm:-mx-4! sm:scroll-pl-4! sm:px-4!">
+            {others.map((p, i) => (
+              <div key={p.id} className={cn('min-w-0', i % 2 === 0 && 'snap-start')}>
+                <PromoProductCard product={p} ctx={ctx} />
+              </div>
             ))}
-          </ProductGrid>
+          </HScroller>
+          <div className="max-md:hidden">
+            <FilledGrid
+              base={4}
+              items={others.map((p) => (
+                <PromoProductCard key={p.id} product={p} ctx={ctx} />
+              ))}
+            />
+          </div>
         </Section>
       )}
 
       {/* หน้าสินค้าไม่มีแถบเมนูล่าง (MobileTabBar ซ่อนเอง) แถบนี้ติดล่างสุดแทน: [ย้อนกลับ] [หัวใจ] ไอคอนล้วน · [ใส่ตะกร้า] เต็มที่เหลือ (พี่ต่อสั่ง 2026-09-16) */}
-      <div className="fixed inset-x-0 bottom-0 z-30 flex items-start gap-2 border-t border-line bg-surface/95 px-3 pt-3 pb-[calc(11px+env(safe-area-inset-bottom))] backdrop-blur md:hidden">
+      <div data-buy-bar className="fixed inset-x-0 bottom-0 z-30 flex items-start gap-2 border-t border-line bg-surface/95 px-3 pt-3 pb-[calc(11px+env(safe-area-inset-bottom))] backdrop-blur md:hidden">
         {/* สีเทาเดียวกับหัวใจที่ยังไม่กด และไม่แดงตามตอนถูกใจ (พี่ต่อ 2026-12-08) */}
         <BackButton variant="button" fallback={category ? `/products/category/${category.slug}` : '/products'} />
         <WishlistButton productId={product.id} saved={ctx.wishlist.includes(product.id)} variant="button" />

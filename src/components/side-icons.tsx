@@ -1,4 +1,7 @@
-import type { CSSProperties, ReactNode } from 'react';
+import { createElement, type CSSProperties, type ReactNode } from 'react';
+import type { CategoryIconName } from '@/lib/types';
+import { ICON_NODES } from '@/lib/catalog/category-icon-data';
+import { ICON_MOTIONS } from './category-icon-motions';
 
 /**
  * ไอคอนแบบขยับ (แผงข้าง และหมวดหมู่หน้าแรก) "ตามรูป" (พี่ต่อ: หม้อก็เปิดปิดฝา) — แยกชิ้นส่วนของไอคอนเพื่อให้ขยับทีละชิ้น
@@ -187,6 +190,19 @@ const ICONS: Record<string, ReactNode> = {
       </g>
     </>
   ),
+  // สินค้าบนแถบเมนูล่าง — ถุงย่อแล้วเด้ง ของพุ่งออกมาสามชิ้นแล้วร่วงกลับลงถุง (แยกจาก shopping-bag ของแผงหมวด)
+  'tab-products': (
+    <>
+      <path d="M12 10.5 9.6 8.200a1.600 1.600 0 0 1 2.400-2.100 1.600 1.600 0 0 1 2.400 2.100z" fill="currentColor" strokeWidth="1" {...m('goods-left', '12px 8px', 0, true)} />
+      <path d="M12 4.500q.600 2.900 3.500 3.500-2.900.600-3.500 3.500-.600-2.900-3.500-3.500 2.900-.600 3.500-3.500z" fill="currentColor" strokeWidth="1" {...m('goods-top', '12px 8px', 0, true)} />
+      <rect width="4.500" height="4.500" x="9.750" y="5.750" rx="1" fill="currentColor" strokeWidth="1" {...m('goods-right', '12px 8px', 0, true)} />
+      <g {...m('bag-burst', '12px 22px')}>
+        <path d="M3.103 6.034h17.794" />
+        <path d="M3.4 5.467a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.667a2 2 0 0 0-.4-1.2l-2-2.667A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z" />
+        <path d="M16 10a4 4 0 0 1-8 0" {...m('bag-handle', '12px 10px')} />
+      </g>
+    </>
+  ),
   package: (
     <g {...m('hop', '12px 22px')}>
       {BOX}
@@ -213,32 +229,77 @@ const ICONS: Record<string, ReactNode> = {
       <path d="m9.6 14.4 4.8-4.8" />
     </g>
   ),
-  // ประตูบ้านเปิดปิด
+  // หลังคาเด้งลอยแล้วตกลงมาทับจนบ้านยุบ ฝุ่นกระจาย ประตูวาดใหม่ (เส้นเดียวของ lucide แยกเป็นหลังคา+ผนัง)
   home: (
     <>
-      <path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
-      <path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" {...m('door', '9px 21px')} />
+      <g {...m('home-land', '12px 21px')}>
+        <path d="M3 10v9a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-9" />
+        <path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" {...m('home-door')} pathLength={1} />
+        <path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10" {...m('home-roof', '12px 10px')} />
+      </g>
+      <path d="M0 21h-1.5" {...m('dust-left', '0px 21px', 0, true)} />
+      <path d="M24 21h1.5" {...m('dust-right', '24px 21px', 0, true)} />
+    </>
+  ),
+  // หยดเล็กเด้งขึ้นลง หยดใหญ่พองเต้น (อาบน้ำและดูแลผิวกาย)
+  droplets: (
+    <>
+      <path d="M7 16.3c2.2 0 4-1.83 4-4.05 0-1.16-.57-2.26-1.71-3.19S7.29 6.75 7 5.3c-.29 1.45-1.14 2.84-2.29 3.76S3 11.1 3 12.25c0 2.22 1.8 4.05 4 4.05z" {...m('fall', '7px 11px')} />
+      <path d="M12.56 6.6A10.97 10.97 0 0 0 14 3.02c.5 2.5 2 4.9 4 6.5s3 3.5 3 5.5a6.98 6.98 0 0 1-11.91 4.97" {...m('squish', '15px 21px', 0.25)} />
+    </>
+  ),
+  // ละอองฉีดออกทีละจุดจากหัวสเปรย์ (น้ำหอม)
+  'spray-can': (
+    <>
+      <path d="M11 7h.01" {...m('twinkle', '11px 7px')} />
+      <path d="M7 5h.01" {...m('twinkle', '7px 5px', 0.12)} />
+      <path d="M7 9h.01" {...m('twinkle', '7px 9px', 0.12)} />
+      <path d="M3 3h.01" {...m('twinkle', '3px 3px', 0.24)} />
+      <path d="M3 7h.01" {...m('twinkle', '3px 7px', 0.24)} />
+      <path d="M3 11h.01" {...m('twinkle', '3px 11px', 0.24)} />
+      <rect width="4" height="4" x="15" y="5" />
+      <path d="m19 9 2 2v10c0 .6-.4 1-1 1h-6c-.6 0-1-.4-1-1V11l2-2" />
+      <path d="m13 14 8-2" />
+      <path d="m13 19 8-2" />
+    </>
+  ),
+  // ใบบนหุบ-อ้าแบบตัดผม (เส้นผม)
+  scissors: (
+    <>
+      <g {...m('swing', '12px 12px')}>
+        <circle cx="6" cy="6" r="3" />
+        <path d="M8.12 8.12 12 12" />
+        <path d="M14.8 14.8 20 20" />
+      </g>
+      <circle cx="6" cy="18" r="3" />
+      <path d="M20 4 8.12 15.88" />
+    </>
+  ),
+  // ยิ้มกว้างแล้วกะพริบตา (ช่องปาก)
+  smile: (
+    <>
+      <circle cx="12" cy="12" r="10" />
+      <path d="M8 14s1.5 2 4 2 4-2 4-2" {...m('smile', '12px 15px')} />
+      <path d="M9 9h.01" {...m('blink', '9px 9px')} />
+      <path d="M15 9h.01" {...m('blink', '15px 9px')} />
     </>
   ),
 
   // ---------- เมนูหลังบ้าน ----------
-  // ช่องกราฟยืดหดเหมือนตัวเลขกำลังอัปเดต
+  // กราฟพุ่ง (พี่ต่อ 2026-12-10) — เส้นยอดขายถูกลากขึ้นใหม่ พอถึงยอดหัวลูกศรพุ่งเด้งออก
   dashboard: (
     <>
-      <rect width="7" height="9" x="3" y="3" rx="1" {...m('shrink', '6.5px 3px')} />
-      <rect width="7" height="5" x="14" y="3" rx="1" {...m('grow', '17.5px 3px')} />
-      <rect width="7" height="9" x="14" y="12" rx="1" {...m('shrink', '17.5px 21px')} />
-      <rect width="7" height="5" x="3" y="16" rx="1" {...m('grow', '6.5px 21px')} />
+      <path d="M3 3v16a2 2 0 0 0 2 2h16" />
+      <path d="m7 15 4-4 3 3 6-7" {...draw()} />
+      <path d="M15 7h5v5" {...m('shoot', '20px 7px', 0.85)} />
     </>
   ),
-  // เปิดฝากล่องสินค้า
+  // กล่องกระโดด เส้นเทปถูกวาดใหม่ — ท่าเดียวกับไอคอนหมวด "แพ็กเกจ" (พี่ต่อ 2026-12-10)
   products: (
-    <>
+    <g {...m('hop', '12px 22px')}>
       {BOX}
-      <path d="m7.5 4.27 9 5.15" {...m('fade')} />
-      <path d="M3.300 7 1.500 3.500 10 1" {...m('flap-left', '3.3px 7px', 0, true)} />
-      <path d="M20.700 7 22.500 3.500 14 1" {...m('flap-right', '20.7px 7px', 0, true)} />
-    </>
+      <path d="m7.5 4.27 9 5.15" {...draw(0.3)} />
+    </g>
   ),
   // เปิดแฟ้ม กระดาษโผล่
   categories: (
@@ -248,6 +309,13 @@ const ICONS: Record<string, ReactNode> = {
       <path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4" {...m('folder', '12px 20px')} />
     </>
   ),
+  // กรอบรูป ตราเล็กที่มุมล่างขวาถูกกดประทับลงมา — ตราเป็นวงเส้น ไม่ถมทึบ ให้เข้ากับไอคอนเส้นตัวอื่น (พี่ต่อ 2026-12-10)
+  stamps: (
+    <>
+      <rect width="18" height="18" x="3" y="3" rx="2" />
+      <circle cx="15.5" cy="15.5" r="2.5" {...m('stamp', '15.5px 15.5px')} />
+    </>
+  ),
   // ป้ายราคาแกว่งจากรูร้อยเชือก
   promotions: (
     <g {...m('swing', '7.5px 7.5px')}>
@@ -255,24 +323,17 @@ const ICONS: Record<string, ReactNode> = {
       <circle cx="7.5" cy="7.5" r=".5" fill="currentColor" />
     </g>
   ),
-  // ตัวหนังสือถูกพิมพ์ทีละบรรทัด
-  articles: (
-    <>
-      <path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-4 0v-9a2 2 0 0 1 2-2h2" />
-      <rect width="8" height="4" x="10" y="6" rx="1" {...m('wipe', '10px 8px')} />
-      <path d="M10 14h8" {...draw(0.25)} />
-      <path d="M10 18h5" {...draw(0.5)} />
-    </>
-  ),
-  // เปลี่ยนรูป พระอาทิตย์ขึ้น
+  // โฆษณา = โทรโข่ง (พี่ต่อ 2026-12-11 ขอไอคอนใหม่) — ปากโข่งเชิดขึ้นตะโกน คลื่นเสียงสองวงโผล่ไล่กันหน้าปาก
+  // เส้นจาก lucide megaphone เลื่อนซ้าย 1.5 ให้มีที่วางคลื่นเสียง
   homepage: (
     <>
-      <path d="M4 8a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2" {...m('photo-back')} />
-      <g {...m('photo-front')}>
-        <rect x="8" y="2" width="14" height="14" rx="2" />
-        <path d="m22 11-1.296-1.296a2.4 2.4 0 0 0-3.408 0L11 16" />
-        <circle cx="13" cy="7" r="1" fill="currentColor" {...m('sunrise', '13px 7px')} />
+      <g {...m('shout', '6.5px 12px')}>
+        <path d="M9.5 6a13 13 0 0 0 8.4-2.8A1 1 0 0 1 19.5 4v12a1 1 0 0 1-1.6.8A13 13 0 0 0 9.5 14h-6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z" />
+        <path d="M4.5 14a12 12 0 0 0 2.4 7.2 2 2 0 0 0 3.2-2.4A8 8 0 0 1 8.5 14" />
+        <path d="M6.5 6v8" />
       </g>
+      <path d="M21 7.8a3 3 0 0 1 0 4.4" {...m('shout-wave', '21px 10px', 0.1, true)} />
+      <path d="M22.6 6a5 5 0 0 1 0 8" {...m('shout-wave', '22.6px 10px', 0.25, true)} />
     </>
   ),
   // ใบเสร็จพิมพ์ออกมา
@@ -349,12 +410,15 @@ const ICONS: Record<string, ReactNode> = {
       </g>
     </>
   ),
-  // โปรไฟล์บนแถบเมนูล่าง — คนเดียว ทักทายแบบเดียวกับ users
+  // โปรไฟล์บน header มือถือ — หัวพองเป็นหน้าเต็มวง ยิ้ม แล้วหดกลับเป็นคน (พี่ต่อ 2026-12-09: ไม่ต้องขยิบตา) (หน้าตาเห็นเฉพาะตอนขยับ)
   profile: (
-    <g {...m('greet')}>
-      <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
-      <circle cx="12" cy="7" r="4" />
-    </g>
+    <>
+      <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" {...m('me-body', '12px 21px')} />
+      <circle cx="12" cy="7" r="4" {...m('me-head', '12px 7px')} />
+      <path d="M8.75 10h.01" {...m('me-eye', '8.75px 10px', 0, true)} />
+      <path d="M15.25 10h.01" {...m('me-eye', '15.25px 10px', 0, true)} />
+      <path d="M7.8 14.2q4.2 4 8.4 0" {...m('me-smile', '12px 15px', 0, true)} pathLength={1} />
+    </>
   ),
   // เฟืองหมุน
   settings: (
@@ -365,10 +429,63 @@ const ICONS: Record<string, ReactNode> = {
   ),
 };
 
-export function SideIcon({ name }: { name: string }) {
+const ORIGIN: Record<string, string> = { c: 'center', b: 'bottom', t: 'top', l: 'left', r: 'right', bl: 'left bottom', br: 'right bottom', tl: 'left top', tr: 'right top' };
+/** ท่าที่ไล่เขียนเส้น ต้องมี pathLength=1 ให้ใช้ได้กับเส้นทุกความยาว */
+const DRAWN = new Set(['draw', 'ink', 'crack']);
+
+/**
+ * "ท่า@จุดหมุน+ดีเลย์" (category-icon-motions.ts) → props ของชิ้นที่ขยับ
+ * จุดหมุนแบบตัวอักษรอิงกรอบของชิ้นนั้นเอง (fill-box) — ไม่ต้องคำนวณพิกัดทีละชิ้นเหมือนตัวที่วาดเอง
+ */
+function auto(spec: string, hidden = false) {
+  const [, motion, origin = 'c', delay = '0'] = /^([\w-]+)(?:@([^+]+))?(?:\+([\d.]+))?$/.exec(spec) ?? [];
+  const px = origin.includes('px');
+  const base = m(motion, px ? origin : ORIGIN[origin], Number(delay), hidden);
+  return { ...base, style: { ...base.style, ...(px ? {} : { transformBox: 'fill-box' as const }) }, ...(DRAWN.has(motion) ? { pathLength: 1 } : {}) };
+}
+
+/** ไอคอนหมวดหมู่ที่ไม่ได้วาดแยกชิ้นใน ICONS — วาดจากเส้น lucide ชุดเดียวกับไอคอนนิ่ง แล้วใส่ท่าตามสเปก */
+function autoIcon(name: CategoryIconName): ReactNode {
+  const node = ICON_NODES[name];
+  const spec = ICON_MOTIONS[name] ?? { p: {} };
+  const group = new Map<number, string>();
+  const own = new Map<number, string>();
+  for (const [key, motion] of Object.entries(spec.p)) {
+    const ids = key.split(',').map(Number);
+    if (ids.length > 1) ids.forEach((i) => group.set(i, key));
+    else own.set(ids[0], motion);
+  }
+  const part = (i: number) => {
+    const [tag, attrs] = node[i];
+    const motion = own.get(i);
+    return createElement(tag, { key: i, ...attrs, ...(motion ? auto(motion) : {}) });
+  };
+  const done = new Set<string>();
+  const out: ReactNode[] = [];
+  node.forEach((_, i) => {
+    const key = group.get(i);
+    if (!key) return void out.push(part(i));
+    if (done.has(key)) return;
+    done.add(key);
+    out.push(
+      <g key={`g${key}`} {...auto(spec.p[key])}>
+        {key.split(',').map((id) => part(Number(id)))}
+      </g>,
+    );
+  });
+  spec.x?.forEach(([tag, attrs, motion], j) => out.push(createElement(tag, { key: `x${j}`, ...attrs, ...auto(motion, true) })));
+  return out;
+}
+
+/** เมนูที่ใช้ไอคอนหมวดหมู่ตัวเดียวกัน — บทความ = หนังสือเปิด (พี่ต่อ 2026-12-10: ลองกระดาษ ตัวหนังสือล้วน ปากกา แล้วไม่เอา) */
+const SAME_AS: Record<string, CategoryIconName> = { articles: 'book-open', theme: 'palette' };
+
+export function SideIcon({ name: asked }: { name: string }) {
+  const name = SAME_AS[asked] ?? asked;
+  const body = ICONS[name] ?? (name in ICON_NODES ? autoIcon(name as CategoryIconName) : ICONS['shopping-bag']);
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-      {ICONS[name] ?? ICONS['shopping-bag']}
+      {body}
     </svg>
   );
 }

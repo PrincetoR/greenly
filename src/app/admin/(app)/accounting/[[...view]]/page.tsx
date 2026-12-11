@@ -4,17 +4,20 @@ import { requirePermission } from '@/lib/auth/session';
 import { listPayments } from '@/lib/db/payments';
 import { listOrders } from '@/lib/db/orders';
 import { formatBaht } from '@/lib/money';
-import { formatDateTime } from '@/lib/datetime';
-import { buildLedger, codOutstanding, inLedgerPeriod, isMoneyIn, LEDGER_LABEL, LEDGER_PERIODS, parseLedgerPeriod, sumLedger, type LedgerEntry } from '@/lib/analytics/ledger';
+import { codOutstanding, LEDGER_LABEL, LEDGER_PERIODS, parseLedgerPeriod, sumLedger, type LedgerEntry } from '@/lib/analytics/ledger';
+import { loadMoreLedger } from '@/lib/actions/admin-lists';
+import { sliceBatch } from '@/lib/admin-batch';
+import { findLedger, ledgerRows, type LedgerQuery } from '@/components/admin/rows/ledger';
+import { InfiniteList, MoreRows } from '@/components/admin/infinite-list';
 import { Card, CardHeader } from '@/components/ui/card';
-import { Table, Td, Th } from '@/components/ui/table';
+import { Table, Th } from '@/components/ui/table';
 import { STICKY_BAR } from '@/components/admin/sticky-bar';
+import { StickyMeasure } from '@/components/admin/sticky-measure';
 import { cn } from '@/lib/cn';
 
 export const metadata = { title: 'บัญชี' };
 
 const VIEWS = { all: { label: 'ภาพรวม', path: '' }, in: { label: 'เงินเข้า', path: '/in' }, out: { label: 'เงินออก', path: '/out' } } as const;
-const PAGE_SIZE = 50;
 
 const chip = (active: boolean) => cn('rounded-full border px-3 py-1.5 text-sm font-medium transition-colors', active ? 'border-aqua bg-sea text-white' : 'border-line bg-surface hover:bg-surface-alt');
 
@@ -28,18 +31,18 @@ export default async function AccountingPage({ params, searchParams }: PageProps
   const period = parseLedgerPeriod(sp.period);
 
   const [payments, orders] = await Promise.all([listPayments(), listOrders()]);
-  const entries = inLedgerPeriod(buildLedger(payments, orders), period, new Date());
+  const query: LedgerQuery = { view, period };
+  const { entries, matched } = await findLedger(query, { payments, orders });
   const sum = sumLedger(entries);
   const waiting = codOutstanding(orders);
-  const matched = view === 'all' ? entries : entries.filter((e) => isMoneyIn(e.kind) === (view === 'in'));
-  const pages = Math.max(1, Math.ceil(matched.length / PAGE_SIZE));
-  const page = Math.min(pages, Math.max(1, Number.parseInt(String(sp.page ?? '1'), 10) || 1));
-  const rows = view === 'all' ? matched.slice(0, 10) : matched.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
-  const href = (v: keyof typeof VIEWS, over: { period?: string; page?: number } = {}) => {
+  // ภาพรวมโชว์ 10 รายการล่าสุด · เงินเข้า/ออกทยอยโหลดตอนเลื่อนแทนการแบ่งหน้า (พี่ต่อ 2026-12-10)
+  const rows = view === 'all' ? matched.slice(0, 10) : sliceBatch(matched);
+  // eslint-disable-next-line react-hooks/purity
+  const version = Date.now();
+  const href = (v: keyof typeof VIEWS, over: { period?: string } = {}) => {
     const q = new URLSearchParams();
     const p = over.period ?? period;
     if (p !== 'month') q.set('period', p);
-    if (over.page && over.page > 1) q.set('page', String(over.page));
     return `/admin/accounting${VIEWS[v].path}${q.size ? `?${q}` : ''}`;
   };
   const periodLabel = LEDGER_PERIODS.find((p) => p.value === period)!.label;
@@ -48,6 +51,7 @@ export default async function AccountingPage({ params, searchParams }: PageProps
     <div>
       <h1 className="sr-only">บัญชี · {VIEWS[view].label}</h1>
       <div className={`flex flex-wrap items-center gap-2 ${STICKY_BAR}`}>
+        <StickyMeasure />
         <nav aria-label="ช่วงเวลา" className="flex flex-wrap gap-2">
           {LEDGER_PERIODS.map((p) => (
             <Link key={p.value} href={href(view, { period: p.value })} aria-current={p.value === period ? 'true' : undefined} className={chip(p.value === period)}>
@@ -81,9 +85,16 @@ export default async function AccountingPage({ params, searchParams }: PageProps
         </div>
 
         {rows.length === 0 ? (
-          <Card className="p-8 text-center text-sm text-muted">ยังไม่มีรายการในช่วง{periodLabel}</Card>
+          <Card className="text-center text-sm text-muted"><div className="p-8">ยังไม่มีรายการในช่วง{periodLabel}</div></Card>
+        ) : view === 'all' ? (
+          <Ledger>{ledgerRows(rows)}</Ledger>
         ) : (
-          <Ledger rows={rows} />
+          <InfiniteList key={JSON.stringify(query)} load={loadMoreLedger} query={query} total={matched.length} version={version}>
+            <Ledger>
+              {ledgerRows(rows)}
+              <MoreRows cols={4} />
+            </Ledger>
+          </InfiniteList>
         )}
 
         {view === 'all' && matched.length > rows.length && (
@@ -92,17 +103,6 @@ export default async function AccountingPage({ params, searchParams }: PageProps
             <Link href={href('in')} className="font-medium text-aqua-deep">เงินเข้า</Link> และ{' '}
             <Link href={href('out')} className="font-medium text-aqua-deep">เงินออก</Link>
           </p>
-        )}
-        {view !== 'all' && pages > 1 && (
-          <nav aria-label="หน้ารายการ" className="flex items-center justify-between text-sm">
-            <span className="text-muted">
-              {matched.length.toLocaleString('th-TH')} รายการ · หน้า {page}/{pages}
-            </span>
-            <span className="flex gap-2">
-              {page > 1 && <Link href={href(view, { page: page - 1 })} className={chip(false)}>ก่อนหน้า</Link>}
-              {page < pages && <Link href={href(view, { page: page + 1 })} className={chip(false)}>ถัดไป</Link>}
-            </span>
-          </nav>
         )}
 
         <p className="text-xs text-muted">
@@ -115,11 +115,11 @@ export default async function AccountingPage({ params, searchParams }: PageProps
 
 function Kpi({ label, value, sub, tone }: { label: string; value: string; sub: string; tone?: 'in' | 'out' }) {
   return (
-    <Card className="p-4">
+    <Card><div className="p-4">
       <p className="text-xs text-muted">{label}</p>
       <p className={cn('mt-1 text-2xl font-bold tabular-nums', tone === 'in' && 'text-ok-ink', tone === 'out' && 'text-danger-ink')}>{value}</p>
       <p className="mt-1 text-xs text-muted">{sub}</p>
-    </Card>
+    </div></Card>
   );
 }
 
@@ -144,7 +144,7 @@ function Breakdown({ title, total, parts }: { title: string; total: number; part
   );
 }
 
-function Ledger({ rows }: { rows: LedgerEntry[] }) {
+function Ledger({ children }: { children: React.ReactNode }) {
   return (
     <Table>
       <thead>
@@ -155,26 +155,7 @@ function Ledger({ rows }: { rows: LedgerEntry[] }) {
           <Th className="text-right">จำนวนเงิน</Th>
         </tr>
       </thead>
-      <tbody>
-        {rows.map((e) => (
-          <tr key={e.id}>
-            <Td className="text-muted">{formatDateTime(e.at)}</Td>
-            <Td>
-              <span className="font-medium">{LEDGER_LABEL[e.kind]}</span>
-              <span className="block text-xs text-muted">{e.customer}</span>
-            </Td>
-            <Td className="hidden sm:table-cell">
-              <Link href={`/admin/orders/${e.orderId}`} className="font-medium hover:text-aqua-deep">
-                {e.orderNo}
-              </Link>
-            </Td>
-            <Td className={cn('text-right font-semibold whitespace-nowrap tabular-nums', isMoneyIn(e.kind) ? 'text-ok-ink' : 'text-danger-ink')}>
-              {isMoneyIn(e.kind) ? '+' : '−'}
-              {formatBaht(e.amount)}
-            </Td>
-          </tr>
-        ))}
-      </tbody>
+      <tbody>{children}</tbody>
     </Table>
   );
 }

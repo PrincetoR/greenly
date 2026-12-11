@@ -4,12 +4,14 @@ import { useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { ProductImage } from '@/components/product-image';
+import { StampOverlay } from './stamp-overlay';
+import type { Stamp } from '@/lib/types';
 
 /**
  * แกลเลอรีสินค้าแบบ Shopee (พี่ต่อสั่ง 2026-09-15): รูปหลักเป็นแถวเลื่อนข้าง snap ทีละรูป ปัดดูได้ทั้งมือถือ/จอใหญ่
  * มือถือ = เต็มความกว้างจอ ไม่มีขอบ/มุมมน + ตัวนับ "1/3" มุมล่างขวา · จอใหญ่ = การ์ดมีขอบ + รูปย่อด้านล่าง + ปุ่มซ้ายขวาตอน hover
  */
-export function Gallery({ images, alt }: { images: string[]; alt: string }) {
+export function Gallery({ images, alt, stamps = [] }: { images: string[]; alt: string; /** สติกเกอร์ — ขึ้นทุกรูปในแกลเลอรี */ stamps?: Stamp[] }) {
   const list = images.length ? images : [null];
   const ref = useRef<HTMLDivElement>(null);
   const [index, setIndex] = useState(0);
@@ -27,12 +29,18 @@ export function Gallery({ images, alt }: { images: string[]; alt: string }) {
 
   return (
     <div className="group relative">
+      {/* ขอบบนโค้งตอนจมใต้ header (จอใหญ่ที่เป็นการ์ด) — ตัวเลื่อนเป็น overflow-x จึงวางไว้ข้างนอก */}
+      <div className="card-cap-wrap">
+      <i aria-hidden className="card-cap max-md:hidden!" />
       <div ref={ref} onScroll={onScroll} className="flex snap-x snap-mandatory overflow-x-auto scrollbar-none md:rounded-card md:border md:border-line" aria-roledescription="carousel" aria-label="รูปสินค้า">
         {list.map((src, i) => (
-          <div key={src ?? i} className="w-full shrink-0 snap-start" role="group" aria-label={`รูปที่ ${i + 1} จาก ${list.length}`}>
-            <ProductImage src={src} alt={i === 0 ? alt : `${alt} (${i + 1})`} priority={i === 0} />
+          // img-wrap + wrap-img: ตราซ่อนจนรูปขึ้น (ไม่ลอยบนพื้น skeleton ตอนเน็ตช้า — พี่ต่อ 2026-12-11)
+          <div key={src ?? i} className="img-wrap relative w-full shrink-0 snap-start" role="group" aria-label={`รูปที่ ${i + 1} จาก ${list.length}`}>
+            <ProductImage src={src} alt={i === 0 ? alt : `${alt} (${i + 1})`} priority={i === 0} className="wrap-img w-full" />
+            <StampOverlay stamps={stamps} />
           </div>
         ))}
+      </div>
       </div>
 
       {list.length > 1 && (

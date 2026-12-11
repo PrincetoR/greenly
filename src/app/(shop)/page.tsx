@@ -8,22 +8,25 @@ import { getHomepage } from '@/lib/db/homepage';
 import { HeroSlider } from '@/components/shop/hero-slider';
 import { HeroHeaderSync } from '@/components/shop/hero-header-sync';
 import { HScroller } from '@/components/shop/h-scroller';
-import { gridCell, pageFillers, pageSnapClass } from '@/lib/grid-cell';
+import { CAT_COLS, PROMO_COLS, gridCell, pageFillers, pageSnapClass } from '@/lib/grid-cell';
 import { WelcomePopup } from '@/components/shop/welcome-popup';
-import { topProducts } from '@/lib/analytics/categories';
+import { pickBestsellers } from '@/lib/catalog/collection-products';
 import { loadPromotionContext } from '@/lib/promotions/service';
 import { promotionStatus } from '@/lib/pricing/status';
-import { ProductGrid } from '@/components/shop/product-card';
+import { FilledGrid } from '@/components/shop/filled-grid';
 import { PromoProductCard } from '@/components/shop/promo-product-card';
 import { PromoCard } from '@/components/shop/promo-card';
+import { FlashSale } from '@/components/shop/flash-sale';
+import { flashEndsAt, pickFlashSale } from '@/lib/promotions/flash-sale';
 import { Section } from '@/components/shop/section';
-import { buttonStyles } from '@/components/ui/button';
 import { SideIcon } from '@/components/side-icons';
 import { ProductImage } from '@/components/product-image';
 
 /** คอลัมน์ต่อแถวของแถวเลื่อนข้าง (มือถือ / sm / lg) — 2 แถวต่อหน้า */
-const CAT_COLS = { m: 3, s: 4, l: 8 };
-const PROMO_COLS = { m: 1, s: 2, l: 2 };
+
+// จำหน้านี้ไว้ทั้งวัน (เท่ากับจนกว่าจะปิดแอป/รีเฟรช — พี่ต่อ 2026-12-11) กลับมาขึ้นทันที แล้ว BackgroundRefresh ขอข้อมูลล่าสุดเงียบ ๆ ด้านหลัง
+// (action ที่ revalidatePath เช่นใส่ตะกร้าจะล้างให้เอง) — ตัวเลขต้องเขียนตรงในไฟล์ Next อ่านค่าแบบ static
+export const unstable_dynamicStaleTime = 86400;
 
 export default async function HomePage({ searchParams }: PageProps<'/'>) {
   const [ctx, categories, featured, newest, allProducts, orders, home, sp] = await Promise.all([
@@ -41,19 +44,15 @@ export default async function HomePage({ searchParams }: PageProps<'/'>) {
   const { settings, promotions, usage, now } = ctx;
   const live = promotions.filter((p) => promotionStatus(p, now, usage[p.id]) === 'live');
 
-  // สินค้าขายดี = จำนวนชิ้นที่ขายได้ 30 วันล่าสุด (นิยามเดียวกับแดชบอร์ด) · ถ้าน้อยกว่า 4 ตัวให้นับทั้งหมด
-  const activeById = new Map(allProducts.filter((p) => p.active).map((p) => [p.id, p]));
-  const pickTop = (start: Date) =>
-    topProducts(orders, { start, end: now }, 12)
-      .map((t) => activeById.get(t.productId))
-      .filter((p): p is NonNullable<typeof p> => Boolean(p))
-      .slice(0, 8);
-  let bestsellers = pickTop(new Date(now.getTime() - 30 * 86_400_000));
-  let bestsellersHint = 'จัดอันดับจากยอดขายจริง 30 วันล่าสุด';
-  if (bestsellers.length < 4) {
-    bestsellers = pickTop(new Date(0));
-    bestsellersHint = 'จัดอันดับจากยอดขายจริงทั้งหมด';
-  }
+  // สินค้าขายดี — นิยามเดียวกับแผงข้าง "สินค้าขายดี" ในหน้ารายการ (pickBestsellers)
+  const { products: bestsellers, hint: bestsellersHint } = pickBestsellers(orders, allProducts.filter((p) => p.active), now, 9);
+
+  // Flash Sale = สินค้าจากโปรลดราคาที่ใช้งานอยู่ ลดมากสุดก่อน (พี่ต่อ 2026-12-11)
+  const flash = pickFlashSale(allProducts, promotions, usage, now);
+  const flashEnd = flashEndsAt(flash);
+
+  // แนะนำมีน้อยกว่า 9 ตัว เติมด้วยสินค้าใหม่ให้พอเต็มแถวบนทุกจอ
+  const recommended = [...featured, ...newest.filter((p) => !p.featured)].slice(0, 9);
 
   return (
     // ไม่มี scroll snap แนวตั้งทุกหน้า รวมแถบแบนเนอร์ (พี่ต่อลอง CSS snap 2026-11-07 และ JS ยุบจังหวะเดียว 2026-11-28 — ไม่เอาทั้งคู่ เลื่อนแล้วค้าง/หงุดหงิด)
@@ -61,30 +60,19 @@ export default async function HomePage({ searchParams }: PageProps<'/'>) {
       {/* ป๊อปอัปตอนเข้าเว็บ (ตั้งค่าที่หลังบ้าน › หน้าแรก) · ?popup=1 บังคับโชว์เพื่อดูตัวอย่าง */}
       <WelcomePopup popup={home.popup} force={sp.popup === '1'} />
 
-      {/* แบนเนอร์: สไลด์จากหลังบ้าน · ไม่มีสไลด์ = ชื่อร้าน + สโลแกนแบบเดิม · h1 ซ่อนไว้ให้ SEO/screen reader */}
-      {slides.length > 0 ? (
-        // แถบขาวสุดจอ ต่อจาก header (ใช้เส้นขอบล่างของ header เป็นเส้นบน) มีเส้นขอบล่างของตัวเอง — พี่ต่อสั่ง
-        <div className="bg-surface border-b border-line" data-hero-band>
-          <HeroHeaderSync />
-          <h1 className="sr-only">{settings.storeName}</h1>
+      {/*
+       * แบนเนอร์: สไลด์จากหลังบ้าน · ไม่มีสไลด์ใหญ่ที่เปิดอยู่ = ภาพค่าตั้งต้น (ลำดับ 0) เต็มแถว ไม่มีภาพขวา (พี่ต่อ 2026-12-11)
+       * แถบขาวสุดจอ ต่อจาก header (ใช้เส้นขอบล่างของ header เป็นเส้นบน) มีเส้นขอบล่างของตัวเอง · h1 ซ่อนไว้ให้ SEO/screen reader
+       */}
+      <div className="bg-surface border-b border-line" data-hero-band>
+        <HeroHeaderSync />
+        <h1 className="sr-only">{settings.storeName}</h1>
+        {slides.length > 0 ? (
           <HeroSlider slides={slides} side={sideBanners} autoplaySeconds={home.autoplaySeconds} />
-        </div>
-      ) : (
-        <section className="bg-gradient-to-br from-brand-soft via-surface to-page">
-          <div className="mx-auto flex max-w-6xl flex-col items-start gap-4 px-4 py-14 sm:py-20">
-            <h1 className="text-3xl font-bold sm:text-5xl">{settings.storeName}</h1>
-            <p className="max-w-lg text-lg text-muted">{settings.tagline}</p>
-            <div className="flex flex-wrap gap-2">
-              <Link href="/products" className={buttonStyles({ size: 'lg' })}>
-                เลือกซื้อสินค้า
-              </Link>
-              <Link href="/promotions" className={buttonStyles({ size: 'lg', variant: 'secondary' })}>
-                ดูโปรโมชัน{live.length > 0 && ` (${live.length})`}
-              </Link>
-            </div>
-          </div>
-        </section>
-      )}
+        ) : (
+          <HeroSlider slides={[{ id: 'default', ...home.fallback, title: settings.storeName, active: true, sortOrder: 0, slot: 'main' }]} side={[]} autoplaySeconds={0} />
+        )}
+      </div>
 
       {/*
        * หมวดหมู่เป็นการ์ด 2 แถว เรียงซ้าย→ขวาแล้วลงแถวล่าง แล้วเลื่อนไปทางข้างทีละหน้า (พี่ต่อสั่ง): มือถือแถวละ 3 · แท็บเล็ต 4 · จอใหญ่ 8
@@ -105,6 +93,9 @@ export default async function HomePage({ searchParams }: PageProps<'/'>) {
         </HScroller>
       </Section>
 
+      {/* Flash Sale การ์ดยาวใต้หมวดหมู่ — ไม่มีโปรลดราคาที่ใช้งานอยู่ = ไม่แสดง */}
+      {flash.length > 0 && flashEnd && <FlashSale items={flash} endsAt={flashEnd} now={now} />}
+
       {/* โปรที่กำลังใช้งาน — โผล่/หายเองตามเวลาและ quota */}
       {live.length > 0 && (
         <Section title="โปรโมชันตอนนี้" description="ราคาโปรมีผลอัตโนมัติ ไม่ต้องทำอะไรเพิ่ม" href="/promotions">
@@ -123,31 +114,34 @@ export default async function HomePage({ searchParams }: PageProps<'/'>) {
       )}
 
       {featured.length > 0 && (
-        <Section title="สินค้าแนะนำ" href="/products">
-          <ProductGrid>
-            {featured.slice(0, 8).map((p, i) => (
+        <Section title="สินค้าแนะนำ" href="/products/featured">
+          <FilledGrid
+            rows={2}
+            items={recommended.map((p, i) => (
               <PromoProductCard key={p.id} product={p} ctx={ctx} priority={i < 4} />
             ))}
-          </ProductGrid>
+          />
         </Section>
       )}
 
       {bestsellers.length > 0 && (
-        <Section title="สินค้าขายดี" description={bestsellersHint} href="/products">
-          <ProductGrid>
-            {bestsellers.map((p, i) => (
+        <Section title="สินค้าขายดี" description={bestsellersHint} href="/products/bestsellers">
+          <FilledGrid
+            rows={2}
+            items={bestsellers.map((p, i) => (
               <PromoProductCard key={p.id} product={p} ctx={ctx} rank={i + 1} />
             ))}
-          </ProductGrid>
+          />
         </Section>
       )}
 
-      <Section title="สินค้าใหม่" href="/products?sort=newest">
-        <ProductGrid>
-          {newest.slice(0, 8).map((p) => (
+      <Section title="สินค้าใหม่" href="/products/new">
+        <FilledGrid
+          rows={2}
+          items={newest.slice(0, 9).map((p) => (
             <PromoProductCard key={p.id} product={p} ctx={ctx} />
           ))}
-        </ProductGrid>
+        />
       </Section>
     </div>
   );
@@ -164,7 +158,7 @@ const PACE = [
 function CategoryCard({ c, index }: { c: Category; index: number }) {
   const [duration, offset] = PACE[index % PACE.length];
   return (
-    <Link href={`/products/category/${c.slug}`} className="group card-hover flex h-full flex-col items-center gap-2 rounded-card bg-surface p-3 text-center border border-line">
+    <Link href={`/products/category/${c.slug}`} data-reveal data-cap className="group card-hover flex h-full flex-col items-center gap-2 rounded-card bg-surface p-3 text-center border border-line">
       {/* รูปหมวด = สี่เหลี่ยมธรรมดา ไม่มีกรอบวงกลม (พี่ต่อ: ให้อัปโหลด PNG ไม่มีพื้นหลัง/พื้นสีเดียวกับการ์ด จะได้ไม่ถูกตัด) · ไม่มีรูป = ไอคอนในวงกลม */}
       {c.image ? (
         <ProductImage src={c.image} alt="" fit="contain" className="size-14" />

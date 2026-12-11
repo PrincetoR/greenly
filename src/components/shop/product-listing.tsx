@@ -7,6 +7,10 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { buttonStyles } from '@/components/ui/button';
 import { ListingToolbar } from './listing-toolbar';
 import { ListingLayout } from './listing-layout';
+import { LoadMore } from './load-more';
+import { BATCH } from '@/lib/catalog/batch';
+import { COLLECTIONS, type CollectionKey } from '@/lib/catalog/collections';
+import { collectionCounts } from '@/lib/catalog/collection-products';
 import type { SortValue } from './sort-options';
 
 export { SORT_OPTIONS, parseSort, type SortValue } from './sort-options';
@@ -22,9 +26,13 @@ export async function ProductListing({
   products,
   categories,
   current,
+  collection,
+  rankOrder,
   q,
   sort,
   basePath,
+  promoId,
+  version,
   renderCard,
 }: {
   title: string;
@@ -32,9 +40,16 @@ export async function ProductListing({
   products: Product[];
   categories: Category[];
   current?: Category;
+  /** หน้า /products/<กลุ่ม> (สินค้าแนะนำ/ขายดี/ใหม่) */
+  collection?: CollectionKey;
+  /** รายการเรียงตามอันดับ (ขายดีที่ยังไม่ได้เลือกการเรียง) — ชุดที่โหลดต่อต้องเรียงแบบเดียวกัน */
+  rankOrder?: boolean;
   q: string;
   sort: SortValue;
   basePath: string;
+  promoId?: string;
+  /** เวลาที่สร้างหน้า ให้ LoadMore รู้ว่าข้อมูลถูกดึงใหม่หรือเป็นหน้าที่จำไว้ */
+  version: number;
   /** ให้ phase โปรโมชันเสียบการ์ดที่มีราคาโปรได้โดยไม่แก้ไฟล์นี้ */
   renderCard?: (product: Product, index: number) => React.ReactNode;
 }) {
@@ -47,17 +62,21 @@ export async function ProductListing({
   };
 
   // จำนวน = สินค้าที่เปิดขายทั้งหมดในหมวด (ไม่ใช่ผลค้นหา) ให้ตัวเลขนิ่งตอนพิมพ์ค้น
-  const counts = await countActiveByCategory();
+  const [counts, groups] = await Promise.all([countActiveByCategory(), collectionCounts()]);
   const links = [
-    { href: `/products${query({})}`, label: 'ทั้งหมด', count: counts.all, active: !current },
+    { href: `/products${query({})}`, label: 'ทั้งหมด', count: counts.all, active: !current && !collection, pinned: true },
+    // กลุ่มพิเศษต่อจาก "ทั้งหมด" เป็นต้นรายการที่เลื่อนในแผง (พี่ต่อ 2026-12-10: นิ่งแค่ "ทั้งหมด")
+    ...COLLECTIONS.map((c) => ({ href: `/products/${c.key}${query({})}`, label: c.label, icon: c.icon, count: groups[c.key], active: collection === c.key, group: true })),
     ...categories.map((c) => ({ href: `/products/category/${c.slug}${query({})}`, label: c.name, icon: c.icon, count: counts.byCategory[c.id] ?? 0, active: current?.id === c.id })),
   ];
   const currentHref = links.find((l) => l.active)?.href ?? links[0].href;
+  const more = { categorySlug: current?.slug, collection, q, sort: rankOrder ? 'rank' : sort, promoId };
 
   return (
     <ListingLayout
       links={links}
       title={title}
+      count={products.length}
       description={description}
       toolbar={
         <ListingToolbar
@@ -81,7 +100,10 @@ export async function ProductListing({
           }
         />
       ) : (
-        <ProductGrid>{products.map((p, i) => (renderCard ? renderCard(p, i) : <ProductCard key={p.id} product={p} priority={i < 4} />))}</ProductGrid>
+        <ProductGrid aside>
+          {products.slice(0, BATCH).map((p, i) => (renderCard ? renderCard(p, i) : <ProductCard key={p.id} product={p} priority={i < 4} />))}
+          {products.length > BATCH && <LoadMore key={JSON.stringify(more)} query={more} total={products.length} version={version} />}
+        </ProductGrid>
       )}
     </ListingLayout>
   );

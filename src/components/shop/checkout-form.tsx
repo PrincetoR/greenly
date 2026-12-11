@@ -45,7 +45,7 @@ export function CheckoutForm({ total, gifts, beam, cod }: { total: number; gifts
         </Alert>
       )}
 
-      <section className="rounded-card bg-surface p-5 border border-line">
+      <section className="cap rounded-card bg-surface border border-line"><div className="p-5">
         <h2 className="font-semibold">ข้อมูลผู้รับ</h2>
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
           <Field label="ชื่อ-นามสกุล" htmlFor="name" error={errors.name} required>
@@ -61,9 +61,9 @@ export function CheckoutForm({ total, gifts, beam, cod }: { total: number; gifts
             <textarea id="address" name="address" defaultValue={v.address} rows={3} autoComplete="street-address" required aria-invalid={Boolean(errors.address)} />
           </Field>
         </div>
-      </section>
+      </div></section>
 
-      <section className="rounded-card bg-surface p-5 border border-line">
+      <section className="cap rounded-card bg-surface border border-line"><div className="p-5">
         <h2 className="font-semibold">วิธีชำระเงิน</h2>
         {/* ค่าที่ส่งจริงอยู่ใน hidden (React รีเซ็ตฟอร์มหลัง action → radio หลุด แต่ hidden ไม่โดนรีเซ็ต) · ref ซิงก์ radio ให้ตรง state ทุกครั้ง */}
         <input type="hidden" name="paymentMethod" value={payment} />
@@ -95,7 +95,7 @@ export function CheckoutForm({ total, gifts, beam, cod }: { total: number; gifts
         <Field label="หมายเหตุถึงร้าน" htmlFor="note" className="mt-4">
           <textarea id="note" name="note" defaultValue={v.note} rows={2} placeholder="เช่น ฝากไว้ที่ป้อมยาม" />
         </Field>
-      </section>
+      </div></section>
 
       <Button type="submit" size="lg" disabled={pending} className="w-full">
         {pending ? 'กำลังสั่งซื้อ…' : state.newTotal !== undefined ? `ยืนยันสั่งซื้อ ${formatBaht(state.newTotal)}` : `ยืนยันสั่งซื้อ ${formatBaht(total)}`}

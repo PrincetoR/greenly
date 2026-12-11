@@ -1,5 +1,5 @@
 import { asc, sql } from 'drizzle-orm';
-import type { Article, Category, Order, Payment, Product, Promotion, User } from '@/lib/types';
+import type { Article, Category, Order, Payment, Product, Promotion, Stamp, User } from '@/lib/types';
 import type { CartRecord } from './carts';
 import { db } from './client';
 import * as m from './mappers';
@@ -16,6 +16,7 @@ export interface Collections {
   users: User[];
   categories: Category[];
   products: Product[];
+  stamps: Stamp[];
   promotions: Promotion[];
   orders: Order[];
   payments: Payment[];
@@ -28,7 +29,7 @@ export interface Collections {
   homepage: unknown;
 }
 export type CollectionName = keyof Collections;
-export const COLLECTION_NAMES: CollectionName[] = ['users', 'categories', 'products', 'promotions', 'orders', 'payments', 'articles', 'carts', 'wishlists', 'settings', 'homepage'];
+export const COLLECTION_NAMES: CollectionName[] = ['users', 'categories', 'products', 'stamps', 'promotions', 'orders', 'payments', 'articles', 'carts', 'wishlists', 'settings', 'homepage'];
 export const isCollectionName = (v: string): v is CollectionName => (COLLECTION_NAMES as string[]).includes(v);
 
 
@@ -42,6 +43,8 @@ export async function exportCollection<K extends CollectionName>(name: K): Promi
         return (await d.select().from(s.categories).orderBy(asc(s.categories.sortOrder))).map(m.toCategory);
       case 'products':
         return (await d.select().from(s.products).orderBy(asc(s.products.createdAt))).map(m.toProduct);
+      case 'stamps':
+        return (await d.select().from(s.stamps).orderBy(asc(s.stamps.sortOrder))).map(m.toStamp);
       case 'promotions':
         return (await d.select().from(s.promotions).orderBy(asc(s.promotions.createdAt))).map(m.toPromotion);
       case 'orders':
@@ -91,6 +94,11 @@ export async function replaceCollection<K extends CollectionName>(name: K, value
       case 'products': {
         await tx.delete(s.products);
         await chunked((value as Product[]).map(m.fromProduct), (p) => tx.insert(s.products).values(p));
+        break;
+      }
+      case 'stamps': {
+        await tx.delete(s.stamps);
+        await chunked((value as Stamp[]).map(m.fromStamp), (p) => tx.insert(s.stamps).values(p));
         break;
       }
       case 'promotions': {

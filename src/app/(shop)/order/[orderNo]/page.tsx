@@ -39,9 +39,9 @@ export default async function OrderPage({ params, searchParams }: PageProps<'/or
           คำสั่งซื้อ <span className="font-mono font-semibold text-ink">{order.orderNo}</span> ไม่ได้สั่งจากเครื่องนี้ กรอกเบอร์โทรที่ใช้สั่งเพื่อดูรายละเอียด
           — ระบบจะจำเครื่องนี้ไว้ให้
         </p>
-        <div className="mt-4 rounded-card bg-surface p-5 border border-line">
+        <div className="cap mt-4 rounded-card bg-surface border border-line"><div className="p-5">
           <OrderLookupForm orderNo={order.orderNo} compact />
-        </div>
+        </div></div>
         <Link href="/orders" className="mt-4 block text-sm text-muted hover:text-ink">
           ประวัติการสั่งซื้อ
         </Link>
@@ -77,10 +77,10 @@ export default async function OrderPage({ params, searchParams }: PageProps<'/or
       </div>
 
       {/* ขั้นตอน + คำอธิบายสถานะปัจจุบัน */}
-      <section className="mt-3 rounded-card bg-surface p-5 border border-line">
+      <section className="cap mt-3 rounded-card bg-surface border border-line"><div className="p-5">
         <StatusStepper status={order.status} />
         <p className="mt-4 text-sm text-muted">{ORDER_STATUS_HINT[order.status]}</p>
-      </section>
+      </div></section>
 
       {order.status === 'pending' && order.paymentMethod === 'beam' && (
         <div className="mt-4 flex flex-wrap items-center gap-3 rounded-card bg-warn-soft p-5 text-sm">
@@ -107,7 +107,7 @@ export default async function OrderPage({ params, searchParams }: PageProps<'/or
 
       {/* ติดตามพัสดุ */}
       {order.shipment && (
-        <section className="mt-4 rounded-card bg-surface p-5 border border-line">
+        <section className="cap mt-4 rounded-card bg-surface border border-line"><div className="p-5">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <h2 className="flex items-center gap-2 font-semibold">
@@ -132,10 +132,10 @@ export default async function OrderPage({ params, searchParams }: PageProps<'/or
             <TrackingTimeline events={trackingTimeline(order.shipment, order.status, new Date(), guessProvince(order.customer.address), isDemo())} />
           </div>
           {isDemo() && <p className="mt-3 text-xs text-muted">ข้อมูลพัสดุเป็นการจำลอง — ของจริงจะดึงจากระบบขนส่งโดยตรง</p>}
-        </section>
+        </div></section>
       )}
 
-      <section className="mt-3 rounded-card bg-surface p-5 border border-line">
+      <section className="cap mt-3 rounded-card bg-surface border border-line"><div className="p-5">
         <h2 className="font-semibold">รายการสินค้า</h2>
         <ul className="mt-3 divide-y divide-line">
           {order.lines.map((l, i) => (
@@ -168,7 +168,7 @@ export default async function OrderPage({ params, searchParams }: PageProps<'/or
           <div className="flex justify-between"><dt className="text-muted">ค่าจัดส่ง</dt><dd>{order.shippingFee === 0 ? 'ฟรี' : formatBaht(order.shippingFee)}</dd></div>
           <div className="flex justify-between border-t border-line pt-2 text-base font-bold"><dt>ยอดชำระ</dt><dd>{formatBaht(order.total)}</dd></div>
         </dl>
-      </section>
+      </div></section>
 
       <section className="mt-4 grid gap-4 rounded-card bg-surface p-5 text-sm border border-line sm:grid-cols-2">
         <div>

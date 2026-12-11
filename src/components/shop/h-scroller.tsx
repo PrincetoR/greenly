@@ -10,8 +10,112 @@ import { cn } from '@/lib/cn';
  *  · scroll-snap ทีละหน้า (snap-x mandatory) · ปัดนิ้ว/ทัชแพดได้ตามปกติ
  * ผู้เรียกจัด layout ของลูกเอง (grid/flex) — ตัวนี้แค่ครอบให้เลื่อน + วัดหน้า
  */
-export function HScroller({ children, className, gridClassName, ariaLabel }: { children: React.ReactNode; className?: string; /** class ของกริดข้างใน — ตัว scroll container เป็น grid เอง (ให้ % ของคอลัมน์อิงความกว้างช่อง และ Chrome นับ padding ท้ายให้เลื่อนสุดหน้าได้) */ gridClassName: string; ariaLabel: string }) {
+/** การ์ดในแถวที่ต้องมีขอบโค้งตอนจมใต้ header — การ์ดสินค้า/โปร (.card-cap-wrap) และการ์ดที่ใส่ data-cap เอง (หมวดหมู่) */
+const CARD = '.card-cap-wrap, [data-cap]';
+
+/**
+ * ขอบโค้งของการ์ดในแถวเลื่อนข้าง (พี่ต่อ 2026-12-11: หน้าแรกการ์ดจมใต้ header แล้วขอบขาด ทุกจอ)
+ * sticky ใช้ในกล่อง overflow-x ไม่ได้ (กล่องกลายเป็นตัวเลื่อน แถบไปติดขอบกล่องแทนจอ) → วาง "เงาการ์ด" ในชั้นนอกกล่องเลื่อน
+ * ตำแหน่ง/ขนาดเท่าการ์ดจริง แต่ละเงามี `.card-cap` ของ globals.css — แนวตั้งยังเป็น sticky ของเบราว์เซอร์ล้วน (ไม่กระตุกตอนเลื่อนหน้า)
+ * แนวนอนเลื่อนตาม scrollLeft (เฉพาะตอนปัดแถว) · ชั้นนี้ตัดขอบข้างด้วย overflow-x: clip (ไม่ใช่ตัวเลื่อน sticky จึงยังยึดจอ)
+ * ย่อมุมช่วงท้าย: CardCapRadius ตั้งค่าที่เงาแล้วส่งต่อให้การ์ดจริงผ่าน `capTwin`
+ */
+function useGhostCaps(scroller: React.RefObject<HTMLDivElement | null>, box: React.RefObject<HTMLDivElement | null>, layer: React.RefObject<HTMLDivElement | null>) {
+  useEffect(() => {
+    const el = scroller.current;
+    const outer = box.current;
+    const inner = layer.current;
+    if (!el || !outer || !inner) return;
+    const ghosts = new Map<HTMLElement, HTMLElement>();
+    const waiting = new Set<HTMLElement>();
+    let raf = 0;
+    // เลื่อนเงาตามแถว: เบราว์เซอร์ที่มี scroll-driven animation ผูกกับการเลื่อนของแถวตรง ๆ (ไปพร้อมนิ้วทุกเฟรม ไม่ช้ากว่า 1 เฟรมแบบ JS)
+    // ระยะเลื่อนสุดเขียนลง --hs-max (CSS .hs-ghost-layer) · ไม่รองรับ = ตั้ง transform ตาม scrollLeft เอง
+    const linked = CSS.supports('animation-timeline: --a');
+    const slide = () => {
+      if (linked) inner.style.setProperty('--hs-max', `${el.scrollWidth - el.clientWidth}px`);
+      else inner.style.transform = `translateX(${-el.scrollLeft}px)`;
+    };
+    const layout = () => {
+      raf = 0;
+      Object.assign(outer.style, { left: `${el.offsetLeft}px`, top: `${el.offsetTop}px`, width: `${el.offsetWidth}px`, height: `${el.offsetHeight}px` });
+      const base = el.getBoundingClientRect();
+      const cards = new Set(el.querySelectorAll<HTMLElement>(CARD));
+      for (const [card, ghost] of ghosts)
+        if (!cards.has(card)) {
+          ghost.remove();
+          ghosts.delete(card);
+        }
+      for (const card of cards) {
+        let ghost = ghosts.get(card);
+        if (!ghost) {
+          ghost = document.createElement('div');
+          ghost.className = 'card-cap-wrap absolute';
+          ghost.innerHTML = '<i class="card-cap"></i>';
+          (ghost as HTMLElement & { capTwin?: HTMLElement }).capTwin = card;
+          inner.append(ghost);
+          ghosts.set(card, ghost);
+          ro.observe(card);
+        }
+        // การ์ดกำลังทยอยขึ้น (reveal: เลื่อนขึ้น 10px + จาง) — ตำแหน่งยังไม่ใช่ที่จริง และการ์ดยังใสอยู่ เงาจะโผล่เป็นเส้นโค้งเกิน
+        // ซ่อนเงาไว้ วัดใหม่ตอนจบ (พี่ต่อ 2026-12-11 เห็นเส้นโค้งเกินบนมือถือ/แท็บเล็ต)
+        const moving = card.getAnimations();
+        if (moving.length) {
+          ghost.style.visibility = 'hidden';
+          if (!waiting.has(card)) {
+            waiting.add(card);
+            Promise.allSettled(moving.map((a) => a.finished)).then(() => {
+              waiting.delete(card);
+              later();
+            });
+          }
+          continue;
+        }
+        const r = card.getBoundingClientRect();
+        // จางเท่าการ์ด (โปรที่ยังไม่เริ่ม opacity-80)
+        Object.assign(ghost.style, { visibility: '', opacity: getComputedStyle(card).opacity, left: `${r.left - base.left + el.scrollLeft}px`, top: `${r.top - base.top}px`, width: `${r.width}px`, height: `${r.height}px` });
+      }
+      slide();
+    };
+    const later = () => {
+      if (!raf) raf = requestAnimationFrame(layout);
+    };
+    const ro = new ResizeObserver(later);
+    ro.observe(el);
+    // การ์ดเปลี่ยน (โครง → ของจริง) ก็วางเงาใหม่
+    const mo = new MutationObserver(later);
+    mo.observe(el, { childList: true, subtree: true });
+    // hover การ์ดจริง → เส้นขอบโค้งเปลี่ยนสีตาม (globals `.card-cap-wrap[data-hover]`)
+    const hover = (e: PointerEvent, on: boolean) => {
+      const card = (e.target as HTMLElement).closest<HTMLElement>(CARD);
+      const ghost = card && ghosts.get(card);
+      if (ghost) ghost.toggleAttribute('data-hover', on);
+    };
+    const over = (e: PointerEvent) => hover(e, true);
+    const out = (e: PointerEvent) => hover(e, false);
+    if (!linked) el.addEventListener('scroll', slide, { passive: true });
+    el.addEventListener('pointerover', over);
+    el.addEventListener('pointerout', out);
+    window.addEventListener('resize', later);
+    later();
+    return () => {
+      cancelAnimationFrame(raf);
+      ro.disconnect();
+      mo.disconnect();
+      el.removeEventListener('scroll', slide);
+      el.removeEventListener('pointerover', over);
+      el.removeEventListener('pointerout', out);
+      window.removeEventListener('resize', later);
+      for (const ghost of ghosts.values()) ghost.remove();
+    };
+  }, [scroller, box, layer]);
+}
+
+export function HScroller({ children, className, gridClassName, ariaLabel, activeDot = 'bg-sea' }: { children: React.ReactNode; className?: string; /** สีจุดหน้าปัจจุบัน — การ์ดที่มีสีของตัวเอง (Flash Sale) ส่งมาเอง */ activeDot?: string; /** class ของกริดข้างใน — ตัว scroll container เป็น grid เอง (ให้ % ของคอลัมน์อิงความกว้างช่อง และ Chrome นับ padding ท้ายให้เลื่อนสุดหน้าได้) */ gridClassName: string; ariaLabel: string }) {
   const ref = useRef<HTMLDivElement>(null);
+  const capBox = useRef<HTMLDivElement>(null);
+  const capLayer = useRef<HTMLDivElement>(null);
+  useGhostCaps(ref, capBox, capLayer);
   const [pages, setPages] = useState(1);
   const [page, setPage] = useState(0);
   const [atStart, setAtStart] = useState(true);
@@ -55,10 +159,15 @@ export function HScroller({ children, className, gridClassName, ariaLabel }: { c
   const scrollable = pages > 1;
 
   return (
-    <div className={cn('group/hs relative', className)}>
+    <div className={cn('hs-scope group/hs relative', className)}>
       {/* scroll-padding = padding เดียวกัน ไม่งั้น snap ดึงการ์ดแรกไปซ่อนใต้ padding ซ้าย */}
-      <div ref={ref} className={cn('scrollbar-none -mx-4 snap-x snap-mandatory scroll-pl-4 overflow-x-auto px-4 sm:-mx-1 sm:scroll-pl-1 sm:px-1', gridClassName)} role="region" aria-label={ariaLabel}>
+      {/* overflow-y-hidden: เนื้อหาสูงเกินกล่องเศษพิกเซล (ปัดความสูงการ์ด) แล้ว overflow-x-auto ทำให้เลื่อนแนวตั้งในแถวได้ 1px (พี่ต่อเจอใน Flash Sale 2026-12-11) — แถวนี้เลื่อนข้างอย่างเดียว */}
+      <div ref={ref} className={cn('hs-track scrollbar-none -mx-4 snap-x snap-mandatory scroll-pl-4 overflow-x-auto overflow-y-hidden px-4 sm:-mx-1 sm:scroll-pl-1 sm:px-1', gridClassName)} role="region" aria-label={ariaLabel}>
         {children}
+      </div>
+      {/* เงาการ์ดสำหรับขอบโค้งตอนจมใต้ header (useGhostCaps) — ไม่รับคลิก */}
+      <div ref={capBox} aria-hidden className="pointer-events-none absolute z-[3] [overflow-x:clip]">
+        <div ref={capLayer} className="hs-ghost-layer relative h-full" />
       </div>
       {/* ไม่มีขอบไล่จาง — พี่ต่อ: จุดด้านล่างก็บอกอยู่แล้วว่าเลื่อนได้ ขอบให้แสดงปกติ */}
       {scrollable && (
@@ -78,7 +187,7 @@ export function HScroller({ children, className, gridClassName, ariaLabel }: { c
                 aria-selected={i === page}
                 aria-label={`หน้า ${i + 1}`}
                 onClick={() => ref.current?.scrollTo({ left: i * ref.current.clientWidth, behavior: 'smooth' })}
-                className={cn('h-1.5 rounded-full transition-all', i === page ? 'w-5 bg-sea' : 'w-1.5 bg-line hover:bg-muted')}
+                className={cn('h-1.5 rounded-full transition-all', i === page ? cn('w-5', activeDot) : 'w-1.5 bg-line hover:bg-muted')}
               />
             ))}
           </div>

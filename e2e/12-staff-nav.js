@@ -11,7 +11,7 @@ const { BASE, launch, login, ok } = require('./lib');
     await login(page, user, pass);
     await page.goto(`${BASE}/`);
     const items = await page.locator('header nav[aria-label="เมนูหลัก"] a:not([href="/"])').allTextContents();
-    ok(JSON.stringify(items.map((t) => t.trim())) === JSON.stringify(['สินค้าทั้งหมด', 'โปรโมชัน', 'บทความ', 'การจัดการ', ...(user === 'admin' ? ['บัญชี'] : [])]), `${user}: เมนู ${items.join(' · ')}`);
+    ok(JSON.stringify(items.map((t) => t.trim())) === JSON.stringify(['สินค้าทั้งหมด', 'โปรโมชัน', 'บทความ', 'การจัดการ', 'บัญชี']), `${user}: เมนู ${items.join(' · ')}`);
     // แถบสถานะโชว์ชื่อที่แสดงของบัญชี (ไม่ใช่ username — พี่ต่อสั่ง 2026-09-15)
     ok((await page.locator('nav[aria-label="แถบสถานะ"] a[href="/account"]').textContent()).trim() === { admin: 'ผู้ดูแลระบบ', staff: 'พนักงานร้าน' }[user], `${user}: แถบสถานะแสดงชื่อบัญชี`);
     // "| ออกจากระบบ" ต่อท้ายชื่อ (พี่ต่อสั่ง 2026-09-15)
@@ -27,13 +27,13 @@ const { BASE, launch, login, ok } = require('./lib');
   await page.waitForURL((u) => u.pathname === '/');
   ok(await page.locator('nav[aria-label="แถบสถานะ"] a[href="/account?login=1"]').isVisible(), 'logout → หน้าแรก · กลับเป็น guest');
 
-  // มือถือ: staff login → แถบเมนูล่างช่องขวาสุดเป็น การจัดการ (แทนโปรไฟล์) · header หน้าร้านไม่มี hamburger (พี่ต่อสั่ง 2026-09-15)
+  // มือถือ: staff login → ทางเข้าการจัดการอยู่บน header · header หน้าร้านไม่มี hamburger (พี่ต่อสั่ง 2026-09-15)
   await login(page, 'staff', 'staff1234');
   await page.setViewportSize({ width: 375, height: 800 });
   await page.goto(`${BASE}/`);
   await page.waitForLoadState('networkidle');
-  ok(!(await page.locator('button[aria-label="เปิดเมนู"]').isVisible()) && (await page.locator('nav[aria-label="เมนูมือถือ"] a[href="/admin"][aria-label="การจัดการ"]').isVisible()), 'มือถือ: staff เห็นแท็บ การจัดการ ที่แถบล่าง · ไม่มี hamburger หน้าร้าน');
-  await page.click('nav[aria-label="เมนูมือถือ"] a[href="/admin"]');
+  ok(!(await page.locator('button[aria-label="เปิดเมนู"]').isVisible()) && (await page.locator('header a[aria-label="การจัดการ"]').isVisible()), 'มือถือ: staff เห็นการจัดการบน header · ไม่มี hamburger หน้าร้าน');
+  await page.click('header a[aria-label="การจัดการ"]');
   await page.waitForURL(/\/admin$/);
   ok((await page.locator('button[aria-label="เปิดเมนู"]').isVisible()) && (await page.locator('header a[href="/cart"]').isVisible()), 'มือถือหลังบ้าน: ตะกร้า + hamburger');
   await browser.close();
