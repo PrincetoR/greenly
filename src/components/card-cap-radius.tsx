@@ -43,6 +43,13 @@ export function CardCapRadius() {
           // เงาการ์ดในแถวเลื่อนข้าง (HScroller) — มุมล่างของการ์ดจริงต้องย่อตามด้วย
           twin(el)?.style.setProperty('--cap-r', `${Math.max(1, Math.floor(h / 2))}px`);
           shrunk.add(el);
+        } else if (h <= 0) {
+          // การ์ดพ้นเส้นตัดไปทั้งใบ: แถบ sticky ติดขอบล่างกล่อง แต่ margin ติดลบทำให้มันยื่นใต้การ์ดอีกเท่าความสูงแถบ
+          // → โผล่เป็นเส้นงุ้มลงบนขอบล่างแถบค้นหา/แถวเครื่องมือ (พี่ต่อ 2026-12-12) · สูง 0 = ไม่วาด ไม่กระทบ layout (margin คิดจาก --h)
+          el.style.setProperty('--cap-h', '0px');
+          el.style.removeProperty('--cap-r');
+          twin(el)?.style.removeProperty('--cap-r');
+          shrunk.add(el);
         } else if (shrunk.has(el)) {
           reset(el);
           shrunk.delete(el);

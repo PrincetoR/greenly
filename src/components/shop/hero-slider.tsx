@@ -8,12 +8,16 @@ import type { HeroSlide } from '@/lib/types';
 import { focusPosition } from '@/lib/focus';
 
 /**
- * สไลด์แบนเนอร์หน้าแรก — เลื่อนเอง (autoplaySeconds · 0 = ไม่เลื่อน) หยุดตอนชี้เมาส์/โฟกัส · ปุ่มซ้าย-ขวา · จุดบอกตำแหน่ง · ปุ่มลูกศรคีย์บอร์ด
+ * สไลด์แบนเนอร์หน้าแรก — เลื่อนเอง (autoplaySeconds · 0 = ไม่เลื่อน) หยุดตอนชี้เมาส์/โฟกัส · ปุ่มซ้าย-ขวา · ปุ่มลูกศรคีย์บอร์ด (ไม่มีจุดบอกตำแหน่ง)
  * แต่ละสไลด์คลิกได้ทั้งภาพถ้ามี href (ไม่มีปุ่ม — พี่ต่อสั่ง) · ไม่มีข้อความซ้อน (อยู่ในรูปแล้ว)
  * เลื่อนแบบ translateX ทั้งแถว (ไม่ใช่ fade) ให้รู้สึกเป็น "สไลด์" จริง
  */
 export function HeroSlider({ slides, side, autoplaySeconds }: { slides: HeroSlide[]; side: HeroSlide[]; autoplaySeconds: number }) {
-  const [index, setIndex] = useState(0);
+  /*
+   * วนต่อเนื่องไปทางเดียว (พี่ต่อ 2026-12-13: หมดแถวแล้วห้ามวิ่งย้อนกลับ) — แถวมีสำเนาใบท้ายไว้หน้าสุด และสำเนาใบแรกไว้ท้ายสุด
+   * pos = ตำแหน่งในแถวที่มีสำเนา (ใบจริงอยู่ 1..count) · เลื่อนถึงสำเนาแล้วกระโดดไปใบจริงที่หน้าตาเหมือนกันโดยไม่มี transition
+   */
+  const [track, setTrack] = useState({ pos: 1, animate: true });
   const [sideStep, setSideStep] = useState({ k: 0, animate: true });
   const [paused, setPaused] = useState(false);
   const touchX = useRef<number | null>(null);
@@ -22,7 +26,15 @@ export function HeroSlider({ slides, side, autoplaySeconds }: { slides: HeroSlid
   const count = slides.length;
   const sides = side;
   const n = sides.length;
-  const go = (i: number) => setIndex(((i % count) + count) % count);
+  const loop = count > 1;
+  const index = loop ? (((track.pos - 1) % count) + count) % count : 0;
+  // อยู่บนสำเนาอยู่แล้ว (transitionend ไม่มา เช่นแท็บถูกซ่อน) = กระโดดกลับใบจริงก่อน รอบนี้ยังไม่เลื่อน — กันเลื่อนเลยสำเนาไปที่ว่าง
+  const step = (d: 1 | -1) =>
+    setTrack(({ pos }) => {
+      if (pos > count) return { pos: 1, animate: false };
+      if (pos < 1) return { pos: count, animate: false };
+      return { pos: pos + d, animate: true };
+    });
 
   /*
    * นาฬิกาเดียวของทั้งแถบ: ทุกครึ่งจังหวะสลับกันขยับ ภาพขวา → สไลด์ใหญ่ → ภาพขวา … (ไม่ขยับพร้อมกัน)
@@ -39,10 +51,12 @@ export function HeroSlider({ slides, side, autoplaySeconds }: { slides: HeroSlid
         // ปกติ transitionend พากลับต้นแถวเอง · กันค้าง (แท็บถูกซ่อนตอน transition จบ) ถ้ายังอยู่ท้ายก็กระโดดกลับตรงนี้
         if (ticker) setSideStep((s) => (s.k >= n ? { k: 0, animate: false } : { k: s.k + 1, animate: true }));
       } else if (count > 1) {
-        setIndex((i) => (i + 1) % count);
+        step(1);
       }
     }, (autoplaySeconds * 1000) / 2);
     return () => clearInterval(t);
+    // step ใช้แค่ count (อยู่ใน deps แล้ว)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [count, n, autoplaySeconds, paused]);
 
   if (count === 0) return null;
@@ -68,19 +82,29 @@ export function HeroSlider({ slides, side, autoplaySeconds }: { slides: HeroSlid
         aria-roledescription="carousel"
         aria-label="แบนเนอร์"
       onKeyDown={(e) => {
-        if (e.key === 'ArrowLeft') go(index - 1);
-        if (e.key === 'ArrowRight') go(index + 1);
+        if (!loop) return;
+        if (e.key === 'ArrowLeft') step(-1);
+        if (e.key === 'ArrowRight') step(1);
       }}
       onTouchStart={(e) => (touchX.current = e.touches[0].clientX)}
       onTouchEnd={(e) => {
         if (touchX.current === null) return;
         const dx = e.changedTouches[0].clientX - touchX.current;
-        if (Math.abs(dx) > 40) go(index + (dx < 0 ? 1 : -1));
+        if (loop && Math.abs(dx) > 40) step(dx < 0 ? 1 : -1);
         touchX.current = null;
       }}
     >
-      <div className="flex h-full transition-transform duration-700 ease-out" style={{ transform: `translateX(-${index * 100}%)` }} aria-live="polite">
-        {slides.map((s, i) => {
+      <div
+        className={cn('flex h-full', track.animate && 'transition-transform duration-700 ease-out')}
+        style={{ transform: `translateX(-${(loop ? track.pos : 0) * 100}%)` }}
+        aria-live="polite"
+        onTransitionEnd={(e) => {
+          if (e.target !== e.currentTarget) return;
+          if (track.pos > count) setTrack({ pos: 1, animate: false });
+          else if (track.pos < 1) setTrack({ pos: count, animate: false });
+        }}
+      >
+        {(loop ? [{ s: slides[count - 1], i: count - 1, clone: true }, ...slides.map((s, i) => ({ s, i, clone: false })), { s: slides[0], i: 0, clone: true }] : slides.map((s, i) => ({ s, i, clone: false }))).map(({ s, i, clone }, k) => {
           // ข้อความ/กราฟิกอยู่ในรูปแล้ว (พี่ต่อ 2026-12-11) — ไม่วาดหัวข้อทับ · จุดครอปมือถือ/คอมแยกกัน (ตั้งในหลังบ้าน)
           const pos = { '--fp': focusPosition(s.focus), '--fpm': focusPosition(s.focusMobile ?? s.focus) } as CSSProperties;
           const body = (
@@ -89,14 +113,23 @@ export function HeroSlider({ slides, side, autoplaySeconds }: { slides: HeroSlid
           );
           const cls = 'relative block h-full w-full shrink-0';
           return (
-            <div key={s.id} role="group" aria-roledescription="slide" aria-label={`${i + 1} / ${count}`} aria-hidden={i !== index} className="h-full w-full shrink-0">
+            // สำเนา = ภาพอย่างเดียวสำหรับช่วงเลื่อนผ่าน ไม่นับเป็นสไลด์ (ไม่มี roledescription · inert กดไม่ได้)
+            <div
+              key={clone ? `clone-${k}` : s.id}
+              role={clone ? undefined : 'group'}
+              aria-roledescription={clone ? undefined : 'slide'}
+              aria-label={clone ? undefined : `${i + 1} / ${count}`}
+              aria-hidden={clone || i !== index}
+              inert={clone || undefined}
+              className="h-full w-full shrink-0"
+            >
               {s.href ? (
                 s.href.startsWith('/') ? (
-                  <Link href={s.href} className={cls} tabIndex={i === index ? 0 : -1}>
+                  <Link href={s.href} className={cls} tabIndex={!clone && i === index ? 0 : -1}>
                     {body}
                   </Link>
                 ) : (
-                  <a href={s.href} target="_blank" rel="noreferrer" className={cls} tabIndex={i === index ? 0 : -1}>
+                  <a href={s.href} target="_blank" rel="noreferrer" className={cls} tabIndex={!clone && i === index ? 0 : -1}>
                     {body}
                   </a>
                 )
@@ -110,18 +143,13 @@ export function HeroSlider({ slides, side, autoplaySeconds }: { slides: HeroSlid
 
       {count > 1 && (
         <>
-          <button type="button" onClick={() => go(index - 1)} aria-label="สไลด์ก่อนหน้า" className="absolute top-1/2 left-3 flex size-9 -translate-y-1/2 items-center justify-center rounded-full bg-white/80 text-ink opacity-0 transition-opacity hover:bg-white group-hover:opacity-100 focus-visible:opacity-100">
+          <button type="button" onClick={() => step(-1)} aria-label="สไลด์ก่อนหน้า" className="absolute top-1/2 left-3 flex size-9 -translate-y-1/2 items-center justify-center rounded-full bg-white/80 text-ink opacity-0 transition-opacity hover:bg-white group-hover:opacity-100 focus-visible:opacity-100">
             <ChevronLeft className="size-5" aria-hidden />
           </button>
-          <button type="button" onClick={() => go(index + 1)} aria-label="สไลด์ถัดไป" className="absolute top-1/2 right-3 flex size-9 -translate-y-1/2 items-center justify-center rounded-full bg-white/80 text-ink opacity-0 transition-opacity hover:bg-white group-hover:opacity-100 focus-visible:opacity-100">
+          <button type="button" onClick={() => step(1)} aria-label="สไลด์ถัดไป" className="absolute top-1/2 right-3 flex size-9 -translate-y-1/2 items-center justify-center rounded-full bg-white/80 text-ink opacity-0 transition-opacity hover:bg-white group-hover:opacity-100 focus-visible:opacity-100">
             <ChevronRight className="size-5" aria-hidden />
           </button>
-          {/* จุดบอกตำแหน่งกึ่งกลางด้านล่าง (พี่ต่อสั่ง) · ไม่มีขอบขาว (พี่ต่อ 2026-12-11: ขอบขาวดูไม่เนียน) */}
-          <div className="absolute inset-x-0 bottom-3 flex justify-center gap-1.5" role="tablist" aria-label="เลือกสไลด์">
-            {slides.map((s, i) => (
-              <button key={s.id} type="button" role="tab" aria-selected={i === index} aria-label={`สไลด์ ${i + 1}`} onClick={() => go(i)} className={cn('h-2 rounded-full transition-all', i === index ? 'w-6 bg-aqua' : 'w-2 bg-aqua/50 hover:bg-aqua/80')} />
-            ))}
-          </div>
+          {/* ไม่มีจุดบอกตำแหน่ง — บังภาพ (พี่ต่อ 2026-12-13) · เปลี่ยนใบด้วยลูกศร/ปัด/คีย์บอร์ด */}
         </>
       )}
       </section>

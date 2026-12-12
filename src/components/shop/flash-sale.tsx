@@ -65,7 +65,7 @@ function FlashTile({ item }: { item: FlashItem }) {
   return (
     <Link href={`/product/${product.slug}`} className="group flex h-full flex-col gap-1.5">
       <div className="img-wrap relative overflow-hidden rounded-md border border-line bg-surface">
-        <ProductImage src={product.images[0]} alt={product.name} fit="contain" className="wrap-img w-full transition-transform duration-300 group-hover:scale-105" />
+        <ProductImage src={product.images[0]} alt={product.name} fit="contain" size="card" className="wrap-img w-full transition-transform duration-300 group-hover:scale-105" />
         <span className="absolute top-1.5 left-1.5 z-[2] rounded-full bg-accent px-1.5 py-0.5 text-xs font-bold text-white">-{percent}%</span>
       </div>
       <p className="truncate text-sm leading-6 group-hover:text-aqua-deep" title={product.name}>

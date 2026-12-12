@@ -25,7 +25,7 @@ export function SlideForm({ slide, slot, cancelHref }: { slide?: HeroSlide; slot
       <input type="hidden" name="slot" value={slot} />
       <div className="sm:col-span-2">
         <p className="text-sm font-medium">
-          รูปแบนเนอร์ <span className="text-danger-ink">*</span>
+          <span className="mr-0.5 text-danger-ink">*</span>รูปแบนเนอร์
         </p>
         {/* ข้อความ/กราฟิกอยู่ในรูปเลย ไม่มีช่องหัวข้อ/ข้อความรอง (พี่ต่อ 2026-12-11) · บอกสัดส่วนทุกช่องที่รูปไปแสดง */}
         <p className="text-xs text-muted">{SLIDE_SIZE_GUIDE[slot]}</p>
@@ -117,7 +117,7 @@ export function PopupForm({ popup, cancelHref }: { popup: HomePopup; cancelHref:
       </label>
       <div className="sm:col-span-2">
         <p className="text-sm font-medium">
-          รูปป๊อปอัป <span className="text-danger-ink">*</span>
+          <span className="mr-0.5 text-danger-ink">*</span>รูปป๊อปอัป
         </p>
         <p className="text-xs text-muted">ข้อความอยู่ในรูปเลย · แสดงเต็มภาพไม่ครอป กว้างตามช่องความกว้างด้านล่าง · แนะนำ 1600×600 (8:3) หรือสัดส่วนไหนก็ได้</p>
         <div className="mt-2">

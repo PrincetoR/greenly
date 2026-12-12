@@ -199,8 +199,11 @@ export interface Promotion {
   startsAt: string;
   endsAt: string;
   scope: PromotionScope;
-  /** discount + coupon · fixed = สตางค์, percent = 0–100 */
-  discount: { mode: DiscountMode; value: number } | null;
+  /**
+   * discount + coupon · fixed = สตางค์, percent = 0–100
+   * minPrice (discount เท่านั้น · สตางค์) = ราคาสินค้าต่อชิ้นขั้นต่ำที่ได้ส่วนลด · null/ไม่มี = ทุกราคา (พี่ต่อ 2026-12-12)
+   */
+  discount: { mode: DiscountMode; value: number; minPrice?: number | null } | null;
   /** coupon เท่านั้น · minSubtotal เป็นสตางค์ */
   coupon: { code: string; minSubtotal: number | null; freeShipping: boolean } | null;
   /** bogo เท่านั้น · แถมสินค้าตัวเดียวกัน */
@@ -466,8 +469,7 @@ export interface Article {
   /** สรุปสั้น 1–2 บรรทัด — แสดงบนการ์ดและใช้เป็น description ของหน้า */
   excerpt: string;
   /**
-   * เนื้อหาเป็นข้อความล้วน — ย่อหน้าคั่นด้วยบรรทัดว่าง
-   * บรรทัดขึ้นต้น "## " = หัวข้อย่อย · "- " = รายการ (ดู components/shop/article-body.tsx)
+   * HTML จากตัวแก้ไข (ตั้งแต่ 2026-12-13) · ของเก่าเป็นข้อความล้วน "## " หัวข้อย่อย "- " รายการ แปลงตอนอ่าน (ดู lib/article-body.ts)
    */
   body: string;
   /** รูปปก (อัปโหลด) · null = ใช้พื้นหลังเปล่า */

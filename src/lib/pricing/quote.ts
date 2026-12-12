@@ -43,7 +43,7 @@ export function quote(input: QuoteInput): Quote {
 
     let best: { promo: Promotion; eligibleQty: number; amount: number } | null = null;
     for (const promo of discountPromos) {
-      if (!matchesScope(promo, product)) continue;
+      if (!matchesScope(promo, product) || !discountApplies(promo, unit)) continue;
       const perUnit = discountPerUnit(promo, unit);
       const eligibleQty = Math.min(qty, remainingPerProduct(promo, product.id, usageOf(promo)));
       if (eligibleQty <= 0 || perUnit <= 0) continue;
@@ -190,8 +190,21 @@ export function matchesScope(promo: Promotion, product: Pick<Product, 'id' | 'ca
   }
 }
 
-/** ส่วนลดต่อหน่วย (หรือต่อยอด) — percent ปัดเป็นสตางค์เต็ม · fixed ไม่เกินราคา */
-export function discountPerUnit(promo: Promotion, base: number): number {
+/**
+ * โปรลดราคาใช้กับสินค้าราคานี้ได้ไหม
+ * - ต่ำกว่าราคาขั้นต่ำของโปร (discount.minPrice) = ไม่ได้
+ * - ลดแบบบาทที่ส่วนลดเท่ากับหรือมากกว่าราคา = ไม่ได้ ขายราคาปกติ — เดิมตัดเหลือ ฿0 กลายเป็นแจกฟรี
+ *   (พี่ต่อเจอ 2026-12-12: โปรลด ฿150 ทั้งหมวด สินค้า ฿45 ขึ้น Flash Sale -100% และสั่งได้ราคา 0 จริง)
+ */
+export function discountApplies(promo: Pick<Promotion, 'discount'>, unitPrice: number): boolean {
+  const d = promo.discount;
+  if (!d) return false;
+  if (d.minPrice != null && unitPrice < d.minPrice) return false;
+  return !(d.mode === 'fixed' && d.value >= unitPrice);
+}
+
+/** ส่วนลดต่อหน่วย (หรือต่อยอด) — percent ปัดเป็นสตางค์เต็ม · fixed ไม่เกินราคา (ส่วนลดต่อชิ้นกันแจกฟรีด้วย discountApplies) */
+export function discountPerUnit(promo: Pick<Promotion, 'discount'>, base: number): number {
   if (!promo.discount) return 0;
   const { mode, value } = promo.discount;
   return mode === 'percent' ? roundSatang((base * value) / 100) : Math.min(value, base);

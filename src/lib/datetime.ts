@@ -12,6 +12,14 @@ export const formatDate = (iso: string | Date) => dateFmt.format(new Date(iso));
 export const formatDateTime = (iso: string | Date) => dateTimeFmt.format(new Date(iso));
 export const formatTime = (iso: string | Date) => timeFmt.format(new Date(iso));
 
+const fixedFmt = new Intl.DateTimeFormat('th-TH', { timeZone: TZ, day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+
+/** "05/12/2569 18:04" — ทุกช่องเลขเต็มหลัก ความยาวเท่ากันทุกแถว ใช้ในตาราง (คู่กับ tabular-nums) (พี่ต่อ 2026-12-13 ตารางบทความ) */
+export function formatDateTimeFixed(iso: string | Date): string {
+  const p = Object.fromEntries(fixedFmt.formatToParts(new Date(iso)).map((x) => [x.type, x.value]));
+  return `${p.day}/${p.month}/${p.year} ${p.hour}:${p.minute}`;
+}
+
 /** "11 ก.ย. – 26 ก.ย. 69" · ถ้าวันเดียวกันแสดงเวลาแทน */
 export function formatRange(startIso: string, endIso: string): string {
   const s = new Date(startIso);

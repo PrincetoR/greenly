@@ -161,7 +161,7 @@ function CategoryCard({ c, index }: { c: Category; index: number }) {
     <Link href={`/products/category/${c.slug}`} data-reveal data-cap className="group card-hover flex h-full flex-col items-center gap-2 rounded-card bg-surface p-3 text-center border border-line">
       {/* รูปหมวด = สี่เหลี่ยมธรรมดา ไม่มีกรอบวงกลม (พี่ต่อ: ให้อัปโหลด PNG ไม่มีพื้นหลัง/พื้นสีเดียวกับการ์ด จะได้ไม่ถูกตัด) · ไม่มีรูป = ไอคอนในวงกลม */}
       {c.image ? (
-        <ProductImage src={c.image} alt="" fit="contain" className="size-14" />
+        <ProductImage src={c.image} alt="" size="thumb" fit="contain" className="size-14" />
       ) : (
         <span
           className="icon-live flex size-14 items-center justify-center rounded-full bg-aqua text-white [&>svg]:size-7"

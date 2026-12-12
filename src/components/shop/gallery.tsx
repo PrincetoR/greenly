@@ -67,7 +67,7 @@ export function Gallery({ images, alt, stamps = [] }: { images: string[]; alt: s
                   aria-current={i === index}
                   className={cn('block size-16 overflow-hidden rounded-lg ring-2 transition-colors', i === index ? 'ring-aqua' : 'ring-line hover:ring-muted')}
                 >
-                  <ProductImage src={src} alt="" className="size-16" />
+                  <ProductImage src={src} alt="" size="thumb" className="size-16" />
                 </button>
               </li>
             ))}

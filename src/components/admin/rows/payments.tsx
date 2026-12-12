@@ -37,24 +37,27 @@ export function paymentRows(rows: Payment[], back: string) {
     return (
       <tr key={p.id} className="hover:bg-surface-alt/50">
         <Td className="whitespace-nowrap text-muted">{formatDateTime(p.paidAt ?? p.createdAt)}</Td>
-        <Td>
-          <Link href={`/admin/orders/${p.orderId}`} className="font-mono font-medium hover:text-aqua-deep">
+        {/* คอลัมน์ยืดหยุ่น (w-full + max-w-0) ชื่อลูกค้าบรรทัดเดียวย่อ … — เดิมตัดหลายบรรทัด แถวสูง 119 (แถวมาตรฐาน 65) */}
+        <Td className="max-w-0">
+          <Link href={`/admin/orders/${p.orderId}`} className="block truncate font-mono font-medium hover:text-aqua-deep">
             {p.orderNo}
           </Link>
-          <span className="block text-xs text-muted">{p.customer.name}</span>
+          <span className="block truncate text-xs text-muted" title={p.customer.name}>
+            {p.customer.name}
+          </span>
         </Td>
         <Td className="whitespace-nowrap">
           {p.channel ? PAYMENT_CHANNEL_LABEL[p.channel] : '—'}
           {p.installmentTerm && <span className="block text-xs text-muted">{p.installmentTerm} งวด</span>}
         </Td>
         <Td className="text-right tabular-nums">{formatBaht(p.amount)}</Td>
-        <Td className="text-right text-accent tabular-nums">{p.fee ? `-${formatBaht(p.fee)}` : '—'}</Td>
+        <Td className="hidden text-right text-accent tabular-nums xl:table-cell">{p.fee ? `-${formatBaht(p.fee)}` : '—'}</Td>
         <Td className="text-right font-medium tabular-nums">{p.net ? formatBaht(p.net - refundedAmt) : '—'}</Td>
         <Td>
           <Badge tone={PAYMENT_STATUS_TONE[p.status]}>{PAYMENT_STATUS_LABEL[p.status]}</Badge>
           {refundedAmt > 0 && <span className="block text-xs text-muted">คืน {formatBaht(refundedAmt)}</span>}
         </Td>
-        <Td className="max-w-24 truncate font-mono text-xs text-muted" title={p.reference ?? undefined}>
+        <Td className="hidden max-w-24 truncate font-mono text-xs text-muted xl:table-cell" title={p.reference ?? undefined}>
           {p.reference ?? '—'}
         </Td>
         <Td>

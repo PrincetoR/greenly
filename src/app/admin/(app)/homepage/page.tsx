@@ -15,6 +15,7 @@ import { Table, Td, Th } from '@/components/ui/table';
 import { Alert } from '@/components/ui/alert';
 import { Button, buttonStyles } from '@/components/ui/button';
 import { ConfirmButton } from '@/components/ui/confirm-button';
+import { ACTIONS_BOX, ACTIONS_TD, ACTIONS_TH, STATUS_BOX, STATUS_TD, STATUS_TH } from '@/components/admin/table-cols';
 import { EmptyState } from '@/components/ui/empty-state';
 import { formatDateTime } from '@/lib/datetime';
 
@@ -76,9 +77,10 @@ export default async function HomepageAdminPage({ searchParams }: PageProps<'/ad
             ป๊อปอัป (1)
           </FilterChip>
         </div>
-        <Link href={`${qs(`new=${addKind}`)}#home-editor`} className={buttonStyles()}>
+        {/* กว้างเท่าปุ่มเพิ่มหน้าหมวดหมู่/สติกเกอร์/โฆษณา/โปรโมชัน (8.75rem = "สร้างโปรโมชัน" ที่ยาวสุด) สลับหน้าแล้วปุ่มไม่ขยับ — พี่ต่อ 2026-12-13 */}
+        <Link href={`${qs(`new=${addKind}`)}#home-editor`} className={buttonStyles({ className: 'sm:min-w-[8.75rem] sm:justify-start' })}>
           <Plus className="size-4" aria-hidden />
-          เพิ่ม
+          สร้างโฆษณา
         </Link>
       </div>
       {typeof sp.saved === 'string' && SAVED[sp.saved] && (
@@ -106,10 +108,12 @@ export default async function HomepageAdminPage({ searchParams }: PageProps<'/ad
                 <Th className="hidden w-px text-center! lg:table-cell lg:pl-10">
                   <span className="inline-block w-24">ชนิด</span>
                 </Th>
-                <Th className="w-px pl-6 text-center! lg:pl-10">
-                  <span className="inline-block w-14">สถานะ</span>
+                <Th className={STATUS_TH}>
+                  <span className={STATUS_BOX}>สถานะ</span>
                 </Th>
-                <Th className="w-px pl-6">จัดการ</Th>
+                <Th className={ACTIONS_TH}>
+                <span className={ACTIONS_BOX}>จัดการ</span>
+              </Th>
               </tr>
             </thead>
             <Sortable
@@ -133,11 +137,13 @@ export default async function HomepageAdminPage({ searchParams }: PageProps<'/ad
                           <Badge tone={s.slot === 'side' ? 'danger' : 'ok'}>{s.slot === 'side' ? 'ภาพเล็ก' : 'สไลด์ใหญ่'}</Badge>
                         </span>
                       </Td>
-                      <Td className="pl-6 text-center lg:pl-10">
-                        <span className="inline-block w-14">{s.active ? <Badge tone="ok">แสดง</Badge> : <Badge>ซ่อน</Badge>}</span>
+                      <Td className={STATUS_TD}>
+                        <span className={STATUS_BOX}>{s.active ? <Badge tone="ok">แสดง</Badge> : <Badge>ซ่อน</Badge>}</span>
                       </Td>
-                      <Td className="pl-6">
-                        <RowActions editHref={`${qs(`edit=${s.id}`)}#home-editor`} deleteId={s.id} />
+                      <Td className={ACTIONS_TD}>
+                        <div className={ACTIONS_BOX}>
+                          <RowActions editHref={`${qs(`edit=${s.id}`)}#home-editor`} deleteId={s.id} />
+                        </div>
                       </Td>
                     </tr>
                   ),
@@ -161,12 +167,14 @@ export default async function HomepageAdminPage({ searchParams }: PageProps<'/ad
                       <Badge tone="brand">ค่าเริ่มต้น</Badge>
                     </span>
                   </Td>
-                  <Td className="pl-6 text-center lg:pl-10">
+                  <Td className={STATUS_TD}>
                     {/* แสดง = ตอนนี้ขึ้นหน้าแรกจริง (ไม่มีสไลด์ใหญ่ที่เปิดอยู่) */}
-                    <span className="inline-block w-14">{fallbackLive ? <Badge tone="ok">แสดง</Badge> : <Badge title="มีสไลด์ใหญ่ที่เปิดอยู่ ค่าเริ่มต้นจึงไม่แสดง">ซ่อน</Badge>}</span>
+                    <span className={STATUS_BOX}>{fallbackLive ? <Badge tone="ok">แสดง</Badge> : <Badge title="มีสไลด์ใหญ่ที่เปิดอยู่ ค่าเริ่มต้นจึงไม่แสดง">ซ่อน</Badge>}</span>
                   </Td>
-                  <Td className="pl-6">
-                    <RowActions editHref={`${qs('edit=default')}#home-editor`} lockedTitle="ค่าเริ่มต้นลบไม่ได้" />
+                  <Td className={ACTIONS_TD}>
+                    <div className={ACTIONS_BOX}>
+                      <RowActions editHref={`${qs('edit=default')}#home-editor`} lockedTitle="ค่าเริ่มต้นลบไม่ได้" />
+                    </div>
                   </Td>
                 </tr>
                 ) : null}
@@ -184,11 +192,13 @@ export default async function HomepageAdminPage({ searchParams }: PageProps<'/ad
                       <Badge tone="warn">ป๊อปอัป</Badge>
                     </span>
                   </Td>
-                  <Td className="pl-6 text-center lg:pl-10">
-                    <span className="inline-block w-14">{home.popup.enabled ? <Badge tone="ok">เปิด</Badge> : <Badge>ปิด</Badge>}</span>
+                  <Td className={STATUS_TD}>
+                    <span className={STATUS_BOX}>{home.popup.enabled ? <Badge tone="ok">เปิด</Badge> : <Badge>ปิด</Badge>}</span>
                   </Td>
-                  <Td className="pl-6">
-                    <RowActions editHref={`${qs('edit=popup')}#home-editor`} lockedTitle="ป๊อปอัปมีใบเดียว ลบไม่ได้ (ปิดได้ในหน้าแก้ไข)" />
+                  <Td className={ACTIONS_TD}>
+                    <div className={ACTIONS_BOX}>
+                      <RowActions editHref={`${qs('edit=popup')}#home-editor`} lockedTitle="ป๊อปอัปมีใบเดียว ลบไม่ได้ (ปิดได้ในหน้าแก้ไข)" />
+                    </div>
                   </Td>
                 </tr>
                 ) : null}
@@ -232,9 +242,9 @@ function AdCell({ image, href, note, kind }: { image: string | null; href: strin
   return (
     <span className="flex items-center gap-3">
       {image ? (
-        <ProductImage src={image} alt="" className="h-12 w-24 shrink-0 rounded-md aspect-auto!" />
+        <ProductImage src={image} alt="" size="thumb" className="h-10 w-20 shrink-0 rounded-md aspect-auto!" />
       ) : (
-        <span className="flex h-12 w-24 shrink-0 items-center justify-center rounded-md bg-surface-alt text-xs text-muted">ไม่มีรูป</span>
+        <span className="flex h-10 w-20 shrink-0 items-center justify-center rounded-md bg-surface-alt text-xs text-muted">ไม่มีรูป</span>
       )}
       <span className="min-w-0">
         <span className="block truncate text-sm leading-6" title={href || undefined}>
@@ -257,7 +267,7 @@ function AdCell({ image, href, note, kind }: { image: string | null; href: strin
 function RowActions({ editHref, deleteId, lockedTitle }: { editHref: string; deleteId?: string; lockedTitle?: string }) {
   const danger = 'border border-danger/50 text-danger!';
   return (
-    <div className="flex justify-end gap-1">
+    <div className="flex gap-1">
       <Link href={editHref} className={buttonStyles({ variant: 'secondary', size: 'sm' })}>
         แก้ไข
       </Link>

@@ -88,7 +88,7 @@ export default async function OrderDetailPage({ params, searchParams }: PageProp
             <ul className="divide-y divide-line px-5">
               {order.lines.map((l, i) => (
                 <li key={i} className="flex items-center gap-3 py-3 text-sm">
-                  <ProductImage src={l.image} alt="" className="size-12 rounded-md" />
+                  <ProductImage src={l.image} alt="" size="thumb" className="size-12 rounded-md" />
                   <span className="min-w-0 flex-1">
                     <Link href={`/admin/products/${l.productId}`} className="block hover:text-aqua-deep">
                       {l.name}

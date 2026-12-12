@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation';
 import { requirePermission } from '@/lib/auth/session';
 import { findStamp } from '@/lib/db/stamps';
-import { countProducts, listProductsWithStamp } from '@/lib/db/products';
+import { countProducts, listProductsWithStamp, sampleProductImage } from '@/lib/db/products';
 import { StampForm } from '@/components/admin/stamp-form';
 import { StampProducts } from '@/components/admin/stamp-products';
 import { Card, CardHeader } from '@/components/ui/card';
@@ -15,14 +15,14 @@ export default async function EditStampPage({ params, searchParams }: PageProps<
   const { show } = await searchParams;
   const stamp = await findStamp(id);
   if (!stamp) notFound();
-  const [used, total, categories] = await Promise.all([stamp.applyAll ? Promise.resolve([]) : listProductsWithStamp(stamp.id), stamp.applyAll ? countProducts() : Promise.resolve(0), listCategories()]);
+  const [used, total, categories, sample] = await Promise.all([stamp.applyAll ? Promise.resolve([]) : listProductsWithStamp(stamp.id), stamp.applyAll ? countProducts() : Promise.resolve(0), listCategories(), sampleProductImage(stamp.id)]);
   return (
     <div className="flex flex-col gap-3">
       <h1 className="sr-only">แก้ไขสติกเกอร์</h1>
       <Card>
         <CardHeader title={`แก้ไข "${stamp.name}"`} />
         <div className="p-5">
-          <StampForm stamp={stamp} />
+          <StampForm stamp={stamp} sampleImage={sample} />
         </div>
       </Card>
       {/* ลิงก์ "N สินค้า" จากรายการสติกเกอร์ (?show=products#stamp-products) กางการ์ดสินค้าที่ใช้ให้ · ปกติยุบไว้ */}

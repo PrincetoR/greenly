@@ -52,7 +52,7 @@ const { BASE, launch, login, shot, ok } = require('./lib');
     await page.click('a[href="/admin/articles/new"]');
     await page.waitForURL('**/admin/articles/new');
     await page.fill('#title', 'ทดสอบบทความใหม่');
-    ok((await page.inputValue('#slug')).length > 0, 'slug เติมอัตโนมัติจากหัวข้อ');
+    ok((await page.locator('#slug').count()) === 0, 'ไม่มีช่อง slug (URL มาจากหัวข้อ)');
     await page.fill('#excerpt', 'สรุปสั้นสำหรับทดสอบ');
     await page.fill('#body', 'ย่อหน้าแรกของบทความทดสอบ\n\n## หัวข้อย่อย\n\n- ข้อหนึ่ง\n- ข้อสอง');
     // card ผู้ใช้ใน shell ก็มีปุ่ม submit (ออกจากระบบ) → เจาะจงปุ่มของฟอร์มบทความ
@@ -65,7 +65,7 @@ const { BASE, launch, login, shot, ok } = require('./lib');
 
     // พักไว้ (unpublish) แล้วต้องหายจากหน้าร้าน
     await page.goto(`${BASE}/admin/articles`);
-    await page.locator('tbody tr', { hasText: 'ทดสอบบทความใหม่' }).getByRole('button', { name: 'พักไว้' }).click();
+    await page.locator('tbody tr', { hasText: 'ทดสอบบทความใหม่' }).getByRole('button', { name: 'ปิด', exact: true }).click();
     await page.waitForTimeout(600);
     await page.goto(`${BASE}/articles`);
     ok((await page.locator('main article').count()) === 4, 'กดพักไว้แล้วหายจากหน้าร้าน');

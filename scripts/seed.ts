@@ -231,7 +231,8 @@ const promotions: Promotion[] = [
     startsAt: iso(daysFromNow(3)),
     endsAt: iso(daysFromNow(5)),
     scope: { kind: 'categories', ids: ['c-supplement'] },
-    discount: { mode: 'fixed', value: 15000 },
+    // ขั้นต่ำ ฿1,000 — สินค้าอาหารเสริมจริงมีราคาไม่ถึง ฿150 ลด ฿150 ทั้งหมวดจะเหลือ ฿0 (พี่ต่อ 2026-12-12)
+    discount: { mode: 'fixed', value: 15000, minPrice: 100000 },
     coupon: null,
     bogo: null,
     limits: { totalUses: 20, perProductQty: 2, perCustomer: 1 },

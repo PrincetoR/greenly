@@ -52,7 +52,7 @@ export default async function MyOrdersPage() {
                 <div className="mt-3 flex items-center gap-2">
                   <div className="flex -space-x-2">
                     {o.lines.slice(0, 4).map((l, i) => (
-                      <ProductImage key={i} src={l.image} alt="" className="size-10 rounded-md ring-2 ring-surface" />
+                      <ProductImage key={i} src={l.image} alt="" size="thumb" className="size-10 rounded-md ring-2 ring-surface" />
                     ))}
                   </div>
                   <span className="text-sm text-muted">

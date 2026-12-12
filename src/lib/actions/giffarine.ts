@@ -79,7 +79,7 @@ async function copyImage(url: string): Promise<string | { error: string }> {
     const type = (res.headers.get('content-type') ?? '').split(';')[0].trim().toLowerCase();
     if (!IMAGE_EXT[type]) return { error: 'ไฟล์ไม่ใช่รูป' };
     const bytes = new Uint8Array(await res.arrayBuffer());
-    if (bytes.byteLength > MAX_IMAGE_BYTES) return { error: 'รูปใหญ่เกิน 5 MB' };
+    if (bytes.byteLength > MAX_IMAGE_BYTES) return { error: 'รูปใหญ่เกิน 10 MB' };
     const stored = await storeImage(bytes, type);
     return stored.ok ? stored.path : { error: stored.error };
   } catch {

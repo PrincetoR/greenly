@@ -69,6 +69,20 @@ export async function countProducts(): Promise<number> {
   return Number(row?.n ?? 0);
 }
 
+/**
+ * รูปสินค้าจริง 1 รูปไว้วางใต้ตัวอย่างสติกเกอร์ (พี่ต่อ 2026-12-12 ให้เห็นเหมือนการ์ดจริง)
+ * มี stampId = สินค้าที่ใช้สติกเกอร์นี้ก่อน · ไม่งั้นสินค้าแนะนำ แล้วใหม่สุด — อ่านแถวเดียว ไม่โหลดทั้งตาราง
+ */
+export async function sampleProductImage(stampId?: string): Promise<string | null> {
+  const [row] = await db()
+    .select({ images: products.images })
+    .from(products)
+    .where(and(eq(products.active, true), sql`jsonb_array_length(${products.images}) > 0`))
+    .orderBy(...(stampId ? [sql`(${products.stampIds} ? ${stampId}) desc`] : []), sql`${products.featured} desc`, sql`${products.createdAt} desc`)
+    .limit(1);
+  return row?.images[0] ?? null;
+}
+
 /** สินค้าที่ติ๊กสติกเกอร์นี้ไว้รายตัว (สติกเกอร์แบบใช้กับทุกสินค้าไม่ถูกเก็บในสินค้า) */
 export async function listProductsWithStamp(stampId: string): Promise<Product[]> {
   const rows = await db().select().from(products).where(sql`${products.stampIds} ? ${stampId}`);

@@ -25,7 +25,7 @@ export function shortDiscount(promo: Pick<Promotion, 'type' | 'discount' | 'coup
 export function describePromotionParts(promo: PromoLike, names: { categories: Map<string, string>; products: Map<string, string> }): { what: string; period: string | null; limits: string } {
   const scope = describeScope(promo.scope, names);
   let what = '';
-  if (promo.type === 'discount') what = `${shortDiscount(promo)} ${scope}`;
+  if (promo.type === 'discount') what = `${shortDiscount(promo)} ${scope}${promo.discount?.minPrice ? ` ราคาตั้งแต่ ${formatBaht(promo.discount.minPrice)}` : ''}`;
   if (promo.type === 'bogo' && promo.bogo) what = `ซื้อ ${promo.bogo.buyQty} แถม ${promo.bogo.getQty} ${scope}`;
   if (promo.type === 'coupon' && promo.coupon) {
     const deal = [promo.discount ? shortDiscount({ ...promo, coupon: null }) : null, promo.coupon.freeShipping ? 'ส่งฟรี' : null].filter(Boolean).join(' + ') || 'คูปอง';

@@ -46,6 +46,7 @@ export function ProductCard({
             priority={priority}
             ratio="landscape"
             fit="contain"
+            size="card"
             className="wrap-img w-full transition-transform duration-300 group-hover:scale-[1.03]"
           />
           {/* ป้ายขายดี/โปรอยู่บนสุดเสมอ ทับสติกเกอร์ที่มุมเดียวกัน (พี่ต่อ 2026-12-11) — z-[2] เหนือสติกเกอร์และชั้นสินค้าหมด */}

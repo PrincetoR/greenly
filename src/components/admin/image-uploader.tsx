@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState, useTransition } from 'react';
 import { uploadImage } from '@/lib/actions/upload';
+import { shrinkForUpload } from '@/lib/client-resize';
+import type { ImageKind } from '@/lib/image-optimize';
 import { ProductImage } from '@/components/product-image';
 import { Button } from '@/components/ui/button';
 import { ChevronLeft, ChevronRight, ImagePlus, Loader2, Trash2 } from 'lucide-react';
@@ -17,8 +19,10 @@ export function ImageUploader({
   fit = 'cover',
   hint,
   onChange,
+  kind = 'photo',
 }: {
-  /** แทนข้อความใต้ช่อง (ฟอร์มที่อยากให้สั้น) */ hint?: string;
+  /** stamp = ย่อเล็กกว่าและคงพื้นโปร่ง (ดู lib/image-optimize) */ kind?: ImageKind;
+  /** แทนข้อความใต้ช่อง (ฟอร์มที่อยากให้สั้น) — ReactNode ให้ขึ้นบรรทัดใหม่ได้ */ hint?: React.ReactNode;
   /** contain = โชว์รูปทั้งใบไม่ครอป (สติกเกอร์ โลโก้ยาว ๆ) */ fit?: 'cover' | 'contain';
   initial: string[];
   max?: number;
@@ -41,8 +45,10 @@ export function ImageUploader({
     start(async () => {
       for (const file of picked) {
         const fd = new FormData();
-        fd.set('file', file);
-        const res = await uploadImage(fd);
+        fd.set('file', await shrinkForUpload(file, kind));
+        fd.set('kind', kind);
+        // ย่อในเบราว์เซอร์ไม่ได้แล้วไฟล์เกินเพดาน server action = throw (ไม่ใช่ res.ok false) ต้องจับเอง ไม่งั้นหน้าพัง
+        const res = await uploadImage(fd).catch(() => ({ ok: false as const, error: 'อัปโหลดไม่สำเร็จ — ไฟล์อาจใหญ่เกินไป' }));
         if (res.ok) setImages((prev) => [...prev, res.path]);
         else setError(res.error);
       }
@@ -96,7 +102,7 @@ export function ImageUploader({
         )}
       </ul>
 
-      <p className="mt-2 text-xs text-muted">{hint ?? <>JPG / PNG / WebP / GIF ไม่เกิน 5 MB{max > 1 ? ` · สูงสุด ${max} รูป · รูปแรกจะเป็นรูปปก (ชี้ที่รูปเพื่อจัดลำดับ)` : ' · 1 รูป'}</>}</p>
+      <p className="mt-2 text-xs text-muted">{hint ?? <>JPG / PNG / WebP / GIF · รูปใหญ่ย่อให้อัตโนมัติ{max > 1 ? ` · สูงสุด ${max} รูป · รูปแรกจะเป็นรูปปก (ชี้ที่รูปเพื่อจัดลำดับ)` : ' · 1 รูป'}</>}</p>
       {error && (
         <p className="mt-1 text-xs text-danger-ink" role="alert">
           {error}

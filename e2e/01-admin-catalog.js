@@ -86,12 +86,14 @@ fs.writeFileSync(UPLOAD_TMP, png);
 
   // toggle active + delete
   await page.goto(`${BASE}/admin/products?q=SKU-E2E`);
-  await page.locator('tr', { hasText: 'SKU-E2E' }).locator('button:has-text("ปิดขาย")').click();
+  await page.locator('tr', { hasText: 'SKU-E2E' }).locator('button:has-text("ปิด")').click();
   await page.waitForLoadState('networkidle');
   ok(await page.locator('tr', { hasText: 'SKU-E2E' }).locator('text=ปิดขาย').first().isVisible(), 'toggle active works');
   await page.goto(`${BASE}/admin/products/${created.id}`);
-  page.once('dialog', (d) => d.accept());
+  // ลบกดสองครั้ง: ครั้งแรกขึ้น "ยืนยันการลบ ?" ครั้งที่สองลบจริง (พี่ต่อ 2026-12-13)
   await page.click('button:has-text("ลบสินค้า")');
+  ok(await page.locator('button:has-text("ยืนยันการลบ ?")').isVisible(), 'กดลบครั้งแรกขึ้นยืนยันการลบ');
+  await page.click('button:has-text("ยืนยันการลบ ?")');
   await page.waitForURL(/\/admin\/products$/);
   ok(!(await page.locator('text=SKU-E2E').count()), 'product deleted');
 

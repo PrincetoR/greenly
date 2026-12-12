@@ -52,7 +52,8 @@ export default async function PromotionsPage({ searchParams }: PageProps<'/admin
             </FilterChip>
           ))}
         </div>
-        <Link href="/admin/promotions/new" className={buttonStyles()}>
+        {/* กว้างเท่าปุ่มเพิ่มหน้าหมวดหมู่/สติกเกอร์/โฆษณา/โปรโมชัน (8.75rem = "สร้างโปรโมชัน" ที่ยาวสุด) สลับหน้าแล้วปุ่มไม่ขยับ — พี่ต่อ 2026-12-13 */}
+        <Link href="/admin/promotions/new" className={buttonStyles({ className: 'sm:min-w-[8.75rem] sm:justify-start' })}>
           <Plus className="size-4" aria-hidden />
           สร้างโปรโมชัน
         </Link>

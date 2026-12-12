@@ -5,7 +5,8 @@ import { redirect } from 'next/navigation';
 import { requirePermission } from '@/lib/auth/session';
 import * as articles from '@/lib/db/articles';
 import { articleSchema } from '@/lib/validation/article';
-import { fieldErrors, formValues, type FormState } from '@/lib/validation/common';
+import { fieldErrors, formValues, slugify, type FormState } from '@/lib/validation/common';
+import { richTextIsEmpty, sanitizeRichText } from '@/lib/rich-text';
 
 function revalidateArticles() {
   // หน้าร้าน (/articles, /articles/[slug], ค้นหา) และหลังบ้านอ่านชุดเดียวกัน
@@ -17,7 +18,6 @@ export async function saveArticle(_prev: FormState, formData: FormData): Promise
   const id = String(formData.get('id') ?? '');
   const parsed = articleSchema.safeParse({
     title: formData.get('title'),
-    slug: formData.get('slug'),
     excerpt: formData.get('excerpt') ?? '',
     body: formData.get('body') ?? '',
     author: formData.get('author') ?? '',
@@ -27,14 +27,26 @@ export async function saveArticle(_prev: FormState, formData: FormData): Promise
   });
   const values = formValues(formData);
   if (!parsed.success) return { errors: fieldErrors(parsed.error), values };
+  // เนื้อหาเป็น HTML จากตัวแก้ไข — กรองก่อนเก็บ (หน้าร้านกรองซ้ำอีกชั้น) · ตัวแก้ไขว่างมักเหลือ <br>
+  const body = sanitizeRichText(parsed.data.body);
+  if (richTextIsEmpty(body)) return { errors: { body: 'กรุณากรอกเนื้อหา' }, values };
 
-  const dup = await articles.findArticleBySlug(parsed.data.slug);
-  if (dup && dup.id !== id) return { errors: { slug: 'slug นี้ถูกใช้แล้ว' }, values };
-
-  if (id) await articles.updateArticle(id, parsed.data);
-  else await articles.createArticle(parsed.data);
+  // ไม่มีช่อง slug แล้ว (พี่ต่อ 2026-12-13) — URL มาจากหัวข้อเหมือนหมวดหมู่ เปลี่ยนหัวข้อ = URL เปลี่ยน
+  // หัวข้อซ้ำกันได้ในบทความ จึงต่อเลขท้ายแทนการแจ้ง error
+  const slug = await uniqueSlug(slugify(parsed.data.title) || 'article', id);
+  const data = { ...parsed.data, body, slug };
+  if (id) await articles.updateArticle(id, data);
+  else await articles.createArticle(data);
   revalidateArticles();
   redirect('/admin/articles?saved=1');
+}
+
+async function uniqueSlug(base: string, id: string): Promise<string> {
+  for (let n = 1; ; n++) {
+    const slug = n === 1 ? base : `${base}-${n}`;
+    const dup = await articles.findArticleBySlug(slug);
+    if (!dup || dup.id === id) return slug;
+  }
 }
 
 export async function toggleArticlePublished(formData: FormData): Promise<void> {

@@ -4,7 +4,7 @@ import { categoryOptionIcon } from '@/components/category-option-icon';
 import Link from 'next/link';
 import { useActionState, useRef, useState, useTransition } from 'react';
 import { deleteProduct, saveProduct } from '@/lib/actions/catalog';
-import { ConfirmButton } from '@/components/ui/confirm-button';
+import { TwoStepDelete } from '@/components/ui/two-step-delete';
 import { satangToInput } from '@/lib/money';
 import { type FormState } from '@/lib/validation/common';
 import type { Category, Product, Stamp } from '@/lib/types';
@@ -180,9 +180,9 @@ export function ProductForm({ product, categories, stamps }: { product?: Product
           </Link>
         </div>
         {product && (
-          <ConfirmButton formAction={deleteProduct} formNoValidate variant="danger" message={`ลบสินค้า "${product.name}" ? การลบย้อนกลับไม่ได้`}>
+          <TwoStepDelete formAction={deleteProduct} formNoValidate>
             ลบสินค้า
-          </ConfirmButton>
+          </TwoStepDelete>
         )}
       </div>
     </form>

@@ -1,10 +1,12 @@
 'use client';
 
 import Link from 'next/link';
-import { useActionState, useState } from 'react';
+import { useActionState } from 'react';
 import { deleteArticle, saveArticle } from '@/lib/actions/articles';
-import { ConfirmButton } from '@/components/ui/confirm-button';
-import { slugify, type FormState } from '@/lib/validation/common';
+import { TwoStepDelete } from '@/components/ui/two-step-delete';
+import type { FormState } from '@/lib/validation/common';
+import { articleBodyHtml } from '@/lib/article-body';
+import { RichTextEditor } from './rich-text-editor';
 import { toDatetimeLocal } from '@/lib/datetime';
 import type { Article } from '@/lib/types';
 import { Button, buttonStyles } from '@/components/ui/button';
@@ -19,10 +21,6 @@ import { ImageUploader } from './image-uploader';
  */
 export function ArticleForm({ article, defaultAuthor }: { article?: Article; defaultAuthor: string }) {
   const [state, action, pending] = useActionState<FormState, FormData>(saveArticle, {});
-  const [title, setTitle] = useState(article?.title ?? '');
-  const [slug, setSlug] = useState(article?.slug ?? '');
-  // slug ตามหัวข้ออัตโนมัติจนกว่าผู้ใช้จะแก้เอง
-  const [slugTouched, setSlugTouched] = useState(Boolean(article));
   const errors = state.errors ?? {};
   const v = state.values ?? {};
 
@@ -38,39 +36,17 @@ export function ArticleForm({ article, defaultAuthor }: { article?: Article; def
               <input
                 id="title"
                 name="title"
-                value={title}
-                onChange={(e) => {
-                  setTitle(e.target.value);
-                  if (!slugTouched) setSlug(slugify(e.target.value));
-                }}
+                defaultValue={v.title ?? article?.title ?? ''}
                 aria-invalid={Boolean(errors.title)}
-                required
-              />
-            </Field>
-            <Field label="slug (ใช้ใน URL)" htmlFor="slug" error={errors.slug} required>
-              <input
-                id="slug"
-                name="slug"
-                value={slug}
-                onChange={(e) => {
-                  setSlugTouched(true);
-                  setSlug(e.target.value);
-                }}
-                aria-invalid={Boolean(errors.slug)}
                 required
               />
             </Field>
             <Field label="สรุปสั้น" htmlFor="excerpt" error={errors.excerpt} hint="1–2 บรรทัด แสดงบนการ์ดรายการบทความ" required>
               <textarea id="excerpt" name="excerpt" rows={2} defaultValue={v.excerpt ?? article?.excerpt ?? ''} aria-invalid={Boolean(errors.excerpt)} required />
             </Field>
-            <Field
-              label="เนื้อหา"
-              htmlFor="body"
-              error={errors.body}
-              hint='เว้นบรรทัดว่างเพื่อขึ้นย่อหน้าใหม่ · ขึ้นต้นบรรทัดด้วย "## " = หัวข้อย่อย · "- " = รายการ'
-              required
-            >
-              <textarea id="body" name="body" rows={16} defaultValue={v.body ?? article?.body ?? ''} aria-invalid={Boolean(errors.body)} required />
+            {/* ตัวแก้ไขเดียวกับรายละเอียดสินค้า (พี่ต่อ 2026-12-13) · บทความเก่าที่เป็นข้อความล้วนแปลงเป็น HTML ให้ก่อนเปิดแก้ */}
+            <Field label="เนื้อหา" htmlFor="body" error={errors.body} required>
+              <RichTextEditor id="body" name="body" placeholder="เนื้อหาบทความ" initial={v.body ?? articleBodyHtml(article?.body ?? '')} />
             </Field>
           </div>
         </Card>
@@ -119,9 +95,9 @@ export function ArticleForm({ article, defaultAuthor }: { article?: Article; def
           </Link>
         </div>
         {article && (
-          <ConfirmButton formAction={deleteArticle} formNoValidate variant="danger" message={`ลบบทความ "${article.title}" ? การลบย้อนกลับไม่ได้`}>
+          <TwoStepDelete formAction={deleteArticle} formNoValidate>
             ลบบทความ
-          </ConfirmButton>
+          </TwoStepDelete>
         )}
       </div>
     </form>

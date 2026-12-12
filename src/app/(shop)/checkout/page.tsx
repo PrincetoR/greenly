@@ -32,7 +32,7 @@ export default async function CheckoutPage() {
           <ul className="mt-3 flex flex-col gap-2 text-sm">
             {quote.lines.map((l) => (
               <li key={`${l.productId}-${l.isGift}`} className="flex items-center gap-3">
-                <ProductImage src={l.image} alt="" className="size-12 rounded-md" />
+                <ProductImage src={l.image} alt="" size="thumb" className="size-12 rounded-md" />
                 <span className="min-w-0 flex-1">
                   <span className="line-clamp-1">{l.name}</span>
                   <span className="text-xs text-muted">

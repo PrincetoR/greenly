@@ -11,6 +11,7 @@ import { Button, buttonStyles } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { FolderOpen, Plus } from 'lucide-react';
 import { ConfirmButton } from '@/components/ui/confirm-button';
+import { ACTIONS_BOX, ACTIONS_TD, ACTIONS_TH, STATUS_BOX, STATUS_TD, STATUS_TH } from '@/components/admin/table-cols';
 import { SideIcon } from '@/components/side-icons';
 import { ProductImage } from '@/components/product-image';
 import { STICKY_BAR } from '@/components/admin/sticky-bar';
@@ -39,7 +40,8 @@ export default async function CategoriesPage({ searchParams }: PageProps<'/admin
         <Button type="submit" variant="secondary" className="h-auto! min-h-10">
           ค้นหา
         </Button>
-        <Link href="/admin/categories/new" className={buttonStyles({ className: 'h-auto! min-h-10' })}>
+        {/* กว้างเท่ากันทั้งหน้าหมวดหมู่และสติกเกอร์ (8.75rem = ปุ่ม "สร้างโปรโมชัน" ที่ยาวสุด · ใช้ค่าเดียวกันทุกหน้า) สลับหน้าแล้วปุ่มไม่ขยับ — พี่ต่อ 2026-12-12 */}
+        <Link href="/admin/categories/new" className={buttonStyles({ className: 'h-auto! min-h-10 sm:min-w-[8.75rem] sm:justify-start' })}>
           <Plus className="size-4" aria-hidden />
           เพิ่มหมวดหมู่
         </Link>
@@ -70,10 +72,12 @@ export default async function CategoriesPage({ searchParams }: PageProps<'/admin
               <Th className="w-full pl-6">หมวดหมู่</Th>
               <Th className="w-px pl-6 lg:pl-10 text-right">สินค้า</Th>
               {/* สถานะกว้างคงที่ (กล่องข้างใน w-14 — width ที่ตัวเซลล์ไม่มีผลเมื่อคอลัมน์ชื่อเป็น w-full) เท่าหน้าสติกเกอร์ — สลับหน้าไปมาแล้วคอลัมน์อยู่ที่เดิม (พี่ต่อ 2026-12-10) */}
-              <Th className="w-px pl-6 text-center! lg:pl-10">
-                <span className="inline-block w-14">สถานะ</span>
+              <Th className={STATUS_TH}>
+                <span className={STATUS_BOX}>สถานะ</span>
               </Th>
-              <Th className="w-px pl-6">จัดการ</Th>
+              <Th className={ACTIONS_TH}>
+                <span className={ACTIONS_BOX}>จัดการ</span>
+              </Th>
             </tr>
           </thead>
           <Sortable
@@ -92,7 +96,7 @@ export default async function CategoriesPage({ searchParams }: PageProps<'/admin
                   <Td className="max-w-0 pl-6 font-medium">
                     <span className="flex items-center gap-3">
                       {c.image ? (
-                        <ProductImage src={c.image} alt="" fit="contain" className="size-10 shrink-0" />
+                        <ProductImage src={c.image} alt="" size="thumb" fit="contain" className="size-10 shrink-0" />
                       ) : (
                         <span className="flex size-10 shrink-0 items-center justify-center rounded-md bg-sea text-white [&_svg]:size-5" aria-hidden>
                           <SideIcon name={c.icon ?? 'shopping-bag'} />
@@ -105,11 +109,13 @@ export default async function CategoriesPage({ searchParams }: PageProps<'/admin
                     </span>
                   </Td>
                   <Td className="pl-6 lg:pl-10 text-right">{countOf(c.id)}</Td>
-                  <Td className="pl-6 text-center lg:pl-10">
-                    <span className="inline-block w-14">{c.active ? <Badge tone="ok">แสดง</Badge> : <Badge>ซ่อน</Badge>}</span>
+                  <Td className={STATUS_TD}>
+                    <span className={STATUS_BOX}>{c.active ? <Badge tone="ok">แสดง</Badge> : <Badge>ซ่อน</Badge>}</span>
                   </Td>
-                  <Td className="pl-6">
-                    <RowActions id={c.id} name={c.name} inUse={countOf(c.id) > 0} />
+                  <Td className={ACTIONS_TD}>
+                    <div className={ACTIONS_BOX}>
+                      <RowActions id={c.id} name={c.name} inUse={countOf(c.id) > 0} />
+                    </div>
                   </Td>
                 </tr>
               ),
@@ -148,7 +154,7 @@ export default async function CategoriesPage({ searchParams }: PageProps<'/admin
 
 function RowActions({ id, name, inUse }: { id: string; name: string; inUse: boolean }) {
   return (
-    <div className="flex justify-end gap-1">
+    <div className="flex gap-1">
       <Link href={`/admin/categories/${id}`} className={buttonStyles({ variant: 'secondary', size: 'sm' })}>
         แก้ไข
       </Link>

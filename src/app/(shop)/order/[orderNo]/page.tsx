@@ -140,7 +140,7 @@ export default async function OrderPage({ params, searchParams }: PageProps<'/or
         <ul className="mt-3 divide-y divide-line">
           {order.lines.map((l, i) => (
             <li key={i} className="flex items-center gap-3 py-3 text-sm">
-              <ProductImage src={l.image} alt="" className="size-14 rounded-md" />
+              <ProductImage src={l.image} alt="" size="thumb" className="size-14 rounded-md" />
               <span className="min-w-0 flex-1">
                 <span className="block">{l.name}</span>
                 <span className="text-xs text-muted">

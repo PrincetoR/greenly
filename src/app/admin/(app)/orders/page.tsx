@@ -58,9 +58,10 @@ export default async function OrdersPage({ searchParams }: PageProps<'/admin/ord
                 <tr>
                   <Th>เลขที่</Th>
                   <Th>วันที่</Th>
-                  <Th>ลูกค้า</Th>
+                  <Th className="w-full">ลูกค้า</Th>
                   <Th>ชำระ</Th>
-                  <Th>จัดส่ง</Th>
+                  {/* จัดส่งซ่อนต่ำกว่า xl — แถวสูงคงที่ 65 (ชื่อไม่ตัดบรรทัด) จอ 1024 ใส่ไม่พอ · ดูได้ในหน้ารายละเอียด/เมนูจัดส่ง */}
+                  <Th className="hidden xl:table-cell">จัดส่ง</Th>
                   <Th className="text-right">ยอด</Th>
                   <Th>สถานะ</Th>
                 </tr>

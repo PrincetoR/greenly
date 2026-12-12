@@ -1,6 +1,6 @@
 'use client';
 
-import { useActionState, useState } from 'react';
+import { useActionState, useLayoutEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { saveStamp } from '@/lib/actions/stamps';
 import { type FormState } from '@/lib/validation/common';
@@ -11,9 +11,10 @@ import { Field } from '@/components/ui/field';
 import { Select } from '@/components/ui/select';
 import { ImageUploader } from '@/components/admin/image-uploader';
 import { cn } from '@/lib/cn';
+import { ProductImage } from '@/components/product-image';
 
 /** เพิ่ม/แก้ไขสติกเกอร์ — มีตัวอย่างสด: ตราซ้อนบนรูปสินค้าจำลอง ตามมุม/ขนาดที่เลือก */
-export function StampForm({ stamp }: { stamp?: Stamp }) {
+export function StampForm({ stamp, sampleImage }: { stamp?: Stamp; sampleImage?: string | null }) {
   const [state, action, pending] = useActionState<FormState, FormData>(saveStamp, {});
   const errors = state.errors ?? {};
   const v = state.values ?? {};
@@ -21,67 +22,97 @@ export function StampForm({ stamp }: { stamp?: Stamp }) {
   const [corner, setCorner] = useState<StampCorner>((v.corner as StampCorner) ?? stamp?.corner ?? 'bottom-right');
   const [size, setSize] = useState<number>(Number(v.size ?? stamp?.size ?? 14));
   const [applyAll, setApplyAll] = useState(state.values ? v.applyAll === 'on' : (stamp?.applyAll ?? false));
+  // ตัวอย่าง 4:3 เท่ารูปบนการ์ดสินค้าเสมอ · จอ xl สูงพอดีถึงขอบล่างคอลัมน์ซ้าย (dropdown ขนาด) → กว้างขยายไปทางซ้ายเอง (พี่ต่อ 2026-12-12)
+  // จอ lg (1024–1279) คงกว้าง 300 — ขยายแล้วคอลัมน์ตำแหน่งแคบจนปุ่ม 4 ช่องอ่านไม่ออก
+  // ความสูงของคอลัมน์ซ้ายขึ้นกับฟอนต์/ข้อความ error/ช่องขนาดที่ซ่อนตอนเลือกแถบ จึงวัดจริงแทนเลขตายตัว
+  const leftRef = useRef<HTMLDivElement>(null);
+  const previewRef = useRef<HTMLDivElement>(null);
+  const [previewH, setPreviewH] = useState<number | null>(null);
+  useLayoutEffect(() => {
+    const left = leftRef.current;
+    const preview = previewRef.current;
+    if (!left || !preview) return;
+    const mq = window.matchMedia('(min-width: 80rem)');
+    const update = () => setPreviewH(mq.matches ? Math.max(0, left.getBoundingClientRect().bottom - preview.getBoundingClientRect().top) : null);
+    const ro = new ResizeObserver(update);
+    ro.observe(left);
+    mq.addEventListener('change', update);
+    update();
+    return () => {
+      ro.disconnect();
+      mq.removeEventListener('change', update);
+    };
+  }, []);
 
   return (
-    <form id="stamp-form" action={action} className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
+    <form id="stamp-form" action={action} className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_auto]">
       {stamp && <input type="hidden" name="id" value={stamp.id} />}
       {/* ซ้าย = ข้อมูลตรา เรียงบนลงล่าง · ขวา = ตัวอย่าง + ตำแหน่ง (เลือกแล้วเห็นผลทันทีข้าง ๆ) — คำอธิบายเท่าที่จำเป็น พี่ต่อไม่ชอบรก */}
-      <div className="flex flex-col gap-5">
+      <div ref={leftRef} className="flex flex-col gap-5">
         <Field label="ชื่อ" htmlFor="stamp-name" error={errors.name} required>
           <input id="stamp-name" name="name" defaultValue={v.name ?? stamp?.name ?? ''} aria-invalid={Boolean(errors.name)} required />
         </Field>
 
-        {/* รูปตรา | ตำแหน่ง · แถวล่าง ขนาด (ลำดับจัดด้วยการลากในหน้ารายการ) */}
-        <div className="grid grid-cols-2 items-start gap-4">
+        {/* รูปตรา | [ตำแหน่ง → ขนาด] ต่อกันในคอลัมน์ขวา (พี่ต่อ 2026-12-12 · ลำดับจัดด้วยการลากในหน้ารายการ) */}
+        <div className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-4">
           <div className="flex flex-col gap-1.5">
             <p className="text-sm font-medium text-ink">
-              รูปสติกเกอร์<span className="ml-0.5 text-danger-ink">*</span>
+              <span className="mr-0.5 text-danger-ink">*</span>รูปสติกเกอร์
             </p>
-            <ImageUploader initial={stamp?.image ? [stamp.image] : []} max={1} name="image" fit="contain" hint="PNG พื้นโปร่ง ไม่เกิน 5 MB" onChange={(imgs) => setImage(imgs[0] ?? null)} />
+            <ImageUploader initial={stamp?.image ? [stamp.image] : []} max={1} name="image" fit="contain" kind="stamp" hint={
+                <>
+                  PNG พื้นโปร่ง
+                  <br />
+                  {/* มุม: ใหญ่สุด 30% ของแกลเลอรีหน้าสินค้า (~540px คอม · ~440px มือถือ จอ 3x) ≈ 400px จริง · แถบ: กว้างเต็มแกลเลอรีจอ 2x (สัดส่วนเท่าแถบตัวอย่าง 12.12) */}
+                  {isFullStamp(corner) ? 'แนะนำ 1200 × 176 px' : 'แนะนำกว้าง 400 px ขึ้นไป'}
+                </>
+              } onChange={(imgs) => setImage(imgs[0] ?? null)} />
             {errors.image && <p className="text-xs text-danger-ink">{errors.image}</p>}
           </div>
-          <fieldset className="flex flex-col gap-1.5">
-            <legend className="mb-1.5 text-sm font-medium text-ink">ตำแหน่ง</legend>
-            <input type="hidden" name="corner" value={corner} />
-            <div className="grid grid-cols-4 gap-2" role="radiogroup" aria-label="ตำแหน่งที่แสดง">
+          <div className="flex flex-col gap-5">
+            <fieldset className="flex flex-col gap-1.5">
+              <legend className="mb-1.5 text-sm font-medium text-ink">ตำแหน่ง</legend>
+              <input type="hidden" name="corner" value={corner} />
+              <div className="grid grid-cols-4 gap-1.5 xl:gap-2" role="radiogroup" aria-label="ตำแหน่งที่แสดง">
+                {/* จอแคบกว่า xl ปุ่มเหลือ ~56px — ตัว 13px ให้ "กลางล่าง" อยู่บรรทัดเดียว */}
               {STAMP_CORNERS.map((c) => (
-                <button
-                  key={c.value}
-                  type="button"
-                  role="radio"
-                  aria-checked={corner === c.value}
-                  onClick={() => setCorner(c.value)}
-                  className={cn('h-10 rounded-lg border text-sm transition-colors', corner === c.value ? 'border-aqua bg-sea text-white' : 'border-line text-muted hover:bg-surface-alt hover:text-ink')}
-                >
-                  {c.label}
-                </button>
-              ))}
-            </div>
-            {errors.corner && <p className="text-xs text-danger-ink">{errors.corner}</p>}
-          </fieldset>
-        </div>
-
-        {/* เต็มแถวกว้างเท่ารูปเสมอ ไม่มีขนาดให้เลือก (ยังส่งค่าเดิมไปกับฟอร์ม) */}
-        {isFullStamp(corner) ? (
-          <input type="hidden" name="size" value={size} />
-        ) : (
-          <div className="grid grid-cols-2 gap-4">
-            <Field label="ขนาด" htmlFor="stamp-size" error={errors.size}>
-              <Select id="stamp-size" name="size" value={String(size)} onChange={(val) => setSize(Number(val))} options={STAMP_SIZES.map((s) => ({ value: String(s.value), label: s.label }))} />
-            </Field>
+                  <button
+                    key={c.value}
+                    type="button"
+                    role="radio"
+                    aria-checked={corner === c.value}
+                    onClick={() => setCorner(c.value)}
+                    className={cn('h-10 rounded-lg border px-0.5 text-[13px] whitespace-nowrap transition-colors xl:text-sm', corner === c.value ? 'border-aqua bg-sea text-white' : 'border-line text-muted hover:bg-surface-alt hover:text-ink')}
+                  >
+                    {c.label}
+                  </button>
+                ))}
+              </div>
+              {errors.corner && <p className="text-xs text-danger-ink">{errors.corner}</p>}
+            </fieldset>
+            {/* แถบบน/ล่างกว้างเท่ารูปเสมอ ไม่มีขนาดให้เลือก (ยังส่งค่าเดิมไปกับฟอร์ม) */}
+            {isFullStamp(corner) ? (
+              <input type="hidden" name="size" value={size} />
+            ) : (
+              <Field label="ขนาด" htmlFor="stamp-size" error={errors.size}>
+                <Select id="stamp-size" name="size" value={String(size)} onChange={(val) => setSize(Number(val))} options={STAMP_SIZES.map((s) => ({ value: String(s.value), label: s.label }))} />
+              </Field>
+            )}
           </div>
-        )}
+        </div>
       </div>
 
-      <aside aria-label="ตัวอย่าง" className="flex flex-col gap-5 lg:col-start-2 lg:row-start-1 lg:sticky lg:top-[calc(65px+var(--bar-h)+16px)] lg:self-start">
+      <aside aria-label="ตัวอย่าง" className="flex flex-col gap-5 lg:col-start-2 lg:row-start-1 lg:self-start">
         <div className="flex flex-col gap-1.5">
           <p className="text-sm font-medium text-ink">ตัวอย่าง</p>
-          <div className="relative aspect-[4/3] overflow-hidden rounded-card border border-line bg-surface-alt">
+          {/* เหมือนรูปบนการ์ดสินค้า: พื้นขาว + รูปสินค้าจริงแบบ contain แล้วสติกเกอร์ซ้อน (พี่ต่อ 2026-12-12) */}
+          <div ref={previewRef} className="relative aspect-[4/3] overflow-hidden rounded-card border border-line bg-surface lg:w-[300px]" style={previewH ? { width: (previewH * 4) / 3, height: previewH } : undefined}>
+            <ProductImage src={sampleImage} alt="" size="card" ratio="landscape" fit="contain" className="absolute inset-0 size-full" />
             {image ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={image} alt="" className="pointer-events-none absolute h-auto object-contain" style={stampStyle({ corner, size })} />
             ) : (
-              <p className="absolute inset-0 flex items-center justify-center px-4 text-center text-xs text-muted">อัปโหลดรูปสติกเกอร์เพื่อดูตัวอย่าง</p>
+              <p className="absolute inset-x-0 bottom-3 mx-auto w-fit rounded-full border border-line bg-surface/90 px-3 py-1 text-xs text-muted">อัปโหลดรูปสติกเกอร์เพื่อดูตัวอย่าง</p>
             )}
           </div>
         </div>

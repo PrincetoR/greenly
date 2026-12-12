@@ -12,6 +12,7 @@ import { Alert } from '@/components/ui/alert';
 import { Button, buttonStyles } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ConfirmButton } from '@/components/ui/confirm-button';
+import { ACTIONS_BOX, ACTIONS_TD, ACTIONS_TH, STATUS_BOX, STATUS_TD, STATUS_TH } from '@/components/admin/table-cols';
 import { STICKY_BAR } from '@/components/admin/sticky-bar';
 import { StickyMeasure } from '@/components/admin/sticky-measure';
 
@@ -39,7 +40,8 @@ export default async function StampsPage({ searchParams }: PageProps<'/admin/sta
         <Button type="submit" variant="secondary" className="h-auto! min-h-10">
           ค้นหา
         </Button>
-        <Link href="/admin/stamps/new" className={buttonStyles({ className: 'h-auto! min-h-10' })}>
+        {/* กว้างเท่ากันทั้งหน้าหมวดหมู่และสติกเกอร์ (8.75rem = ปุ่ม "สร้างโปรโมชัน" ที่ยาวสุด · ใช้ค่าเดียวกันทุกหน้า) สลับหน้าแล้วปุ่มไม่ขยับ — พี่ต่อ 2026-12-12 */}
+        <Link href="/admin/stamps/new" className={buttonStyles({ className: 'h-auto! min-h-10 sm:min-w-[8.75rem] sm:justify-start' })}>
           <Plus className="size-4" aria-hidden />
           เพิ่มสติกเกอร์
         </Link>
@@ -68,10 +70,12 @@ export default async function StampsPage({ searchParams }: PageProps<'/admin/sta
               <Th className="hidden w-px lg:table-cell lg:pl-10">มุมที่แสดง</Th>
               <Th className="w-px pl-6 lg:pl-10">ใช้กับ</Th>
               {/* สถานะกว้างคงที่ (กล่องข้างใน w-14 — width ที่ตัวเซลล์ไม่มีผลเมื่อคอลัมน์ชื่อเป็น w-full) เท่าหน้าหมวดหมู่ — สลับหน้าไปมาแล้วคอลัมน์อยู่ที่เดิม (พี่ต่อ 2026-12-10) */}
-              <Th className="w-px pl-6 text-center! lg:pl-10">
-                <span className="inline-block w-14">สถานะ</span>
+              <Th className={STATUS_TH}>
+                <span className={STATUS_BOX}>สถานะ</span>
               </Th>
-              <Th className="w-px pl-6">จัดการ</Th>
+              <Th className={ACTIONS_TH}>
+                <span className={ACTIONS_BOX}>จัดการ</span>
+              </Th>
             </tr>
           </thead>
           <Sortable
@@ -104,11 +108,11 @@ export default async function StampsPage({ searchParams }: PageProps<'/admin/sta
                     {!isFullStamp(s.corner) && <> · {STAMP_SIZES.find((z) => z.value === s.size)?.label ?? s.size}</>}
                   </Td>
                   <Td className="pl-6 whitespace-nowrap lg:pl-10">{s.applyAll ? <Badge tone="brand">ทุกสินค้า</Badge> : <Link href={`/admin/stamps/${s.id}?show=products#stamp-products`} className="text-sm underline-offset-2 hover:text-aqua-deep hover:underline" title="ดูสินค้าที่ใช้ / ถอดออก">{usedBy(s.id, false)} สินค้า</Link>}</Td>
-                  <Td className="pl-6 text-center lg:pl-10">
-                    <span className="inline-block w-14">{s.active ? <Badge tone="ok">เปิด</Badge> : <Badge>ปิด</Badge>}</span>
+                  <Td className={STATUS_TD}>
+                    <span className={STATUS_BOX}>{s.active ? <Badge tone="ok">เปิด</Badge> : <Badge>ปิด</Badge>}</span>
                   </Td>
-                  <Td className="pl-6">
-                    <div className="flex justify-end gap-1">
+                  <Td className={ACTIONS_TD}>
+                    <div className={ACTIONS_BOX}>
                       <Link href={`/admin/stamps/${s.id}`} className={buttonStyles({ variant: 'secondary', size: 'sm' })}>
                         แก้ไข
                       </Link>

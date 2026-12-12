@@ -175,13 +175,14 @@ export default async function PaymentsPage({ searchParams }: PageProps<'/admin/p
                 <thead>
                   <tr>
                     <Th>เวลา</Th>
-                    <Th>คำสั่งซื้อ</Th>
+                    <Th className="w-full">คำสั่งซื้อ</Th>
                     <Th>ช่องทาง</Th>
                     <Th className="text-right">ยอด</Th>
-                    <Th className="text-right">ค่าธรรมเนียม</Th>
+                    {/* ค่าธรรมเนียม/อ้างอิงซ่อนต่ำกว่า xl — แถวสูงคงที่ 65 จอ 1024 ใส่ไม่พอ (สุทธิยังเห็น) */}
+                    <Th className="hidden text-right xl:table-cell">ค่าธรรมเนียม</Th>
                     <Th className="text-right">สุทธิ</Th>
                     <Th>สถานะ</Th>
-                    <Th>อ้างอิง Beam</Th>
+                    <Th className="hidden xl:table-cell">อ้างอิง Beam</Th>
                     <Th />
                   </tr>
                 </thead>

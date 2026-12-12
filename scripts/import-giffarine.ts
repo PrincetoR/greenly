@@ -13,16 +13,18 @@
  * ไม่แตะโปรโมชัน/บทความ — ลบสินค้าที่หายไปออกจากตะกร้าและรายการโปรดให้ ไม่งั้นค้างเป็นรายการผี
  * ยิงต้นทางทีละ 4 คำขอ เว้นจังหวะ (robots.txt ของ giffarine.com อนุญาตทุกหน้ายกเว้น /member/ และ /login)
  */
-import { access, copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { access, mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { put } from '@vercel/blob';
 import { eq, notInArray } from 'drizzle-orm';
 import { closeDb, db } from '../src/lib/db/client';
 import { newId } from '../src/lib/db/ids';
-import { carts, categories, orders, products, wishlistItems } from '../src/lib/db/schema';
+import { carts, categories, orders, products, promotions, wishlistItems } from '../src/lib/db/schema';
 import { env } from '../src/lib/env';
-import { giffarineCategory, GIFFARINE_CATEGORIES, type GiffarineCategoryKey } from '../src/lib/giffarine/categories';
+import { categoryFromOldName, giffarineCategory, GIFFARINE_CATEGORIES, type GiffarineCategoryKey } from '../src/lib/giffarine/categories';
 import { factsHowToUse, factsToDescription, GIFFARINE_ORIGIN, parseGiffarineProduct } from '../src/lib/giffarine/parse';
+import { remapScope } from '../src/lib/giffarine/promo-scope';
+import { optimizeImage } from '../src/lib/image-optimize';
 import { planRelink, type OrphanProduct } from '../src/lib/giffarine/relink';
 import { sanitizeRichText, textToRichText } from '../src/lib/rich-text';
 import { slugify } from '../src/lib/validation/common';
@@ -150,12 +152,15 @@ async function storeImages(urls: string[]): Promise<string[]> {
       }
       if (!ok) continue;
     }
+    // ย่อแบบเดียวกับที่อัปจากหลังบ้าน (ต้นทาง 2000×2000 → 1600 webp) — Blob ใช้พื้นที่น้อยลงมาก (โควตา Hobby 1 GB)
+    const img = await optimizeImage(new Uint8Array(await readFile(cached)), 'image/jpeg');
+    const stored = img.contentType === 'image/webp' ? name.replace(/\.[^.]+$/, '.webp') : name;
     if (token) {
-      const blob = await put(`uploads/giffarine/${name}`, await readFile(cached), { access: 'public', token, addRandomSuffix: false, allowOverwrite: true, contentType: 'image/jpeg' });
+      const blob = await put(`uploads/giffarine/${stored}`, Buffer.from(img.bytes), { access: 'public', token, addRandomSuffix: false, allowOverwrite: true, contentType: img.contentType });
       out.push(blob.url);
     } else {
-      await copyFile(cached, path.join(process.cwd(), 'public', 'uploads', 'giffarine', name));
-      out.push(`/uploads/giffarine/${name}`);
+      await writeFile(path.join(process.cwd(), 'public', 'uploads', 'giffarine', stored), img.bytes);
+      out.push(`/uploads/giffarine/${stored}`);
     }
   }
   return out;
@@ -186,8 +191,10 @@ async function main() {
   await loadPages(codes);
 
   // ของเดิมในร้าน — คง id/สถานะไว้ให้ออเดอร์ โปร ตะกร้า รายการโปรด ยังชี้ถูกตัว
-  const oldProducts = new Map((await db().select({ id: products.id, sku: products.sku, featured: products.featured, stampIds: products.stampIds }).from(products)).map((r) => [r.sku, r]));
-  const oldCats = new Map((await db().select({ id: categories.id, slug: categories.slug }).from(categories)).map((r) => [r.slug, r.id]));
+  const oldProductRows = await db().select({ id: products.id, sku: products.sku, name: products.name, price: products.price, featured: products.featured, stampIds: products.stampIds }).from(products);
+  const oldProducts = new Map(oldProductRows.map((r) => [r.sku, r]));
+  const oldCatRows = await db().select({ id: categories.id, slug: categories.slug, name: categories.name }).from(categories);
+  const oldCats = new Map(oldCatRows.map((r) => [r.slug, r.id]));
   const anyFeatured = [...oldProducts.values()].some((r) => r.featured);
 
   const cats = GIFFARINE_CATEGORIES.map((c, i) => ({ id: oldCats.get(slugify(c.name)) ?? (c.formerly && oldCats.get(slugify(c.formerly))) ?? newId('c'), slug: slugify(c.name), name: c.name, icon: c.icon, sortOrder: (i + 1) * 10, active: true, image: null }));
@@ -254,6 +261,16 @@ async function main() {
     const all = await tx.select({ id: orders.id, lines: orders.lines }).from(orders);
     const orphans = new Map<string, OrphanProduct>();
     for (const o of all) for (const l of o.lines) if (!live.has(l.productId)) orphans.set(l.productId, { productId: l.productId, name: l.name, unitPrice: Math.max(l.unitPrice, orphans.get(l.productId)?.unitPrice ?? 0) });
+    // สินค้าที่โปรชี้แต่ไม่มีแล้ว ใช้แผนเดียวกับออเดอร์ — โปรกับประวัติขายจึงชี้สินค้าจริงตัวเดียวกัน
+    const promoRows = await tx.select({ id: promotions.id, name: promotions.name, scope: promotions.scope, active: promotions.active }).from(promotions);
+    const oldById = new Map(oldProductRows.map((r) => [r.id, r]));
+    for (const pr of promoRows) {
+      if (pr.scope.kind !== 'products') continue;
+      for (const id of pr.scope.ids) {
+        const old = oldById.get(id);
+        if (!live.has(id) && old && !orphans.has(id)) orphans.set(id, { productId: id, name: old.name, unitPrice: old.price });
+      }
+    }
     const keyOf = Object.fromEntries(GIFFARINE_CATEGORIES.map((c, i) => [cats[i].id, c.key])) as Record<string, GiffarineCategoryKey>;
     const plan = planRelink(
       [...orphans.values()],
@@ -270,6 +287,25 @@ async function main() {
       relinked++;
     }
     if (plan.size) console.log(`ผูกออเดอร์ ${relinked} ใบ เข้าสินค้าจริง ${plan.size} ตัว (เดิมชี้สินค้าที่ไม่มีแล้ว)`);
+
+    // โปรที่ชี้หมวด/สินค้าซึ่งถูกลบ → ผูกเข้าของใหม่ (2026-12-11 เจอบน Neon: การ์ดโปรขึ้น "สินค้าในหมวด ?")
+    // หมวดจับจากชื่อหมวดเดิม · ผูกไม่ได้เลยสักตัว = ปิดโปร ให้แอดมินเลือกใหม่ ดีกว่าโชว์โปรที่ไม่มีผล
+    const catIdByKey = Object.fromEntries(GIFFARINE_CATEGORIES.map((c, i) => [c.key, cats[i].id])) as Record<GiffarineCategoryKey, string>;
+    const catReplace = new Map<string, string>();
+    for (const c of oldCatRows) {
+      const key = categoryFromOldName(c.name);
+      if (key) catReplace.set(c.id, catIdByKey[key]);
+    }
+    const productReplace = new Map([...plan].map(([from, to]) => [from, to.id]));
+    const liveSets = { categories: new Set(cats.map((c) => c.id)), products: live };
+    for (const pr of promoRows) {
+      const r = remapScope(pr.scope, liveSets, { categories: catReplace, products: productReplace });
+      if (!r.changed) continue;
+      await tx.update(promotions).set({ scope: r.scope, active: r.empty ? false : pr.active, updatedAt: new Date() }).where(eq(promotions.id, pr.id));
+      // บอกชื่อปลายทาง ให้แอดมินตรวจว่าผูกถูกไหม (สินค้าเลือกจากหมวด+ราคาใกล้ อาจไม่ใช่ตัวที่ตั้งใจ)
+      const label = (id: string) => cats.find((c) => c.id === id)?.name ?? rows.find((x) => x.id === id)?.name ?? id;
+      console.log(r.empty ? `  ปิดโปร "${pr.name}" — หมวด/สินค้าเดิมไม่มีแล้ว ผูกใหม่ไม่ได้ ต้องเลือกในหลังบ้าน` : `  ผูกโปร "${pr.name}" → ${r.scope.ids.map(label).join(', ')} (ตรวจในหลังบ้านอีกที)`);
+    }
   });
 
   const count: Record<string, number> = {};

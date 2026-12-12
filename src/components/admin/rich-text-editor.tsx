@@ -1,8 +1,9 @@
 'use client';
 
 import { useEffect, useRef, useState, useTransition } from 'react';
-import { Bold, ImagePlus, Italic, Loader2, RemoveFormatting, Underline } from 'lucide-react';
+import { Bold, Heading, ImagePlus, Italic, List, Loader2, RemoveFormatting, Underline } from 'lucide-react';
 import { uploadImage } from '@/lib/actions/upload';
+import { shrinkForUpload } from '@/lib/client-resize';
 import { richTextIsEmpty } from '@/lib/rich-text';
 import { cn } from '@/lib/cn';
 
@@ -16,17 +17,38 @@ const MARKS: { cmd: Mark; label: string; icon: typeof Bold }[] = [
   { cmd: 'underline', label: 'ขีดเส้นใต้', icon: Underline },
 ];
 
+/** สถานะปุ่มตามตำแหน่งเคอร์เซอร์ — formatBlock คืนชื่อแท็กของบล็อก (Chrome "h2" · บางเบราว์เซอร์ "<h2>") */
+function readActive() {
+  return {
+    bold: document.queryCommandState('bold'),
+    italic: document.queryCommandState('italic'),
+    underline: document.queryCommandState('underline'),
+    h2: /h2/i.test(document.queryCommandValue('formatBlock')),
+    ul: document.queryCommandState('insertUnorderedList'),
+  };
+}
+
 /**
  * ตัวแก้ไขรายละเอียดสินค้า: ตัวหนา · ตัวเอียง · ขีดเส้นใต้ · สี · รูป (พี่ต่อ 2026-12-10) — contenteditable + execCommand ไม่เพิ่ม dependency
  * React ไม่ถือ DOM ข้างใน (ไม่มี children) ใส่ HTML เริ่มต้นครั้งเดียวตอน mount · อยากเปลี่ยนเนื้อหาจากข้างนอก (ซิงก์) ให้เปลี่ยน key
  * ส่งค่าด้วย hidden input · server กรองด้วย sanitizeRichText อีกชั้นเสมอ — ตัวแก้ไขนี้ไม่ใช่ด่านความปลอดภัย
  */
-export function RichTextEditor({ name, initial, placeholder, id }: { name: string; initial: string; placeholder?: string; id?: string }) {
+export function RichTextEditor({
+  name,
+  initial,
+  placeholder,
+  id,
+}: {
+  name: string;
+  initial: string;
+  placeholder?: string;
+  id?: string;
+}) {
   const ref = useRef<HTMLDivElement>(null);
   const range = useRef<Range | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const [html, setHtml] = useState(initial);
-  const [active, setActive] = useState<Record<Mark, boolean>>({ bold: false, italic: false, underline: false });
+  const [active, setActive] = useState<Record<Mark | 'h2' | 'ul', boolean>>({ bold: false, italic: false, underline: false, h2: false, ul: false });
   const [palette, setPalette] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [uploading, startUpload] = useTransition();
@@ -44,7 +66,7 @@ export function RichTextEditor({ name, initial, placeholder, id }: { name: strin
       const el = ref.current;
       if (!sel || !sel.rangeCount || !el || !el.contains(sel.anchorNode)) return;
       range.current = sel.getRangeAt(0).cloneRange();
-      setActive({ bold: document.queryCommandState('bold'), italic: document.queryCommandState('italic'), underline: document.queryCommandState('underline') });
+      setActive(readActive());
     };
     document.addEventListener('selectionchange', onSel);
     return () => document.removeEventListener('selectionchange', onSel);
@@ -63,7 +85,10 @@ export function RichTextEditor({ name, initial, placeholder, id }: { name: strin
     };
   }, [palette]);
 
-  const sync = () => setHtml(ref.current?.innerHTML ?? '');
+  const sync = () => {
+    setHtml(ref.current?.innerHTML ?? '');
+    setActive(readActive());
+  };
 
   const run = (cmd: string, value?: string) => {
     const el = ref.current;
@@ -87,8 +112,8 @@ export function RichTextEditor({ name, initial, placeholder, id }: { name: strin
     setError(null);
     startUpload(async () => {
       const fd = new FormData();
-      fd.set('file', file);
-      const res = await uploadImage(fd);
+      fd.set('file', await shrinkForUpload(file, 'photo'));
+      const res = await uploadImage(fd).catch(() => ({ ok: false as const, error: 'อัปโหลดไม่สำเร็จ — ไฟล์อาจใหญ่เกินไป' }));
       if (res.ok) run('insertImage', res.path);
       else setError(res.error);
       if (fileRef.current) fileRef.current.value = '';
@@ -115,6 +140,18 @@ export function RichTextEditor({ name, initial, placeholder, id }: { name: strin
             <Icon className="size-4" strokeWidth={cmd === 'bold' ? 2.5 : 2} aria-hidden />
           </button>
         ))}
+        {/* หัวข้อย่อย + รายการแบบจุด — ทั้งบทความและรายละเอียดสินค้า (พี่ต่อ 2026-12-13) */}
+        <>
+            <span className="mx-1 h-5 w-px bg-line" aria-hidden />
+            {/* หัวข้อย่อยกดซ้ำ = กลับเป็นย่อหน้า (formatBlock ไม่ toggle เอง) */}
+            <button type="button" aria-label="หัวข้อย่อย" title="หัวข้อย่อย" aria-pressed={active.h2} onMouseDown={(e) => e.preventDefault()} onClick={() => run('formatBlock', active.h2 ? 'p' : 'h2')} className={cn(tool, active.h2 && 'bg-brand-soft text-ink')}>
+              <Heading className="size-4" aria-hidden />
+            </button>
+            <button type="button" aria-label="รายการแบบจุด" title="รายการแบบจุด" aria-pressed={active.ul} onMouseDown={(e) => e.preventDefault()} onClick={() => run('insertUnorderedList')} className={cn(tool, active.ul && 'bg-brand-soft text-ink')}>
+              <List className="size-4" aria-hidden />
+            </button>
+            <span className="mx-1 h-5 w-px bg-line" aria-hidden />
+        </>
         <span className="relative" data-palette>
           <button type="button" aria-label="สีตัวอักษร" title="สีตัวอักษร" aria-expanded={palette} onMouseDown={(e) => e.preventDefault()} onClick={() => setPalette((v) => !v)} className={cn(tool, palette && 'bg-surface-alt text-ink')}>
             {/* วาดเองจากเส้นของ lucide Baseline เพื่อให้เส้นใต้ตัว A เป็นสีแดงหัวใจ ส่วนตัว A ยังเป็นสีปุ่ม */}

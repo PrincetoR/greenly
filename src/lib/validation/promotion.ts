@@ -56,6 +56,7 @@ export const promotionFormSchema = z
     scopeIds: z.array(z.string()).default([]),
     discountMode: z.enum(['percent', 'fixed']).default('percent'),
     discountValue: z.string().trim(),
+    discountMinPrice: optionalBaht,
     couponCode: z.string().trim().toUpperCase(),
     couponMinSubtotal: optionalBaht,
     couponFreeShipping: checkbox,
@@ -78,6 +79,9 @@ export const promotionFormSchema = z
         ctx.addIssue({ code: 'custom', path: ['discountValue'], message: 'กรุณากรอกส่วนลดมากกว่า 0' });
       } else if (v.discountMode === 'percent' && n > 100) {
         ctx.addIssue({ code: 'custom', path: ['discountValue'], message: 'เปอร์เซ็นต์ต้องไม่เกิน 100' });
+      } else if (v.type === 'discount' && v.discountMode === 'fixed' && v.discountMinPrice !== null && toSatang(n) >= v.discountMinPrice) {
+        // ลดเท่าราคาขั้นต่ำ = สินค้าราคาขั้นต่ำได้ฟรี (engine ข้ามให้อยู่แล้ว แต่ตั้งแบบนี้ไม่มีความหมาย บอกตั้งแต่ตอนกรอก)
+        ctx.addIssue({ code: 'custom', path: ['discountMinPrice'], message: 'ราคาขั้นต่ำต้องมากกว่าส่วนลด' });
       }
     }
     if (v.type === 'coupon') {
@@ -101,7 +105,12 @@ export function toPromotionInput(v: PromotionFormValues): Omit<Promotion, 'id' |
   const discount =
     v.type === 'bogo' || (v.type === 'coupon' && v.discountValue === '')
       ? null
-      : { mode: v.discountMode, value: v.discountMode === 'percent' ? value : toSatang(value) };
+      : {
+          mode: v.discountMode,
+          value: v.discountMode === 'percent' ? value : toSatang(value),
+          // ราคาขั้นต่ำมีเฉพาะโปรลดราคา — คูปองใช้ยอดขั้นต่ำของตะกร้า (coupon.minSubtotal) แทน
+          ...(v.type === 'discount' ? { minPrice: v.discountMinPrice } : {}),
+        };
   return {
     name: v.name,
     type: v.type,

@@ -20,6 +20,7 @@ export async function savePromotion(_prev: FormState, formData: FormData): Promi
     scopeIds: formData.getAll('scopeIds').map(String),
     discountMode: formData.get('discountMode') ?? 'percent',
     discountValue: formData.get('discountValue') ?? '',
+    discountMinPrice: formData.get('discountMinPrice') ?? '',
     couponCode: formData.get('couponCode') ?? '',
     couponMinSubtotal: formData.get('couponMinSubtotal') ?? '',
     couponFreeShipping: formData.get('couponFreeShipping'),

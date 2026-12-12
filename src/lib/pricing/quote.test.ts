@@ -80,10 +80,29 @@ describe('discount', () => {
     assert.equal(q.lines[0].discountedQty, 3);
     assert.deepEqual(q.usages, [{ promotionId: 'promo', productId: 'p1', qty: 3 }]);
   });
-  it('ลดแบบบาท ไม่เกินราคาสินค้า', () => {
-    const q = run({ lines: [{ product: product({ price: 80_00 }), qty: 1 }], promotions: [promo({ discount: { mode: 'fixed', value: 150_00 } })] });
-    assert.equal(q.discountTotal, 80_00);
-    assert.equal(q.total, 0 + 50_00);
+  it('ลดแบบบาทที่ส่วนลด ≥ ราคาสินค้า = ไม่ลด ขายราคาปกติ (ไม่แจกฟรี)', () => {
+    const over = run({ lines: [{ product: product({ price: 80_00 }), qty: 1 }], promotions: [promo({ discount: { mode: 'fixed', value: 150_00 } })] });
+    assert.equal(over.discountTotal, 0);
+    assert.equal(over.lines[0].promotionId, null);
+    const equal = run({ lines: [{ product: product({ price: 150_00 }), qty: 1 }], promotions: [promo({ discount: { mode: 'fixed', value: 150_00 } })] });
+    assert.equal(equal.discountTotal, 0);
+    const under = run({ lines: [{ product: product({ price: 150_01 }), qty: 1 }], promotions: [promo({ discount: { mode: 'fixed', value: 150_00 } })] });
+    assert.equal(under.discountTotal, 150_00);
+  });
+  it('ราคาขั้นต่ำ (minPrice): ต่ำกว่าไม่ลด · เท่ากับหรือมากกว่าลด · ใช้กับ percent ด้วย', () => {
+    const fixed = promo({ discount: { mode: 'fixed', value: 150_00, minPrice: 1000_00 } });
+    assert.equal(run({ lines: [{ product: product({ price: 999_99 }), qty: 1 }], promotions: [fixed] }).discountTotal, 0);
+    assert.equal(run({ lines: [{ product: product({ price: 1000_00 }), qty: 2 }], promotions: [fixed] }).discountTotal, 300_00);
+    const pct = promo({ discount: { mode: 'percent', value: 10, minPrice: 500_00 } });
+    assert.equal(run({ lines: [{ product: product({ price: 400_00 }), qty: 1 }], promotions: [pct] }).discountTotal, 0);
+    assert.equal(run({ lines: [{ product: product({ price: 500_00 }), qty: 1 }], promotions: [pct] }).discountTotal, 50_00);
+  });
+  it('สินค้าถูกกว่าขั้นต่ำของโปรหนึ่ง ยังได้โปรอื่นที่ใช้ได้', () => {
+    const big = promo({ id: 'big', discount: { mode: 'fixed', value: 150_00, minPrice: 1000_00 } });
+    const small = promo({ id: 'small', discount: { mode: 'percent', value: 5 } });
+    const q = run({ lines: [{ product: product({ price: 200_00 }), qty: 1 }], promotions: [big, small] });
+    assert.equal(q.lines[0].promotionId, 'small');
+    assert.equal(q.discountTotal, 10_00);
   });
   it('percent ปัดสตางค์เป็นจำนวนเต็ม', () => {
     const q = run({ lines: [{ product: product({ price: 99_99 }), qty: 1 }], promotions: [promo({ discount: { mode: 'percent', value: 15 } })] });

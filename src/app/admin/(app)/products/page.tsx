@@ -9,6 +9,7 @@ import { Table, Th } from '@/components/ui/table';
 import { Alert } from '@/components/ui/alert';
 import { Button, buttonStyles } from '@/components/ui/button';
 import { Select } from '@/components/ui/select';
+import { ACTIONS_BOX, ACTIONS_TH, STATUS_BOX, STATUS_TH } from '@/components/admin/table-cols';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Package, Plus } from 'lucide-react';
 import { STICKY_BAR } from '@/components/admin/sticky-bar';
@@ -38,7 +39,7 @@ export default async function ProductsPage({ searchParams }: PageProps<'/admin/p
       <h1 className="sr-only">สินค้า</h1>
 
       {/* แถวสูง 40 เท่าปุ่มขนาดปกติ (พี่ต่อ 2026-12-10) · เต็มพิกเซล (ช่องกรอกเดิม 43.6 จาก line-height 1.6) — หัวตารางติดจอตรงจุดเริ่มพอดี ไม่ขยับเศษพิกเซลตอนเริ่มเลื่อน (พี่ต่อ 2026-12-10) */}
-      <form className={`grid auto-rows-[2.5rem] gap-3 sm:grid-cols-[1fr_1fr_auto_auto] lg:grid-cols-[1fr_180px_160px_auto_auto] ${STICKY_BAR}`}>
+      <form className={`grid auto-rows-[2.5rem] gap-3 sm:grid-cols-[1fr_1fr_auto_auto] lg:grid-cols-[1fr_180px_128px_auto_auto] ${STICKY_BAR}`}>
         <StickyMeasure />
         <input type="search" name="q" defaultValue={q} placeholder="ค้นหาชื่อ / รหัสสินค้า" aria-label="ค้นหาสินค้า" className="h-10 sm:col-span-4 lg:col-span-1" />
         <Select muted name="category" defaultValue={categoryId} aria-label="กรองหมวดหมู่" options={[{ value: '', label: 'ทุกหมวดหมู่', icon: categoryOptionIcon() }, ...categories.map((c) => ({ value: c.id, label: c.name, icon: categoryOptionIcon(c.icon) }))]} />
@@ -51,15 +52,15 @@ export default async function ProductsPage({ searchParams }: PageProps<'/admin/p
             { value: '', label: 'ทุกสถานะ' },
             { value: 'active', label: 'เปิดขาย' },
             { value: 'inactive', label: 'ปิดขาย' },
-            { value: 'low', label: `ใกล้หมด (≤ ${threshold})` },
+            { value: 'low', label: 'ใกล้หมด' },
           ]}
         />
         <Button type="submit" variant="secondary" className="h-auto! min-h-10">
           ค้นหา
         </Button>
-        <Link href="/admin/products/new" className={buttonStyles({ className: 'h-auto! min-h-10' })}>
+        <Link href="/admin/products/new" className={buttonStyles({ className: 'h-auto! min-h-10 sm:min-w-[8.75rem] sm:justify-start' })}>
           <Plus className="size-4" aria-hidden />
-          เพิ่มสินค้า
+          เพิ่มสินค้าใหม่
         </Link>
       </form>
 
@@ -88,8 +89,12 @@ export default async function ProductsPage({ searchParams }: PageProps<'/admin/p
                   <Th className="hidden w-px xl:table-cell">หมวดหมู่</Th>
                   <Th className="w-px pl-10 text-right">ราคา</Th>
                   <Th className="w-px pl-10 text-right">คงเหลือ</Th>
-                  <Th className="w-px pl-10 text-center!">สถานะ</Th>
-                  <Th className="w-px pl-6">จัดการ</Th>
+                  <Th className={STATUS_TH}>
+                    <span className={STATUS_BOX}>สถานะ</span>
+                  </Th>
+                  <Th className={ACTIONS_TH}>
+                    <span className={ACTIONS_BOX}>จัดการ</span>
+                  </Th>
                 </tr>
               </thead>
               <tbody>

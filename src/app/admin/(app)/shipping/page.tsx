@@ -147,15 +147,15 @@ function Row({ order: o, tab, now, settings, back }: { order: Order; tab: OrderS
         <Link href={`/admin/orders/${o.id}`} className="font-mono font-medium hover:text-aqua-deep">
           {o.orderNo}
         </Link>
-        <span className="block text-xs text-muted">
-          {formatDateTime(o.createdAt)} · {waited}
-        </span>
+        {/* 2 บรรทัดเท่าตารางอื่น (แถว 65) — จำนวนชิ้นต่อท้ายบรรทัดวันที่ · ชี้ดูรายการสินค้าได้ */}
         <span className="block text-xs text-muted" title={o.lines.map((l) => `${l.name} × ${l.qty}`).join(', ')}>
-          {o.lines.reduce((s, l) => s + l.qty, 0)} ชิ้น · {o.lines.length} รายการ
+          {formatDateTime(o.createdAt)} · {waited} · {o.lines.reduce((s, l) => s + l.qty, 0)} ชิ้น
         </span>
       </Td>
       <Td>
-        {o.customer.name}
+        <span className="block max-w-56 truncate leading-6" title={o.customer.name}>
+          {o.customer.name}
+        </span>
         <span className="block text-xs text-muted whitespace-nowrap">
           {o.customer.phone} · {guessProvince(o.customer.address) || 'ไม่ระบุจังหวัด'}
         </span>

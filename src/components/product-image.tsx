@@ -1,5 +1,6 @@
 import { ShoppingBag } from 'lucide-react';
 import { cn } from '@/lib/cn';
+import { sizedImageUrl, type ImageSize } from '@/lib/image-url';
 
 /**
  * รูปสินค้า — ใช้ <img> ธรรมดาแทน next/image เพราะไฟล์ถูกอัปโหลดตอน runtime
@@ -12,6 +13,7 @@ export function ProductImage({
   priority,
   ratio = 'square',
   fit = 'cover',
+  size,
 }: {
   src: string | null | undefined;
   alt: string;
@@ -21,6 +23,8 @@ export function ProductImage({
   ratio?: 'square' | 'landscape';
   /** cover = ครอปเต็มกรอบ (สินค้า) · contain = โชว์ทั้งรูปบนพื้นโปร่ง (รูปหมวด PNG ไม่มีพื้นหลัง — ไม่ถูกกรอบตัด) */
   fit?: 'cover' | 'contain';
+  /** ขอรูปย่อจาก optimizer — thumb = รูปเล็ก ≤ 96px (ตาราง/ตะกร้า/รูปย่อ) · card = การ์ดในกริด · ไม่ใส่ = ไฟล์เต็ม (แกลเลอรีหน้าสินค้า) */
+  size?: ImageSize;
 }) {
   const aspect = ratio === 'landscape' ? 'aspect-[4/3]' : 'aspect-square';
   if (!src) {
@@ -33,7 +37,7 @@ export function ProductImage({
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img
-      src={src}
+      src={sizedImageUrl(src, size)}
       alt={alt}
       loading={priority ? 'eager' : 'lazy'}
       decoding="async"

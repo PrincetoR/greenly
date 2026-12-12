@@ -31,15 +31,18 @@ export function orderRows(orders: Order[]) {
         </Link>
       </Td>
       <Td className="whitespace-nowrap text-muted">{formatDateTime(o.createdAt)}</Td>
-      <Td>
-        {o.customer.name}
-        <span className="block text-xs text-muted">{o.customer.phone}</span>
+      {/* ลูกค้า = คอลัมน์ยืดหยุ่น (w-full + max-w-0) รับที่เหลือ ชื่อบรรทัดเดียวย่อ … — ชื่อยาวเคยตัดสองบรรทัด แถวสูงกว่าตารางอื่น (แถวมาตรฐาน 65) */}
+      <Td className="max-w-0">
+        <span className="block truncate leading-6" title={o.customer.name}>
+          {o.customer.name}
+        </span>
+        <span className="block truncate text-xs text-muted">{o.customer.phone}</span>
       </Td>
       <Td className="text-muted">
         <span className="block whitespace-nowrap">{o.paymentMethod === 'cod' ? PAYMENT_LABEL.cod : o.payment?.channel ? PAYMENT_CHANNEL_LABEL[o.payment.channel] : 'Beam'}</span>
         {o.payment && <Badge tone={PAYMENT_STATUS_TONE[o.payment.status]}>{PAYMENT_STATUS_LABEL[o.payment.status]}</Badge>}
       </Td>
-      <Td className="text-muted">
+      <Td className="hidden text-muted xl:table-cell">
         {o.shipment ? (
           <>
             <span className="block whitespace-nowrap">{carrierById(o.shipment.carrier).short}</span>

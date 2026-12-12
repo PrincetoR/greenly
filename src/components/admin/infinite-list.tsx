@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Bone, times } from '@/components/skeleton/parts';
 import { buttonStyles } from '@/components/ui/button';
+import { ROW_CELL } from '@/components/ui/table';
 import { ADMIN_BATCH, type AdminPage } from '@/lib/admin-batch';
 
 type Batch = { rows: ReactNode; cards?: ReactNode };
@@ -127,7 +128,7 @@ export function MoreRows({ cols }: { cols: number }) {
       {times(loading, (i) => (
         <tr key={`bone-${i}`} data-bone aria-hidden>
           {times(cols, (c) => (
-            <td key={c} className="border-b border-line px-3 py-3 [tr:last-child_&]:border-b-0">
+            <td key={c} className={ROW_CELL}>
               <Bone className={c === 0 ? 'h-10' : 'h-4'} />
             </td>
           ))}

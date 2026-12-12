@@ -54,7 +54,7 @@ export function CategoryAside({ links }: { links: CategoryLink[] }) {
         </ul>
         {/* เส้นคั่นแบบเดียวกับใต้กลุ่มพิเศษ: เว้นขอบข้างละ 8 สีจาง (พี่ต่อ 2026-12-10) */}
         <div aria-hidden className="mx-2 shrink-0 border-b border-line/70" />
-        <KeepActiveInView className="min-h-0 overflow-y-auto p-2 [scrollbar-width:thin]" data-aside-scroll>
+        <KeepActiveInView className="min-h-0 overflow-y-auto p-2" data-aside-scroll>
           {groups.length > 0 && (
             // กลุ่มพิเศษคั่นจากหมวดด้วยเส้นจาง ๆ ให้รู้ว่าเป็นคนละชุด
             <ul className="mb-2 flex flex-col border-b border-line/70 pb-2">

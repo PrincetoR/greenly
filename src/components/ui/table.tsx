@@ -36,6 +36,10 @@ export function Th({ className, ...rest }: ThHTMLAttributes<HTMLTableCellElement
   );
 }
 
+/** ทุกแถวสูง 65 เท่ากันทุกตาราง (พี่ต่อ 2026-12-13): height ของเซลล์รวมขอบล่าง 1px · ไม่มี padding บนล่าง เนื้อหาจัดกลางแนวตั้ง
+ *  เนื้อหามาตรฐาน = 2 บรรทัด (leading-6 + text-xs = 40) หรือรูป size-10 — สูงเกิน 64 แถวจะสูงตาม ต้องย่อ/ตัดบรรทัดเอง (truncate/nowrap) */
+export const ROW_CELL = 'h-[65px] border-b border-line px-3 py-0 align-middle [tr:last-child_&]:border-b-0';
+
 export function Td({ className, ...rest }: TdHTMLAttributes<HTMLTableCellElement>) {
-  return <td className={cn('border-b border-line px-3 py-3 align-middle [tr:last-child_&]:border-b-0', className)} {...rest} />;
+  return <td className={cn(ROW_CELL, className)} {...rest} />;
 }

@@ -3,15 +3,17 @@ import { Newspaper, Plus } from 'lucide-react';
 import { requirePermission } from '@/lib/auth/session';
 import { listArticles } from '@/lib/db/articles';
 import { toggleArticlePublished } from '@/lib/actions/articles';
-import { formatDateTime } from '@/lib/datetime';
+import { formatDateTime, formatDateTimeFixed } from '@/lib/datetime';
 import { ArticleCover } from '@/components/shop/article-card';
 import { Table, Td, Th } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Alert } from '@/components/ui/alert';
 import { Button, buttonStyles } from '@/components/ui/button';
+import { cn } from '@/lib/cn';
 import { EmptyState } from '@/components/ui/empty-state';
 import { STICKY_BAR } from '@/components/admin/sticky-bar';
 import { StickyMeasure } from '@/components/admin/sticky-measure';
+import { ACTIONS_BOX, ACTIONS_TD, ACTIONS_TH, STATUS_BOX, STATUS_TD, STATUS_TH } from '@/components/admin/table-cols';
 
 export const metadata = { title: 'บทความ' };
 
@@ -19,7 +21,7 @@ export const metadata = { title: 'บทความ' };
 function statusOf(published: boolean, publishedAt: string, now: Date) {
   if (!published) return { label: 'ฉบับร่าง', tone: 'neutral' as const };
   if (new Date(publishedAt).getTime() > now.getTime()) return { label: 'ตั้งเวลา', tone: 'info' as const };
-  return { label: 'เผยแพร่แล้ว', tone: 'ok' as const };
+  return { label: 'เผยแพร่', tone: 'ok' as const };
 }
 
 export default async function AdminArticlesPage({ searchParams }: PageProps<'/admin/articles'>) {
@@ -40,7 +42,8 @@ export default async function AdminArticlesPage({ searchParams }: PageProps<'/ad
         <Button type="submit" variant="secondary" className="h-auto! min-h-10">
           ค้นหา
         </Button>
-        <Link href="/admin/articles/new" className={buttonStyles({ className: 'h-auto! min-h-10' })}>
+        {/* กว้างเท่าปุ่มเพิ่มหน้าหมวดหมู่/สติกเกอร์/โฆษณา/โปรโมชัน (8.75rem) + ชิดซ้าย ให้ + อยู่ที่เดียวกันทุกหน้า — พี่ต่อ 2026-12-13 */}
+        <Link href="/admin/articles/new" className={buttonStyles({ className: 'h-auto! min-h-10 sm:min-w-[8.75rem] sm:justify-start' })}>
           <Plus className="size-4" aria-hidden />
           เพิ่มบทความ
         </Link>
@@ -70,11 +73,17 @@ export default async function AdminArticlesPage({ searchParams }: PageProps<'/ad
             <Table>
               <thead>
                 <tr>
-                  <Th>หัวข้อ</Th>
-                  <Th>slug</Th>
-                  <Th>เผยแพร่</Th>
-                  <Th>สถานะ</Th>
-                  <Th className="w-44" />
+                  {/* รูปปกแยกคอลัมน์ หัว "บทความ" ตรงชื่อบทความ · 2 บรรทัด ชื่อ + สรุปสั้น แบบตารางสินค้า (พี่ต่อ 2026-12-13) */}
+                  <Th className="w-px" />
+                  <Th className="w-full">บทความ</Th>
+                  {/* วันเผยแพร่ซ่อนต่ำกว่า lg — iPad แนวตั้งตารางล้นการ์ด (สถานะบอกอยู่แล้วว่าเผยแพร่/ตั้งเวลา) */}
+                  <Th className="hidden w-px pl-10 lg:table-cell">เผยแพร่</Th>
+                  <Th className={STATUS_TH}>
+                    <span className={STATUS_BOX}>สถานะ</span>
+                  </Th>
+                  <Th className={ACTIONS_TH}>
+                    <span className={ACTIONS_BOX}>จัดการ</span>
+                  </Th>
                 </tr>
               </thead>
               <tbody>
@@ -82,21 +91,29 @@ export default async function AdminArticlesPage({ searchParams }: PageProps<'/ad
                   const s = statusOf(a.published, a.publishedAt, now);
                   return (
                     <tr key={a.id} className="hover:bg-surface-alt/50">
-                      <Td className="font-medium">
-                        <span className="flex items-center gap-3">
-                          <span className="w-16 shrink-0 overflow-hidden rounded-md">
-                            <ArticleCover src={a.cover} alt="" />
-                          </span>
-                          <span className="min-w-0">{a.title}</span>
+                      <Td>
+                        <span className="block w-16 overflow-hidden rounded-md">
+                          <ArticleCover src={a.cover} alt="" />
                         </span>
                       </Td>
-                      <Td className="font-mono text-xs text-muted">{a.slug}</Td>
-                      <Td className="text-sm whitespace-nowrap text-muted">{formatDateTime(a.publishedAt)}</Td>
-                      <Td>
-                        <Badge tone={s.tone}>{s.label}</Badge>
+                      <Td className="max-w-0">
+                        <Link href={`/admin/articles/${a.id}`} title={a.title} className="block truncate leading-6 font-medium hover:text-aqua-deep">
+                          {a.title}
+                        </Link>
+                        <p title={a.excerpt} className="truncate text-xs text-muted">
+                          {a.excerpt}
+                        </p>
                       </Td>
-                      <Td>
-                        <RowActions id={a.id} published={a.published} />
+                      <Td className="hidden pl-10 text-sm whitespace-nowrap text-muted tabular-nums lg:table-cell">{formatDateTimeFixed(a.publishedAt)}</Td>
+                      <Td className={STATUS_TD}>
+                        <span className={STATUS_BOX}>
+                          <Badge tone={s.tone}>{s.label}</Badge>
+                        </span>
+                      </Td>
+                      <Td className={ACTIONS_TD}>
+                        <div className={ACTIONS_BOX}>
+                          <RowActions id={a.id} published={a.published} />
+                        </div>
                       </Td>
                     </tr>
                   );
@@ -133,16 +150,26 @@ export default async function AdminArticlesPage({ searchParams }: PageProps<'/ad
 
 function RowActions({ id, published }: { id: string; published: boolean }) {
   return (
-    <div className="flex justify-end gap-1">
-      <form action={toggleArticlePublished}>
-        <input type="hidden" name="id" value={id} />
-        <Button type="submit" variant="secondary" size="sm">
-          {published ? 'พักไว้' : 'เผยแพร่'}
-        </Button>
-      </form>
+    // แก้ไขขึ้นก่อนเหมือนตารางอื่น — หัว "จัดการ" ตรงปุ่มแรกทุกหน้า (พี่ต่อ 2026-12-13)
+    <div className="flex gap-1">
       <Link href={`/admin/articles/${id}`} className={buttonStyles({ variant: 'secondary', size: 'sm' })}>
         แก้ไข
       </Link>
+      <form action={toggleArticlePublished}>
+        <input type="hidden" name="id" value={id} />
+        {/* ปิด/เปิด เหมือนตารางสินค้า (พี่ต่อ 2026-12-13 — เดิม พักไว้/เผยแพร่ ยาวจนคอลัมน์จัดการทุกหน้าต้องเว้นที่) · ซ้อนสองคำ ปุ่มกว้างคงที่ */}
+        {/* ปิด = แดงละมุนแบบปุ่มปิดของตารางสินค้า · เปิด = ghost ขอบใส (กว้างเท่ากัน) */}
+        <Button type="submit" variant={published ? 'danger' : 'ghost'} size="sm" className={published ? 'border border-danger/50 text-danger!' : 'border border-transparent'}>
+          <span className="grid justify-items-center">
+            <span className={cn('col-start-1 row-start-1', !published && 'invisible')} aria-hidden={!published || undefined}>
+              ปิด
+            </span>
+            <span className={cn('col-start-1 row-start-1', published && 'invisible')} aria-hidden={published || undefined}>
+              เปิด
+            </span>
+          </span>
+        </Button>
+      </form>
     </div>
   );
 }

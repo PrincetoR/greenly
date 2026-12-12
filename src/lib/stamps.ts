@@ -5,14 +5,15 @@ import type { Product, Stamp, StampCorner } from '@/lib/types';
  * สินค้าได้ตราจาก 2 ทาง: ตราที่ตั้ง "ใช้กับทุกสินค้า" และตราที่ติ๊กเลือกในหน้าสินค้า (product.stampIds)
  */
 export const STAMP_CORNERS: { value: StampCorner; label: string }[] = [
+  // ฟอร์มวางเป็นกริด 4 คอลัมน์ตามลำดับนี้ — แถบขึ้นก่อนซ้าย (พี่ต่อ 2026-12-12)
+  { value: 'top-full', label: 'แถบบน' },
   { value: 'top-left', label: 'ซ้ายบน' },
   { value: 'top-center', label: 'กลางบน' },
   { value: 'top-right', label: 'ขวาบน' },
-  { value: 'top-full', label: 'แถบบน' },
+  { value: 'bottom-full', label: 'แถบล่าง' },
   { value: 'bottom-left', label: 'ซ้ายล่าง' },
   { value: 'bottom-center', label: 'กลางล่าง' },
   { value: 'bottom-right', label: 'ขวาล่าง' },
-  { value: 'bottom-full', label: 'แถบล่าง' },
 ];
 
 /** แถบบน/ล่าง = แถบยาวชิดขอบรูปทั้งแถว (แถบโปรแบบ 12.12 ส่งฟรี ส่วนลด) — ไม่ใช้ขนาด ไม่เว้นขอบ */

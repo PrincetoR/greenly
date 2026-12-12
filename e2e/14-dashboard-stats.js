@@ -26,9 +26,9 @@ const { BASE, launch, login, shot, ok, read } = require('./lib');
   await page.keyboard.press('Escape');
   ok((await page.locator('[role=dialog]').count()) === 0, 'Esc ปิดป๊อปอัป');
 
-  // สไลด์: 3 สไลด์ กดถัดไปแล้วจุดที่ 2 active · คลิกสไลด์ไปตามลิงก์
+  // สไลด์: กดถัดไปแล้วใบถัดไปแสดง (ไม่มีจุดบอกตำแหน่งแล้ว — พี่ต่อ 2026-12-13) · คลิกสไลด์ไปตามลิงก์
   await page.goto(`${BASE}/`);
-  ok((await page.locator('[aria-roledescription=slide]').count()) === 4 && (await page.locator('[role=tab][aria-label^="สไลด์"]').count()) === 4, 'สไลด์แบนเนอร์ 4 ใบ (ใบที่ 5 ปิดไว้) + จุด 4 จุด');
+  ok((await page.locator('[aria-roledescription=slide]').count()) === 4 && (await page.locator('[role=tab][aria-label^="สไลด์"]').count()) === 0, 'สไลด์แบนเนอร์ 4 ใบ (ใบที่ 5 ปิดไว้) ไม่มีจุด');
   ok((await page.locator('[aria-label="แบนเนอร์เล็ก"] a:not([aria-hidden]):visible').count()) === 2, 'ภาพขวา 4 ภาพ เห็นทีละ 2 ช่อง (เลื่อนขึ้นวน) คลิกได้');
   const hero = await page.evaluate(() => {
     const c = document.querySelector('[aria-roledescription=carousel]').getBoundingClientRect();
@@ -69,11 +69,11 @@ const { BASE, launch, login, shot, ok, read } = require('./lib');
   ok(hero.left === 80 && hero.right === 1200 && hero.bandLeft === 0 && hero.bandRight === 1280 && hero.bandTop === hero.headerBottom && hero.borderTop === '0px', `แถบแบนเนอร์ขาวสุดจอ ต่อจาก header ไม่มีเส้นบน · เนื้อหา 80–1200 (${JSON.stringify(hero)})`);
   await page.hover('[aria-roledescription=carousel]');
   // สไลด์เลื่อนเองทุก 5 วิ — เทสต์ด้านบนใช้เวลานานพอให้เลื่อนไปแล้ว จึงเทียบกับใบปัจจุบัน (hover แล้วหยุดเลื่อนเอง)
-  const cur = await page.locator('[role=tab][aria-label^="สไลด์"]').evaluateAll((els) => els.findIndex((e) => e.getAttribute('aria-selected') === 'true'));
+  const cur = await page.locator('[aria-roledescription=slide]').evaluateAll((els) => els.findIndex((e) => e.getAttribute('aria-hidden') !== 'true'));
   await page.click('button[aria-label="สไลด์ถัดไป"]');
   await page.waitForTimeout(800);
-  const nextNo = ((cur + 1) % 3) + 1;
-  ok((await page.getAttribute(`[role=tab][aria-label="สไลด์ ${nextNo}"]`, 'aria-selected')) === 'true', `กดถัดไป → สไลด์ ${nextNo}`);
+  const nextNo = ((cur + 1) % 4) + 1;
+  ok((await page.locator('[aria-roledescription=slide]').nth(nextNo - 1).getAttribute('aria-hidden')) !== 'true', `กดถัดไป → สไลด์ ${nextNo}`);
   ok((await page.locator('[aria-roledescription=slide]').nth(1).locator('a[href="/products/new"]').count()) === 1 && (await page.locator('[aria-roledescription=slide] a button, [aria-roledescription=slide] a span[class*="bg-brand"]').count()) === 0, 'สไลด์ 2 คลิกทั้งภาพไป /products/new ไม่มีปุ่ม');
   ok((await page.locator('h1').count()) === 1, 'หน้าแรกยังมี h1 (ซ่อนไว้)');
 

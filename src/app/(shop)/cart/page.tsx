@@ -59,7 +59,7 @@ export default async function CartPage() {
             return (
               <div key={`${l.productId}-${l.isGift}`} className={`cap rounded-card border ${l.isGift ? 'border-aqua bg-brand-soft/40 [--cap-line:var(--aqua-splash)]' : 'border-line bg-surface'}`}>
                 <div className="flex gap-3 p-3 sm:gap-4 sm:p-4">
-                <ProductImage src={l.image} alt="" className="size-20 shrink-0 rounded-lg sm:size-24" />
+                <ProductImage src={l.image} alt="" size="thumb" className="size-20 shrink-0 rounded-lg sm:size-24" />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">

@@ -58,7 +58,7 @@ export function ProductPicker({
             <li key={p.id}>
               <label className={cn('flex cursor-pointer items-center gap-3 px-3 py-2 text-sm transition-colors hover:bg-surface-alt', on && 'bg-brand-soft/60')}>
                 <input type="checkbox" checked={on} onChange={() => toggle(p.id)} className="size-4" />
-                <ProductImage src={p.images[0]} alt="" className="size-9 rounded-md" />
+                <ProductImage src={p.images[0]} alt="" size="thumb" className="size-9 rounded-md" />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-medium">{p.name}</span>
                   <span className="block text-xs text-muted">

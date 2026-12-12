@@ -64,6 +64,18 @@ const RULES: [GiffarineCategoryKey, RegExp][] = [
 /** คำที่บอกว่าเป็นของทาหน้า แม้จะอยู่ในกลุ่มเครื่องสำอาง */
 const FACE = /เฟเชียล|ใบหน้า|ล้างหน้า|ครีม|ซีรั่ม|เซรั่ม|เรตินอยด์|ไบรท์เท|ไฮยา|พรี-ซัน|โลชั่น|กันแดด|ซันสกรีน|มาสก์|มาส์ค|โฟม|คลีน|เจล|ออยล์|สเปรย์|ทรีทเมนท์|เอสเซนส์|เอสเซ้นส์|บาล์ม|สครับ|สิว|ฝ้า|ไวท์/;
 
+/**
+ * หมวดจากชื่อหมวดเดิมของร้าน (ไม่ใช่ชื่อสินค้า) — ใช้ผูกโปรที่ชี้หมวดเก่าเข้าหมวดใหม่ตอนนำเข้า
+ * ต่างจาก giffarineCategory ตรงที่ไม่เดา: ชื่อไม่ตรงหมวดไหนและไม่เข้ากฎคำ = null (ไม่ผูก ดีกว่าผูกผิดแล้วโปรลดผิดกลุ่ม)
+ */
+export function categoryFromOldName(name: string): GiffarineCategoryKey | null {
+  const n = name.trim();
+  const exact = GIFFARINE_CATEGORIES.find((c) => c.name === n || c.formerly === n);
+  if (exact) return exact.key;
+  for (const [key, re] of RULES) if (re.test(n)) return key;
+  return null;
+}
+
 export function giffarineCategory(name: string, group: GiffarineGroup | string | null): GiffarineCategoryKey {
   const n = name.replace(/^กิฟฟารีน\s*/, '');
   if (group === 'เกษตร') return 'farm';

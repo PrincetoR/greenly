@@ -7,10 +7,12 @@ import { ConfirmButton } from '@/components/ui/confirm-button';
 import { cn } from '@/lib/cn';
 import { formatBaht, satangToInput, toSatang } from '@/lib/money';
 import { toDatetimeLocal, fromDatetimeLocal, humanCountdown } from '@/lib/datetime';
-import { describePromotion } from '@/lib/promotions/describe';
+import { PromoCardView } from '@/components/shop/promo-card-view';
+import { buildPromoCardData } from '@/components/shop/promo-card-data';
 import { PromoTypeIcon } from '@/components/shop/promo-type-icon';
 import { ArrowRight } from 'lucide-react';
 import { promotionStatus, PROMOTION_STATUS_LABEL } from '@/lib/pricing/status';
+import { discountApplies, discountPerUnit } from '@/lib/pricing/quote';
 import type { FormState } from '@/lib/validation/common';
 import type { Category, Product, Promotion, PromotionType } from '@/lib/types';
 import { Button, buttonStyles } from '@/components/ui/button';
@@ -52,6 +54,7 @@ function initialState(p: Promotion | undefined, now: Date) {
     scopeIds: p?.scope.ids ?? [],
     discountMode: p?.discount?.mode ?? ('percent' as 'percent' | 'fixed'),
     discountValue: p?.discount ? (p.discount.mode === 'percent' ? String(p.discount.value) : satangToInput(p.discount.value)) : '',
+    discountMinPrice: p?.discount?.minPrice != null ? satangToInput(p.discount.minPrice) : '',
     couponCode: p?.coupon?.code ?? '',
     couponMinSubtotal: p?.coupon?.minSubtotal != null ? satangToInput(p.coupon.minSubtotal) : '',
     couponFreeShipping: p?.coupon?.freeShipping ?? false,
@@ -85,15 +88,11 @@ export function PromotionForm({
   const set = <K extends keyof typeof f>(key: K, value: (typeof f)[K]) => setF((prev) => ({ ...prev, [key]: value }));
   const errors = state.errors ?? {};
 
-  const names = useMemo(
-    () => ({ categories: new Map(categories.map((c) => [c.id, c.name])), products: new Map(products.map((p) => [p.id, p.name])) }),
-    [categories, products],
-  );
-
   /* preview object สำหรับสรุป/สถานะ — ค่าที่ยังกรอกไม่ครบก็แสดงได้ */
   const preview = useMemo(() => {
     const value = Number(f.discountValue);
-    const discount = f.type === 'bogo' || !f.discountValue ? null : { mode: f.discountMode, value: f.discountMode === 'percent' ? value : toSatang(value) };
+    const minPrice = f.type === 'discount' && f.discountMinPrice ? toSatang(f.discountMinPrice) : null;
+    const discount = f.type === 'bogo' || !f.discountValue ? null : { mode: f.discountMode, value: f.discountMode === 'percent' ? value : toSatang(value), minPrice };
     return {
       type: f.type,
       active: f.active,
@@ -112,20 +111,32 @@ export function PromotionForm({
   }, [f]);
 
   const status = preview.startsAt && preview.endsAt ? promotionStatus({ ...preview, id: '', name: '', createdAt: '', updatedAt: '' }, now) : null;
-  const summary = describePromotion(preview, names);
+  /* การ์ดตัวอย่าง = การ์ดเดียวกับหน้าร้าน (พี่ต่อ 2026-12-13) · สิทธิ์คงเหลือแสดงเต็มจำนวน (ฟอร์มไม่รู้ยอดใช้จริง) */
+  const card = buildPromoCardData({
+    promo: { ...preview, id: promotion?.id ?? 'preview', name: f.name.trim() || 'ชื่อโปรโมชัน' },
+    live: status === 'live',
+    left: preview.limits.totalUses,
+    categories,
+    products,
+    now,
+  });
 
-  /* ตัวอย่างราคาสด — ใช้สินค้าตัวแรกที่เข้า scope */
-  const sample = useMemo(() => {
-    const inScope = products.find((p) =>
-      preview.scope.kind === 'all' ? true : preview.scope.kind === 'categories' ? preview.scope.ids.includes(p.categoryId) : preview.scope.ids.includes(p.id),
-    );
-    return inScope ?? products[0];
-  }, [products, preview.scope]);
-
+  /* ตัวอย่างราคาสด — สินค้าตัวแรกที่เข้า scope และได้ส่วนลดจริง (ผ่านราคาขั้นต่ำ / ไม่ถูกกว่าส่วนลดแบบบาท) · คิดด้วยกฎเดียวกับตะกร้า */
+  const inScope = useMemo(
+    () =>
+      products.filter((p) =>
+        preview.scope.kind === 'all' ? true : preview.scope.kind === 'categories' ? preview.scope.ids.includes(p.categoryId) : preview.scope.ids.includes(p.id),
+      ),
+    [products, preview.scope],
+  );
   const examplePrice = (() => {
-    if (!sample || !preview.discount || preview.discount.value <= 0) return null;
-    const cut = preview.discount.mode === 'percent' ? Math.round((sample.price * preview.discount.value) / 100) : Math.min(preview.discount.value, sample.price);
-    return { name: sample.name, before: sample.price, after: sample.price - cut };
+    if (!preview.discount || !(preview.discount.value > 0)) return null;
+    const promo = { discount: preview.discount };
+    // คูปองคิดจากยอดตะกร้า ไม่มีเงื่อนไขต่อชิ้น — ใช้สินค้าตัวแรกตามเดิม
+    const sample = f.type === 'discount' ? inScope.find((p) => discountApplies(promo, p.price)) : inScope[0];
+    if (!sample) return { none: true as const };
+    const cut = discountPerUnit(promo, sample.price);
+    return { none: false as const, name: sample.name, before: sample.price, after: sample.price - cut };
   })();
 
   const shiftEnd = (days: number) => {
@@ -283,32 +294,42 @@ export function PromotionForm({
 
           {f.type !== 'bogo' && (
             <div className="grid gap-4 sm:grid-cols-[auto_1fr]">
-              <Field label="ส่วนลด" htmlFor="discountValue" error={errors.discountValue} required={f.type === 'discount' || !f.couponFreeShipping}>
-                <div className="flex">
-                  <Segmented
-                    value={f.discountMode}
-                    onChange={(v) => set('discountMode', v)}
-                    options={[
-                      { value: 'percent', label: '%' },
-                      { value: 'fixed', label: 'บาท' },
-                    ]}
-                    compact
-                  />
-                  <input
-                    id="discountValue"
-                    name="discountValue"
-                    inputMode="decimal"
-                    value={f.discountValue}
-                    onChange={(e) => set('discountValue', e.target.value)}
-                    placeholder={f.discountMode === 'percent' ? '20' : '100'}
-                    className="ml-2 w-28!"
-                    aria-invalid={Boolean(errors.discountValue)}
-                  />
-                </div>
-              </Field>
-              <div className="rounded-lg bg-surface-alt px-4 py-3 text-sm">
+              <div className="flex flex-col gap-4">
+                <Field label="ส่วนลด" htmlFor="discountValue" error={errors.discountValue} required={f.type === 'discount' || !f.couponFreeShipping}>
+                  <div className="flex">
+                    <Segmented
+                      value={f.discountMode}
+                      onChange={(v) => set('discountMode', v)}
+                      options={[
+                        { value: 'percent', label: '%' },
+                        { value: 'fixed', label: 'บาท' },
+                      ]}
+                      compact
+                    />
+                    <input
+                      id="discountValue"
+                      name="discountValue"
+                      inputMode="decimal"
+                      value={f.discountValue}
+                      onChange={(e) => set('discountValue', e.target.value)}
+                      placeholder={f.discountMode === 'percent' ? '20' : '100'}
+                      className="ml-2 w-28!"
+                      aria-invalid={Boolean(errors.discountValue)}
+                    />
+                  </div>
+                </Field>
+                {f.type === 'discount' && (
+                  // โปรลดราคาตั้งราคาสินค้าขั้นต่ำได้ (พี่ต่อ 2026-12-12) — เช่น ลด ฿150 เฉพาะสินค้าราคา ฿1,000 ขึ้นไป · ต่ำกว่านี้ขายราคาปกติ
+                  <Field label="ราคาสินค้าขั้นต่ำ (บาท)" htmlFor="discountMinPrice" error={errors.discountMinPrice} hint="เว้นว่าง = ทุกราคา · สินค้าราคาต่ำกว่านี้ขายราคาปกติ">
+                    <input id="discountMinPrice" name="discountMinPrice" inputMode="decimal" value={f.discountMinPrice} onChange={(e) => set('discountMinPrice', e.target.value)} placeholder="0" className="w-40!" aria-invalid={Boolean(errors.discountMinPrice)} />
+                  </Field>
+                )}
+              </div>
+              <div className="rounded-lg bg-surface-alt px-4 py-3 text-sm sm:self-start">
                 <p className="text-xs font-semibold tracking-wide text-muted uppercase">ตัวอย่าง</p>
-                {examplePrice ? (
+                {examplePrice?.none ? (
+                  <p className="mt-1 text-muted">ไม่มีสินค้าในขอบเขตที่ได้ส่วนลดนี้ — ลองลดราคาขั้นต่ำหรือเปลี่ยนสินค้า/หมวด</p>
+                ) : examplePrice ? (
                   <p className="mt-1">
                     <span className="text-muted">{examplePrice.name}</span>
                     <br />
@@ -374,38 +395,55 @@ export function PromotionForm({
         </Step>
       </div>
 
-      {/* สรุป + บันทึก เป็นการ์ดท้ายฟอร์ม ไม่ลอยติดจอแล้ว (พี่ต่อสั่ง 2026-12-08) */}
-      <section aria-label="สรุปโปรโมชัน" className="mt-3 flex flex-col gap-4 rounded-card border border-line bg-surface p-5 md:flex-row md:items-center">
-        <div className="min-w-0 flex-1">
-          <h2 className="font-semibold">สรุป</h2>
-          <p className="mt-1 text-sm text-muted">{summary}</p>
-        </div>
-        <div className="flex flex-wrap items-center justify-end gap-3">
-          <label className="flex items-center gap-2 text-sm">
-            <Switch checked={f.active} onChange={(v) => set('active', v)} label="เปิดใช้งาน" />
-            เปิดใช้งาน
-          </label>
-          <Link href="/admin/promotions" className={buttonStyles({ variant: 'secondary' })}>
-            ยกเลิก
-          </Link>
-          <Button type="submit" disabled={pending}>
-            {pending ? 'กำลังบันทึก…' : promotion ? 'บันทึกการแก้ไข' : 'สร้างโปรโมชัน'}
-          </Button>
-          {/* อยู่หลังปุ่มบันทึกใน DOM (กด Enter = บันทึก) แต่แสดงซ้ายสุด */}
-          {promotion && (
-            <ConfirmButton formAction={deletePromotion} formNoValidate variant="danger" className="order-first" message={`ลบโปรโมชัน "${promotion.name}" ? ออเดอร์ที่เคยใช้โปรนี้ยังอยู่ แต่จะไม่มีโปรให้ใช้อีก`}>
-              ลบ
-            </ConfirmButton>
-          )}
-        </div>
-      </section>
+      {/*
+        ขั้นสุดท้าย = การ์ดแบบเดียวกับขั้น 1–5 (พี่ต่อ 2026-12-13: แบบเดิมการ์ดกับปุ่มเบียดกันในแถวเดียว ดูไม่มืออาชีพ)
+        เนื้อหา = เวทีพื้นเทาอ่อนวางการ์ดโปรจริงกลางเวที กว้างเท่าการ์ดในหน้าโปรโมชันจอคอม (28rem) กดเปิดป๊อปอัปได้เหมือนจริง
+        แถวท้ายคั่นเส้น: ซ้าย = ติ๊ก [เปิดใช้งาน] (checkbox เหมือนทุกฟอร์ม) · ขวาสุด = [ลบ] [ยกเลิก] [บันทึก] แบบฟอร์มสติกเกอร์
+      */}
+      <div className="mt-3">
+        <Step
+          n={6}
+          title="ตัวอย่างบนหน้าเว็บ"
+          description="การ์ดที่ลูกค้าเห็นในหน้าโปรโมชัน — กดที่การ์ดเพื่อดูรายละเอียด"
+          footer={
+            <>
+              <label className="flex items-center gap-2 text-sm">
+                {/* ค่าจริงส่งผ่าน hidden input ด้านบน (state ใช้กับการ์ดตัวอย่างด้วย) — checkbox นี้ไม่มี name */}
+                <input type="checkbox" checked={f.active} onChange={(e) => set('active', e.target.checked)} className="size-4" />
+                เปิดใช้งาน
+              </label>
+              <div className="ml-auto flex flex-wrap items-center gap-2">
+                <Link href="/admin/promotions" className={buttonStyles({ variant: 'secondary' })}>
+                  ยกเลิก
+                </Link>
+                <Button type="submit" disabled={pending}>
+                  {pending ? 'กำลังบันทึก…' : promotion ? 'บันทึกการแก้ไข' : 'สร้างโปรโมชัน'}
+                </Button>
+                {/* อยู่หลังปุ่มบันทึกใน DOM (กด Enter = บันทึก) แต่แสดงซ้ายสุดของกลุ่มปุ่ม · แดงละมุนแบบปุ่มลบในตาราง */}
+                {promotion && (
+                  <ConfirmButton formAction={deletePromotion} formNoValidate variant="danger" className="order-first border border-danger/50 text-danger!" message={`ลบโปรโมชัน "${promotion.name}" ? ออเดอร์ที่เคยใช้โปรนี้ยังอยู่ แต่จะไม่มีโปรให้ใช้อีก`}>
+                    ลบ
+                  </ConfirmButton>
+                )}
+              </div>
+            </>
+          }
+        >
+          {/* --cap-bg: ขอบโค้งตอนการ์ดจมใต้ header ทาสีนอกมุมด้วยสีเวที ไม่ใช่สีพื้นหน้า */}
+          <div aria-label="สรุปโปรโมชัน" role="group" className="flex justify-center rounded-lg bg-surface-alt px-4 py-8 [--cap-bg:var(--surface-alt)]">
+            <div className="w-full max-w-[28rem]">
+              <PromoCardView data={card} />
+            </div>
+          </div>
+        </Step>
+      </div>
     </form>
   );
 }
 
 /* ---------- ชิ้นส่วนย่อย ---------- */
 
-function Step({ n, title, description, children }: { n: number; title: string; description?: string; children: React.ReactNode }) {
+function Step({ n, title, description, footer, children }: { n: number; title: string; description?: string; footer?: React.ReactNode; children: React.ReactNode }) {
   return (
     <section className="cap rounded-card bg-surface border border-line">
       <header className="flex items-center gap-3 border-b border-line px-5 py-3">
@@ -415,7 +453,14 @@ function Step({ n, title, description, children }: { n: number; title: string; d
           {description && <p className="text-xs text-muted">{description}</p>}
         </div>
       </header>
-      <div className="p-5">{children}</div>
+      {/* มีแถวท้าย = เนื้อหาไม่เว้นล่าง ให้ระยะเนื้อหา→เส้น→ปุ่ม เท่าฟอร์มสติกเกอร์ */}
+      <div className={footer ? 'px-5 pt-5' : 'p-5'}>{children}</div>
+      {/* เส้นคั่นเว้นขอบซ้ายขวาเท่า padding การ์ด ไม่ลากสุดขอบ — แบบฟอร์มสติกเกอร์ (พี่ต่อ 2026-12-13) */}
+      {footer && (
+        <footer className="p-5">
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-line pt-5">{footer}</div>
+        </footer>
+      )}
     </section>
   );
 }
@@ -462,7 +507,8 @@ function LimitRow({ label, desc, unit, name, value, onChange, error }: { label: 
       {value.on && (
         <label className="flex items-center gap-2 text-sm">
           <input type="number" name={name} min={1} value={value.value} onChange={(e) => onChange({ ...value, value: e.target.value })} className="w-24!" aria-label={`${label} (${unit})`} aria-invalid={Boolean(error)} />
-          <span className="text-muted">{unit}</span>
+          {/* หน่วยกว้างคงที่ (ยาวสุด "ครั้ง/เบอร์" 58px) → ช่องกรอกทุกแถวตรงแนวเดียวกัน (พี่ต่อ 2026-12-13) */}
+          <span className="w-16 text-muted">{unit}</span>
         </label>
       )}
     </div>

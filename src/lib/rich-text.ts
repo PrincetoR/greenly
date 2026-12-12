@@ -4,9 +4,12 @@
  * ข้อความนอกแท็กถูก escape ใหม่ทั้งหมด ไม่มีทางเหลือ <script>, on*=, javascript: หลุดไปถึงหน้าร้าน
  */
 
-/** แท็กที่ตัวแก้ไขสร้างได้ — div/p มาจากการกด Enter ใน contenteditable · font มาจาก execCommand('foreColor') บางเบราว์เซอร์ */
-const ALLOWED = new Set(['b', 'strong', 'i', 'em', 'u', 'br', 'p', 'div', 'span', 'font', 'img', 'ul', 'ol', 'li']);
+/** แท็กที่ตัวแก้ไขสร้างได้ — div/p มาจากการกด Enter ใน contenteditable · font มาจาก execCommand('foreColor') บางเบราว์เซอร์
+ *  h2 = หัวข้อย่อยของบทความเก่าที่แปลงจาก "## " (lib/article-body.ts) */
+const ALLOWED = new Set(['b', 'strong', 'i', 'em', 'u', 'br', 'p', 'div', 'span', 'font', 'img', 'ul', 'ol', 'li', 'h2']);
 const VOID = new Set(['br', 'img']);
+/** บล็อกที่อยู่ใน <p> ไม่ได้ — Chrome สร้าง <p><ul>…</ul></p> ตอนกดรายการ · เบราว์เซอร์ปิด p ให้เองเหลือ <p></p> ว่างดันระยะ จึงปิด p ก่อนเหมือนเบราว์เซอร์ */
+const CLOSES_P = new Set(['p', 'div', 'ul', 'ol', 'h2']);
 /** ทิ้งทั้งแท็กและเนื้อหาข้างใน (ไม่ใช่แค่แท็ก) */
 const DROP_WITH_CONTENT = new Set(['script', 'style', 'iframe', 'object', 'embed', 'template', 'noscript', 'svg', 'math', 'head', 'title', 'textarea', 'select']);
 
@@ -99,12 +102,17 @@ export function sanitizeRichText(html: string): string {
       if (at >= 0) closeTo(at);
       continue;
     }
+    if (CLOSES_P.has(tag)) {
+      const at = stack.findLastIndex((s) => s.name === 'p');
+      if (at >= 0) closeTo(at);
+    }
     const opened = openTag(tag, readAttrs(rawAttrs));
     if (opened) out.push(opened[0]);
     if (!VOID.has(tag)) stack.push({ name: tag, close: opened?.[1] ?? [] });
   }
   closeTo(0);
-  return out.join('').trim();
+  // p ว่างที่เหลือจากการปิดก่อนบล็อก (ไม่ใช่ <p><br></p> ที่ผู้ใช้กด Enter เว้นบรรทัด)
+  return out.join('').replace(/<p><\/p>/g, '').trim();
 }
 
 /** ไม่มีข้อความและไม่มีรูป (ตัวแก้ไขว่างมักเหลือ <br> หรือ <div><br></div>) — ไม่ต้องแสดงหัวข้อ "รายละเอียด" */

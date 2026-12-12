@@ -48,7 +48,7 @@ function PanelHeader({ title, open, showing = open, busy = false, onToggle, cont
 function Row({ image, name, sku, active, href, eager, children }: { image?: string; name: string; sku: string; active: boolean; href: string; eager?: boolean; children: React.ReactNode }) {
   return (
     <li className="flex items-center gap-3 px-5 py-3">
-      <ProductImage src={image} alt="" fit="contain" priority={eager} className="size-10 min-w-10 shrink-0 rounded-md border border-line bg-surface" />
+      <ProductImage src={image} alt="" size="thumb" fit="contain" priority={eager} className="size-10 min-w-10 shrink-0 rounded-md border border-line bg-surface" />
       <div className="min-w-0 flex-1">
         <Link href={href} className="block truncate leading-6 font-medium hover:text-aqua-deep" title={name}>
           {name}

@@ -128,6 +128,13 @@
   body {
     overscroll-behavior: none;
   }
+  /* ซ่อน scrollbar ทั้งเว็บ (หน้า + กล่องเลื่อนทุกกล่อง) แต่ยังเลื่อนได้ — พี่ต่อสั่ง 2026-12-12 */
+  * {
+    scrollbar-width: none;
+  }
+  *::-webkit-scrollbar {
+    display: none;
+  }
   /*
    * พื้นแถบเมนูล่างมือถือ: เจาะรูวงกลมรอบปุ่มค้นหา — ปุ่ม 64px อยู่ที่ -26px (โผล่ 40%) → จุดศูนย์กลางอยู่ 6px ใต้ขอบบน
    * รัศมีรู = 32 + ช่องว่าง 6 = 38 ให้วงกลมดูลอย ไม่ติดแถบ (พี่ต่อสั่ง)
@@ -371,15 +378,21 @@ img.img-bone:not([data-loaded]) {
 }
 /* กรอบรูปการ์ดสินค้า (.img-wrap + รูปหลัก .wrap-img — รูป contain พื้นขาว): รูปยังไม่มา = ทั้งกรอบสี skeleton ทันที (ต่อจากโครงตอนเน็ตช้า ไม่มีช่วงขาว)
    และซ่อนตรา/ป้ายโปร/สินค้าหมด ให้ขึ้นพร้อมรูป (พี่ต่อ 2026-12-11) · มีผลหลัง ImageLoadMarker พร้อม (html.img-ready) · ไม่มีรูป (ไอคอนแทน) ไม่เข้าเงื่อนไข */
+/* สี skeleton ขึ้นหลังรอ 0.15 วิ — รูปที่มาเร็ว (สลับหมวดบ่อย) ไม่วูบเป็นกล่องเทาก่อน (พี่ต่อ 2026-12-13 สลับหมวดแล้วกะพริบ)
+   หลังโครงเน็ตช้า การ์ดจางขึ้นทีละใบอยู่แล้ว (reveal 240ms) ช่วง 0.15 วิ นี้จึงไม่เห็นเป็นช่องขาว */
 html.img-ready .img-wrap:has(> img.wrap-img:not([data-loaded])) {
-  background-color: var(--bone);
+  animation: img-bone-still 0s linear 0.15s forwards;
 }
 /* รูปที่ยังโหลดไม่ครบไม่วาดครึ่ง ๆ (เบราว์เซอร์วาดทีละแถวจากบนลงล่างตอนเน็ตช้า — พี่ต่อเห็นรูปไม่เต็มการ์ด 2026-12-11) ครบแล้วค่อยจางขึ้น
    ต้องคง transition ของ transform ไว้ (การ์ดขยายรูปตอน hover) */
 html.img-ready .img-wrap > img.wrap-img {
   transition:
-    opacity 0.25s ease-out,
+    opacity 0.2s ease-out,
     transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+/* รูปจากแคช (ImageLoadMarker ติด data-instant) ขึ้นทันที ไม่จาง */
+html.img-ready .img-wrap > img.wrap-img[data-instant] {
+  transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 html.img-ready .img-wrap > img.wrap-img:not([data-loaded]) {
   opacity: 0;
@@ -390,7 +403,9 @@ html.img-ready .img-wrap:has(> img.wrap-img:not([data-loaded])) > :not(.wrap-img
 }
 @media (prefers-reduced-motion: no-preference) {
   html.img-ready .img-wrap:has(> img.wrap-img:not([data-loaded])) {
-    animation: img-bone 1.4s ease-in-out 0.8s infinite;
+    animation:
+      img-bone-still 0s linear 0.15s forwards,
+      img-bone 1.4s ease-in-out 0.8s infinite;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -668,6 +683,17 @@ html.hero-at-top .site-header::after {
 .rich-text ol {
   list-style: decimal;
   padding-left: 1.25rem;
+}
+/* หัวข้อย่อยในบทความ (บทความเก่าที่แปลงจาก "## ") */
+.rich-text h2 {
+  margin: 0.5rem 0 0;
+  font-size: 1.25rem;
+  line-height: 2rem;
+  font-weight: 700;
+}
+/* บทความเว้นระหว่างบล็อก 16 เท่าแบบเดิม (รายละเอียดสินค้าเว้น 0.75em) — สองคลาสชนะ .rich-text p + p */
+.rich-text.article-text > * + * {
+  margin-top: 1rem;
 }
 .rich-text img {
   display: block;
