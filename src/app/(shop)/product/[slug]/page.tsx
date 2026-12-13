@@ -129,12 +129,14 @@ export default async function ProductPage({ params }: PageProps<'/product/[slug]
             </div>
 
             {/* ปุ่มใหญ่ = ซื้อสินค้า (ไปหน้าชำระเงิน) · ใส่ตะกร้าเป็นปุ่มเล็ก [ซื้อสินค้า][ใส่ตะกร้า][หัวใจ] (พี่ต่อ 2026-12-13) */}
-            <div data-buy-actions className="mt-6 hidden md:flex md:flex-wrap md:items-start md:gap-2">
-              <div className="min-w-64 flex-1">
+            {/* บรรทัดเดียวเสมอ — แท็บเล็ตคอลัมน์ข้อมูลแคบ ~300px เดิม min-w-64 + flex-wrap ทำปุ่มตกบรรทัด (พี่ต่อ 2026-12-13) ปุ่มซื้อหดได้แทน */}
+            <div data-buy-actions className="mt-6 hidden md:flex md:items-start md:gap-2">
+              <div className="min-w-0 flex-1">
                 <BuyNow productId={product.id} stock={product.stock} />
               </div>
-              <QuickAddButton productId={product.id} soldOut={product.stock <= 0} size="bar" inCart={inCart} />
+              {/* จอใหญ่ = [ซื้อสินค้า][หัวใจ][ตะกร้า] · แถบมือถือยังเป็น [หัวใจ][ตะกร้า][ซื้อสินค้า] (พี่ต่อ 2026-12-13 สลับเฉพาะจอใหญ่) */}
               <WishlistButton productId={product.id} saved={ctx.wishlist.includes(product.id)} variant="button" />
+              <QuickAddButton productId={product.id} soldOut={product.stock <= 0} size="bar" inCart={inCart} />
             </div>
 
             {/* คำอธิบาย (เลข อย. ปริมาณ — แบบหน้า Giffarine) อยู่ใต้ปุ่มซื้อสินค้า · มือถือปุ่มอยู่แถบล่าง จึงต่อจากป้ายสถานะ (ลองย้ายไปต่อจากชื่อแบบตัด 4 บรรทัดแล้วพี่ต่อว่าไม่สวย) */}
