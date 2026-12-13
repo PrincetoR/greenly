@@ -16,7 +16,7 @@ const { BASE, launch, login, shot, ok } = require('./lib');
 
     const cards = page.locator('main article');
     const count = await cards.count();
-    // seed: 6 บทความ — 4 เผยแพร่แล้ว · 1 ตั้งเวลาอนาคต · 1 ฉบับร่าง
+    // บทความสาธิต (fixture): 6 บทความ — 4 เผยแพร่แล้ว · 1 ตั้งเวลาอนาคต · 1 ฉบับร่าง
     ok(count === 4, `แสดงเฉพาะบทความที่ถึงเวลาเผยแพร่ (${count} ใบ)`);
     ok(!(await page.content()).includes('โอ๊ตแช่ค้างคืน'), 'ฉบับร่างไม่ขึ้นหน้าร้าน');
 

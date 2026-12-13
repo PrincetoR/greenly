@@ -1,9 +1,9 @@
 // ลูกค้าไม่ต้อง login: ตะกร้า/คูปอง/ประวัติสั่งซื้ออยู่ครบหลังปิดเบราว์เซอร์ · เครื่องอื่นดูออเดอร์ได้ด้วยเลขที่+เบอร์
-const { BASE, launch, ok, read, write } = require('./lib');
+const { BASE, launch, ok, read, write, FX } = require('./lib');
 const { chromium } = require('playwright');
 const fs = require('fs');
-const KOMBUCHA = '/product/sku-0003';
-const GRANOLA = '/product/sku-0009';
+const KOMBUCHA = FX.drink.path; // สินค้าเครื่องดื่มจริงที่ fixture ตั้งราคา ฿95 คงเหลือ 80 (โปรลด 20%)
+const GRANOLA = FX.snack.path; // สินค้าอาหารและขนมจริงที่ fixture ตั้งราคา ฿189 คงเหลือ 100 (ซื้อ 2 แถม 1)
 
 async function add(page, path, qty) {
   await page.goto(BASE + path);
@@ -105,7 +105,7 @@ const cartBadge = async (page) => (await page.locator('header a[href="/cart"] sp
 
   // ---- ลูกค้าเก่าที่มี cookie ตะกร้ารุ่นแรก → ย้ายเข้าตะกร้าใหม่อัตโนมัติ ----
   ({ browser, ctx, page } = await launch());
-  await ctx.addCookies([{ name: 'ec_cart', value: JSON.stringify([{ productId: 'p-001', qty: 2 }]), url: BASE }]);
+  await ctx.addCookies([{ name: 'ec_cart', value: JSON.stringify([{ productId: FX.plain.id, qty: 2 }]), url: BASE }]);
   await page.goto(`${BASE}/cart`);
   ok((await cartBadge(page)) === '2', 'cookie รุ่นเก่ายังอ่านได้ (2 ชิ้น)');
   await add(page, GRANOLA, 1);

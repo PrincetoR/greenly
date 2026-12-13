@@ -1,7 +1,7 @@
-const { BASE, launch, login, shot, ok, pick, SHOT, read, write } = require('./lib');
+const { BASE, launch, login, shot, ok, pick, SHOT, read, write, FX } = require('./lib');
 const fs = require('fs');
-const KOMBUCHA = '/product/sku-0003';
-const GRANOLA = '/product/sku-0009';
+const KOMBUCHA = FX.drink.path; // สินค้าเครื่องดื่มจริงที่ fixture ตั้งราคา ฿95 คงเหลือ 80 (โปรลด 20%)
+const GRANOLA = FX.snack.path; // สินค้าอาหารและขนมจริงที่ fixture ตั้งราคา ฿189 คงเหลือ 100 (ซื้อ 2 แถม 1)
 
 async function add(page, path, qty) {
   await page.goto(BASE + path);
@@ -82,7 +82,7 @@ async function add(page, path, qty) {
   ok(orders[0].lines.some((l) => l.isGift) && orders[0].promotionUsages.length === 3, 'order has gift line + 3 usages');
   ok(orders[0].customer.phone === '0812345678', 'phone normalized');
   const products = read('products');
-  ok(products.find((p) => p.id === 'p-003').stock === 77 && products.find((p) => p.id === 'p-009').stock === 97, 'stock decremented incl. gift (80→77, 100→97)');
+  ok(products.find((p) => p.id === FX.drink.id).stock === 77 && products.find((p) => p.id === FX.snack.id).stock === 97, 'stock decremented incl. gift (80→77, 100→97)');
   ok((await page.locator('header a[href="/cart"] span').count()) === 0, 'cart cleared');
 
   // second order same phone: coupon perCustomer=1 → blocked · bogo perCustomer=1 → no gift → confirm twice

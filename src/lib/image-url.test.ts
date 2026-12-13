@@ -14,7 +14,7 @@ describe('sizedImageUrl', () => {
     );
   });
   it('SVG / blob: / โดเมนอื่น ใช้รูปเดิม', () => {
-    assert.equal(sizedImageUrl('/seed/p-001.svg', 'card'), '/seed/p-001.svg');
+    assert.equal(sizedImageUrl('/seed/a-matcha.svg', 'card'), '/seed/a-matcha.svg');
     assert.equal(sizedImageUrl('blob:http://localhost/x', 'thumb'), 'blob:http://localhost/x');
     assert.equal(sizedImageUrl('https://example.com/a.jpg', 'card'), 'https://example.com/a.jpg');
     assert.equal(sizedImageUrl('//evil.com/a.jpg', 'card'), '//evil.com/a.jpg');

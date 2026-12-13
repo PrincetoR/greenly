@@ -4,6 +4,7 @@ import { ShopFooter } from '@/components/shop/footer';
 import { loadShopHeaderProps } from '@/components/shop/header-data';
 import { MobileTabBar } from '@/components/shop/mobile-tabbar';
 import { BackgroundRefresh } from '@/components/shop/background-refresh';
+import { MenuPrefetch } from '@/components/shop/menu-prefetch';
 import { SlowNavigation } from '@/components/skeleton/slow-navigation';
 
 /** เปลือกฝั่งลูกค้า — ทุกหน้าใต้ (shop) ใช้ header/footer ชุดนี้ */
@@ -20,6 +21,7 @@ export default async function ShopLayout({ children }: LayoutProps<'/'>) {
       {/* แถบเมนูล่างมือถือ + spacer (ซ่อนบนหน้าสินค้า) */}
       <MobileTabBar />
       <BackgroundRefresh />
+      <MenuPrefetch />
     </div>
   );
 }

@@ -1,9 +1,9 @@
 // รายการโปรด (ไม่ต้อง login, อยู่ข้ามการปิดเบราว์เซอร์) + ไอคอน header เรียง wishlist · cart · profile + ไม่มี emoji/ลูกศรในเมนู
-const { BASE, launch, ok, shot, write } = require('./lib');
+const { BASE, launch, ok, shot, write, FX } = require('./lib');
 const { chromium } = require('playwright');
 const fs = require('fs');
 const EMOJI = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u;
-const GRANOLA = '/product/sku-0009';
+const GRANOLA = FX.snack.path; // สินค้าอาหารและขนมจริงที่ fixture ตั้งราคา ฿189 คงเหลือ 100 (ซื้อ 2 แถม 1)
 
 (async () => {
   write('wishlists', '{}');
@@ -30,14 +30,14 @@ const GRANOLA = '/product/sku-0009';
   ok(!EMOJI.test(headerText), 'header has no emoji');
 
   // heart on card → wishlist page
-  const card = page.locator('a[href^="/product/"]', { hasText: 'กราโนล่า' }).first();
+  const card = page.locator('a[href^="/product/"]', { hasText: FX.snack.name }).first();
   const heart = card.locator('xpath=..').locator('button[aria-label="เพิ่มในรายการโปรด"]');
   await heart.click();
   await page.waitForFunction(() => document.querySelector('nav[aria-label="แถบสถานะ"] a[href="/wishlist"]')?.textContent?.includes('(1)'));
   ok(true, 'heart on card → แถบสถานะนับรายการโปรด (1)');
   ok(new URL(page.url()).pathname === '/', 'clicking heart did not navigate to product');
   await page.goto(`${BASE}/wishlist`);
-  ok((await page.locator('a[href^="/product/"]').count()) === 1 && (await page.locator('text=กราโนล่า').count()) >= 1, 'wishlist page shows granola');
+  ok((await page.locator('a[href^="/product/"]').count()) === 1 && (await page.locator(`text=${FX.snack.name}`).count()) >= 1, 'wishlist page shows granola');
   ok(await page.locator('button[aria-pressed="true"]').first().isVisible(), 'heart filled on wishlist page');
   await shot(page, 'p10-wishlist');
 

@@ -1,4 +1,7 @@
-const { BASE, launch, login, shot, ok, SHOT, read, write } = require('./lib');
+const { BASE, launch, login, shot, ok, SHOT, read, write, FX, loadAll } = require('./lib');
+const C = FX.categories;
+const catPath = (c) => `/products/category/${encodeURIComponent(c.slug)}`;
+const inCat = (id) => read('products').filter((p) => p.active && p.categoryId === id).length;
 const fs = require('fs');
 const readPromos = () => read('promotions');
 const writePromos = (p) => write('promotions', p);
@@ -46,16 +49,20 @@ const writePromos = (p) => write('promotions', p);
   await page.keyboard.press('Escape');
   ok((await page.locator('[role=dialog]').count()) === 0, 'Esc ปิดป๊อปอัป');
   ok((await page.locator('text=เหลืออีก').count()) >= 3, 'home: countdown text');
-  // drinks featured products show discounted price + badge
-  const kombucha = page.locator('.group:has(h3)', { hasText: 'คอมบูชา' }).first(); // :has(h3) = การ์ดสินค้า (สไลด์ก็เป็น .group)
+  await shot(page, 'p5-home');
+  // การ์ดสินค้าในหมวดเครื่องดื่ม (ลด 20%) แสดงราคาลด + ป้าย · ฿95 = ราคาที่ fixture ตั้งให้สินค้าเครื่องดื่มตัวทดสอบ
+  await page.goto(`${BASE}${catPath(C.drinks)}`);
+  await loadAll(page);
+  const kombucha = page.locator('.group:has(h3)', { hasText: FX.drink.name }).first(); // :has(h3) = การ์ดสินค้า (สไลด์ก็เป็น .group)
   ok((await kombucha.locator('text=-20%').count()) === 1, 'card: -20% badge on drinks');
   ok((await kombucha.locator('text=฿76').count()) === 1 && (await kombucha.locator('text=฿95').count()) === 1, 'card: ฿95 → ฿76');
   // ราคาเดิมขีดฆ่าอยู่บรรทัดบน ราคาโปรอยู่ล่าง (พี่ต่อสั่ง 2026-09-15)
   const pr = await kombucha.locator('.line-through').evaluate((s) => ({ strike: s.getBoundingClientRect().bottom, price: s.nextElementSibling.getBoundingClientRect().top, txt: s.nextElementSibling.textContent }));
   ok(pr.strike <= pr.price && pr.txt === '฿76', 'card: ขีดฆ่า ฿95 อยู่บน · ฿76 อยู่ล่าง');
-  const granola = page.locator('.group:has(h3)', { hasText: 'กราโนล่า' }).first();
+  await page.goto(`${BASE}${catPath(C.snacks)}`);
+  await loadAll(page);
+  const granola = page.locator('.group:has(h3)', { hasText: FX.snack.name }).first();
   ok((await granola.locator('text=ซื้อ 2 แถม 1').count()) === 1, 'card: bogo badge on snacks');
-  await shot(page, 'p5-home');
 
   // /promotions page
   await page.goto(`${BASE}/promotions`);
@@ -72,8 +79,8 @@ const writePromos = (p) => write('promotions', p);
   });
   const row = (l) => pl.rows.find((r) => r.label === l)?.count;
   ok(pl.title === 'หมวดหมู่สินค้า' && pl.asideTop === pl.searchTop && row('ทั้งหมด') === 5, `promotions: ขอบบน card หมวดหมู่ตรงกับช่องค้นหา · ทั้งหมด ${row('ทั้งหมด')}`);
-  // SAVE100 (ทั้งร้าน) นับทุกหมวด → ทุกหมวด ≥ 1 (ไม่นับกลุ่มพิเศษ แนะนำ/ขายดี/ใหม่ — ขายดีว่างเมื่อไม่มีออเดอร์) · เครื่องดื่ม = SAVE100 + ลด 20% + MATCHA50 (สินค้า p-002 อยู่หมวดเครื่องดื่ม) = 3 · อาหารเสริม = SAVE100 + Flash Sale = 2
-  ok(pl.rows.filter((r) => !['สินค้าแนะนำ', 'สินค้าขายดี', 'สินค้าใหม่'].includes(r.label)).every((r) => r.count >= 1) && row('เครื่องดื่มสุขภาพ') === 3 && row('อาหารเสริม') === 2 && row('ชาและกาแฟ') === 1, `promotions: จำนวนต่อหมวด (เครื่องดื่ม ${row('เครื่องดื่มสุขภาพ')} · อาหารเสริม ${row('อาหารเสริม')} · ชา ${row('ชาและกาแฟ')})`);
+  // SAVE100 (ทั้งร้าน) นับทุกหมวด → ทุกหมวด ≥ 1 (ไม่นับกลุ่มพิเศษ แนะนำ/ขายดี/ใหม่ — ขายดีว่างเมื่อไม่มีออเดอร์) · เครื่องดื่ม = SAVE100 + ลด 20% + MATCHA50 (สินค้ามัทฉะอยู่หมวดเครื่องดื่ม) = 3 · อาหารเสริม = SAVE100 + Flash Sale = 2 · หมวดที่ไม่มีโปร = SAVE100 อย่างเดียว
+  ok(pl.rows.filter((r) => !['สินค้าแนะนำ', 'สินค้าขายดี', 'สินค้าใหม่'].includes(r.label)).every((r) => r.count >= 1) && row(C.drinks.name) === 3 && row(C.supplement.name) === 2 && row(C.plain.name) === 1, `promotions: จำนวนต่อหมวด (${C.drinks.name} ${row(C.drinks.name)} · ${C.supplement.name} ${row(C.supplement.name)} · ${C.plain.name} ${row(C.plain.name)})`);
   await page.click('main aside nav a:has-text("อาหารเสริม")');
   await page.waitForURL(/category=/);
   const names = await page.locator('main article:not([inert] *) h3').allTextContents(); // สำเนาการ์ดเดิม (inert) จางอยู่ใต้การ์ดใหม่ ~0.7 วิ
@@ -81,16 +88,19 @@ const writePromos = (p) => write('promotions', p);
   await page.goto(`${BASE}/promotions`);
   await shot(page, 'p5-promotions');
   // link to products in promo
-  await page.locator('article', { hasText: 'ลด 20% เครื่องดื่มสุขภาพ' }).locator('a:has-text("ดูสินค้าในโปร")').click();
+  await page.locator('article', { hasText: 'ลด 20% เครื่องดื่ม' }).locator('a:has-text("ดูสินค้าในโปร")').click();
   await page.waitForURL(/\/category\//);
-  ok((await page.locator('main a[href^="/product/"]').count()) === 4 && (await page.locator('main').locator('text=-20%').count()) === 4, 'promo link → category with 4 discounted');
+  await loadAll(page);
+  const drinksN = inCat(C.drinks.id);
+  ok((await page.locator('main a[href^="/product/"]:not([inert] *)').count()) === drinksN && (await page.locator('main .group:not([inert] *)').locator('text=-20%').count()) === drinksN, `promo link → category with ${drinksN} discounted`);
 
   // ?promo= filter for bogo (category scope single → category page too); test products?promo for coupon-less all-scope by using upcoming promo id
   await page.goto(`${BASE}/products?promo=promo-snack-b2g1`);
-  ok((await page.locator('main a[href^="/product/"]').count()) === 4 && (await page.textContent('h1')).includes('ซื้อ 2 แถม 1'), 'products?promo= filters to scope');
+  await loadAll(page);
+  ok((await page.locator('main a[href^="/product/"]').count()) === inCat(C.snacks.id) && (await page.textContent('h1')).includes('ซื้อ 2 แถม 1'), 'products?promo= filters to scope');
 
   // product detail: price tag lg + promo box + remaining quota
-  await page.goto(`${BASE}/product/sku-0003`);
+  await page.goto(`${BASE}${FX.drink.path}`);
   ok(await page.locator('text=-20%').first().isVisible(), 'detail: -20% chip');
   ok(await page.locator('text=ราคาโปรเหลือ 5 ชิ้น').isVisible(), 'detail: per-product quota remaining 5');
   ok((await page.locator('span.line-through:has-text("฿95")').count()) === 1, 'detail: original strikethrough');
@@ -102,15 +112,15 @@ const writePromos = (p) => write('promotions', p);
   const orig = { s: drinks.startsAt, e: drinks.endsAt };
   drinks.startsAt = new Date(Date.now() + 3600e3).toISOString();
   writePromos(promos);
-  await page.goto(`${BASE}/product/sku-0003`);
+  await page.goto(`${BASE}${FX.drink.path}`);
   ok((await page.locator('text=-20%').count()) === 0 && (await page.locator('span.line-through').count()) === 0, 'future startsAt → no discount');
   await page.goto(`${BASE}/promotions`);
-  ok((await page.locator('article', { hasText: 'ลด 20% เครื่องดื่มสุขภาพ' }).locator('text=เริ่มใน').count()) === 1, 'future → listed under upcoming');
+  ok((await page.locator('article', { hasText: 'ลด 20% เครื่องดื่ม' }).locator('text=เริ่มใน').count()) === 1, 'future → listed under upcoming');
   drinks.startsAt = orig.s;
   drinks.endsAt = new Date(Date.now() - 1000).toISOString();
   writePromos(promos);
   await page.goto(`${BASE}/promotions`);
-  ok((await page.locator('article', { hasText: 'ลด 20% เครื่องดื่มสุขภาพ' }).count()) === 0, 'past endsAt → gone from promotions');
+  ok((await page.locator('article', { hasText: 'ลด 20% เครื่องดื่ม' }).count()) === 0, 'past endsAt → gone from promotions');
   drinks.endsAt = orig.e;
   writePromos(promos);
 
@@ -133,7 +143,7 @@ const writePromos = (p) => write('promotions', p);
 
   // mobile
   await page.setViewportSize({ width: 375, height: 800 });
-  for (const path of ['/', '/promotions', '/product/sku-0003']) {
+  for (const path of ['/', '/promotions', FX.drink.path]) {
     await page.goto(BASE + path);
     const sw = await page.evaluate(() => document.documentElement.scrollWidth);
     ok(sw <= 375, `mobile no h-scroll ${path} (${sw})`);

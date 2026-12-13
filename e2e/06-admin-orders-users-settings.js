@@ -1,7 +1,7 @@
-const { BASE, launch, login, shot, ok, SHOT, read, write } = require('./lib');
+const { BASE, launch, login, shot, ok, SHOT, read, write, FX } = require('./lib');
 const fs = require('fs');
-const KOMBUCHA = '/product/sku-0003';
-const GRANOLA = '/product/sku-0009';
+const KOMBUCHA = FX.drink.path; // สินค้าเครื่องดื่มจริงที่ fixture ตั้งราคา ฿95 คงเหลือ 80 (โปรลด 20%)
+const GRANOLA = FX.snack.path; // สินค้าอาหารและขนมจริงที่ fixture ตั้งราคา ฿189 คงเหลือ 100 (ซื้อ 2 แถม 1)
 
 async function placeOrder(page, path, qty, phone, coupon) {
   await page.context().clearCookies();
@@ -32,14 +32,14 @@ async function placeOrder(page, path, qty, phone, coupon) {
 
 (async () => {
   const { browser, page } = await launch();
-  const granolaStock = read('products').find((p) => p.id === 'p-009').stock;
+  const granolaStock = read('products').find((p) => p.id === FX.snack.id).stock;
   const noA = await placeOrder(page, KOMBUCHA, 7, '0811111111', 'SAVE100'); // 665-95-100+50 = 520
   const noB = await placeOrder(page, GRANOLA, 2, '0822222222'); // 378 + gift, +50 = 428
   const orders = read('orders');
   const A = orders.find((o) => o.orderNo === noA);
   const B = orders.find((o) => o.orderNo === noB);
   ok(A.total === 52000 && B.total === 42800, `orders placed A=${A.total} B=${B.total}`);
-  ok(read('products').find((p) => p.id === 'p-009').stock === granolaStock - 3, 'granola stock -3 (2 + gift)');
+  ok(read('products').find((p) => p.id === FX.snack.id).stock === granolaStock - 3, 'granola stock -3 (2 + gift)');
 
   // staff manages orders
   await login(page, 'staff', 'staff1234');
@@ -56,7 +56,7 @@ async function placeOrder(page, path, qty, phone, coupon) {
   await page.goto(`${BASE}/admin/orders/${A.id}`);
   ok(await page.locator('button:text-is("ยืนยันรับออเดอร์")').isVisible() && await page.locator('button:has-text("ยกเลิกคำสั่งซื้อ")').isVisible(), 'pending: next = ยืนยันรับออเดอร์ / cancel');
   ok(await page.locator('text=คูปอง SAVE100').first().isVisible(), 'detail shows coupon');
-  ok((await page.locator('span:has-text("ลด 20% เครื่องดื่มสุขภาพ")').count()) >= 1, 'detail shows promo usage badges');
+  ok((await page.locator('span:has-text("ลด 20% เครื่องดื่ม")').count()) >= 1, 'detail shows promo usage badges');
   await shot(page, 'p7-order-detail');
   await page.click('button:text-is("ยืนยันรับออเดอร์")');
   await page.waitForSelector('button:text-is("เริ่มแพ็ค")');
@@ -77,7 +77,7 @@ async function placeOrder(page, path, qty, phone, coupon) {
   await page.click('button:has-text("ยกเลิกคำสั่งซื้อ")');
   await page.waitForSelector('text=สถานะสุดท้ายแล้ว');
   ok(read('orders').find((o) => o.id === B.id).status === 'cancelled', 'B cancelled');
-  ok(read('products').find((p) => p.id === 'p-009').stock === granolaStock, 'granola stock restored');
+  ok(read('products').find((p) => p.id === FX.snack.id).stock === granolaStock, 'granola stock restored');
   // customer sees status on order page
   await page.goto(`${BASE}/order/${noB}`);
   ok(await page.locator('text=ยกเลิก').first().isVisible(), 'customer order page shows cancelled');

@@ -1,4 +1,6 @@
-const { BASE, launch, login, shot, ok, SHOT, read } = require('./lib');
+const { BASE, launch, login, shot, ok, SHOT, read, FX } = require('./lib');
+const CAT = FX.categories.plain; // หมวดที่ไม่มีโปรสาธิตใช้
+const NAME = `E2E ลด 15% ${CAT.name}`;
 const fs = require('fs');
 const readPromos = () => read('promotions');
 
@@ -6,7 +8,7 @@ const readPromos = () => read('promotions');
   const { browser, page } = await launch();
   await login(page, 'admin');
 
-  // list page: seed statuses
+  // list page: โปรสาธิต 8 ตัว (fixture)
   await page.goto(`${BASE}/admin/promotions`);
   const pills = await page.locator('li span:has-text("กำลังใช้งาน")').count();
   ok(pills === 4, `list: 4 live promos (found ${pills})`);
@@ -18,11 +20,11 @@ const readPromos = () => read('promotions');
   // ---- create discount promo with limits ----
   await page.goto(`${BASE}/admin/promotions/new`);
   await page.click('[role=radio]:has-text("ลดราคา")');
-  await page.fill('#name', 'E2E ลด 15% ธัญพืช');
+  await page.fill('#name', NAME);
   await page.click('button:has-text("เริ่มตอนนี้")');
   await page.click('button:has-text("7 วัน")');
   await page.click('[role=radiogroup] [role=radio]:has-text("เลือกหมวดหมู่")');
-  await page.click('label:has-text("ธัญพืชและถั่ว")');
+  await page.click(`label:has-text("${CAT.name}")`);
   await page.fill('#discountValue', '15');
   ok((await page.locator('text=ตัวอย่าง >> xpath=..').locator('.line-through').count()) === 1, 'live price example shown');
   // limits: enable per-product 3 and per-customer 2
@@ -43,7 +45,7 @@ const readPromos = () => read('promotions');
   // สรุปท้ายฟอร์ม = การ์ดโปรตัวอย่าง (ขั้นที่ 6 — พี่ต่อ 2026-12-13) แทนแถบประโยคสรุปติดล่างจอ · เงื่อนไขจำกัดอยู่ในป๊อปอัปของการ์ด
   const preview = page.locator('[aria-label="สรุปโปรโมชัน"] article');
   const summary = await preview.locator(':scope > p').textContent();
-  ok(summary.includes('ลด 15%') && summary.includes('ธัญพืชและถั่ว'), `summary sentence: ${summary}`);
+  ok(summary.includes('ลด 15%') && summary.includes(CAT.name), `summary sentence: ${summary}`);
   await preview.click();
   await page.waitForSelector('[role=dialog]');
   const terms = await page.locator('[role=dialog]').textContent();
@@ -53,8 +55,8 @@ const readPromos = () => read('promotions');
   await shot(page, 'p4-form-discount');
   await page.click('button:has-text("สร้างโปรโมชัน")');
   await page.waitForURL(/\/admin\/promotions\?saved=1/);
-  let created = readPromos().find((p) => p.name === 'E2E ลด 15% ธัญพืช');
-  ok(created && created.type === 'discount' && created.discount.value === 15 && created.scope.kind === 'categories' && created.scope.ids[0] === 'c-grains', 'discount promo stored');
+  let created = readPromos().find((p) => p.name === NAME);
+  ok(created && created.type === 'discount' && created.discount.value === 15 && created.scope.kind === 'categories' && created.scope.ids[0] === CAT.id, 'discount promo stored');
   ok(created.limits.perProductQty === 3 && created.limits.perCustomer === 2 && created.limits.totalUses === null, 'limits stored (null = ไม่จำกัด)');
 
   // ---- create coupon: validation then success ----
@@ -89,8 +91,8 @@ const readPromos = () => read('promotions');
   await page.click('[role=radio]:has-text("ซื้อ X แถม Y")');
   await page.fill('#name', 'E2E ซื้อ 3 แถม 1');
   await page.click('[role=radiogroup] [role=radio]:has-text("เลือกสินค้า")');
-  await page.fill('input[aria-label="ค้นหาสินค้า"]', 'สาหร่าย');
-  await page.click('label:has-text("สาหร่ายอบกรอบ") input[type=checkbox]');
+  await page.fill('input[aria-label="ค้นหาสินค้า"]', FX.plain.name);
+  await page.click(`label:has-text("${FX.plain.name}") input[type=checkbox]`);
   ok((await page.textContent('text=เลือกแล้ว')).includes('1'), 'product picker selected 1');
   await page.fill('#bogoBuy', '3');
   await page.fill('#bogoGet', '1');
@@ -119,7 +121,7 @@ const readPromos = () => read('promotions');
   await page.waitForLoadState('networkidle');
   ok(readPromos().find((p) => p.id === created.id).active === false, 'toggle off');
   ok(await page.locator('li', { hasText: 'E2E ซื้อ 3 แถม 1 (แก้)' }).locator('span:has-text("ปิดใช้งาน")').first().isVisible(), 'status pill inactive');
-  await page.locator('li', { hasText: 'E2E ลด 15% ธัญพืช' }).locator('button:has-text("ทำสำเนา")').click();
+  await page.locator('li', { hasText: NAME }).locator('button:has-text("ทำสำเนา")').click();
   await page.waitForURL(/\/admin\/promotions\/promo-/);
   ok((await page.inputValue('#name')).includes('(สำเนา)'), 'duplicate opens copy in edit form');
 
@@ -144,6 +146,6 @@ const readPromos = () => read('promotions');
     await page.click('button:has-text("ลบ")');
     await page.waitForURL(/\/admin\/promotions$/);
   }
-  ok(readPromos().length === 8, 'cleanup: back to 8 seed promos');
+  ok(readPromos().length === 8, 'cleanup: back to 8 demo promos');
   await browser.close();
 })().catch((e) => { console.error('💥', e); process.exit(1); });

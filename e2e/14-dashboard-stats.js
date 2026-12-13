@@ -1,16 +1,13 @@
-// แดชบอร์ด = KPI 4 ใบ + การ์ดยอดขายราย วัน/เดือน/ปี (การ์ดโปร/หมวด/สินค้าขายดีเอาออกแล้ว — พี่ต่อ 2026-12-11) — ใช้ seed เต็ม (มีประวัติออเดอร์ 24 เดือน)
-const { execSync } = require('node:child_process');
-const path = require('node:path');
+// แดชบอร์ด = KPI 4 ใบ + การ์ดยอดขายราย วัน/เดือน/ปี (การ์ดโปร/หมวด/สินค้าขายดีเอาออกแล้ว — พี่ต่อ 2026-12-11) — run-all ตั้ง fixture แบบ --history (ประวัติออเดอร์ 24 เดือนจากสินค้าจริง + ป๊อปอัปเปิด)
 const { BASE, launch, login, shot, ok, read } = require('./lib');
 
 (async () => {
-  execSync('npm run -s seed', { cwd: path.resolve(__dirname, '..'), stdio: 'ignore' });
   const orders = read('orders');
-  ok(orders.length > 300, `seed เต็มมีประวัติออเดอร์ (${orders.length})`);
+  ok(orders.length > 300, `มีประวัติออเดอร์ (${orders.length})`);
 
   const { browser, page } = await launch();
 
-  // หน้าแรก: ป๊อปอัปเด้งครั้งแรก (seed เต็มเปิดไว้) → ปิด → โหลดใหม่ไม่เด้ง (วันละครั้ง) → ?popup=1 บังคับโชว์
+  // หน้าแรก: ป๊อปอัปเด้งครั้งแรก (fixture --history เปิดไว้) → ปิด → โหลดใหม่ไม่เด้ง (วันละครั้ง) → ?popup=1 บังคับโชว์
   await page.goto(`${BASE}/`);
   await page.waitForSelector('[role=dialog][aria-labelledby=welcome-popup-title]');
   // ป๊อปอัปเป็นรูปอย่างเดียว (ข้อความอยู่ในภาพ — พี่ต่อ 2026-12-11) ชื่อสำหรับโปรแกรมอ่านหน้าจอเป็นค่าเริ่มต้น "ประกาศ"

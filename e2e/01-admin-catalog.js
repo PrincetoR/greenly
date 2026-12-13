@@ -1,4 +1,4 @@
-const { BASE, launch, login, shot, ok, pick, PUBLIC, UPLOAD_TMP, read } = require('./lib');
+const { BASE, launch, login, shot, ok, pick, PUBLIC, UPLOAD_TMP, read, FX } = require('./lib');
 const fs = require('fs');
 const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
 fs.writeFileSync(UPLOAD_TMP, png);
@@ -50,7 +50,8 @@ fs.writeFileSync(UPLOAD_TMP, png);
   // หน้าแรกมี 2 ลิสต์ (มือถือแบบเลื่อนข้าง + จอใหญ่ grid) — นับเฉพาะที่มองเห็น
   // เปลี่ยนชื่อหมวด = slug/URL เปลี่ยนตาม (พี่ต่อ 2026-12-08) · รูปผ่าน /_next/image (src มี path เดิมแบบ encode — 2026-12-13)
   ok((await page.locator(`main a[href="/products/category/${editedCat.slug}"]:visible img[src*="${encodeURIComponent(catImg)}"]`).count()) === 1, 'home: category card shows uploaded image');
-  ok((await page.locator('main h2:has-text("หมวดหมู่")').locator('xpath=ancestor::section').locator('a[href^="/products/category/"]:visible').count()) === 9, 'home: 9 category cards');
+  const catCount = read('categories').filter((c) => c.active).length; // หมวดจริงในร้าน + หมวดที่เทสต์สร้าง
+  ok((await page.locator('main h2:has-text("หมวดหมู่")').locator('xpath=ancestor::section').locator('a[href^="/products/category/"]:visible').count()) === catCount, `home: ${catCount} category cards`);
   await page.goto(`${BASE}/admin/categories`);
   await shot(page, 'p2-categories');
 
@@ -107,7 +108,7 @@ fs.writeFileSync(UPLOAD_TMP, png);
   ok(!(await page.locator('td:has-text("ทดสอบหมวด 2")').count()), 'category deleted');
   // delete category in use → warning
   page.once('dialog', (d) => d.accept());
-  const busy = page.locator('tr', { hasText: 'เครื่องดื่มสุขภาพ' }).locator('button:has-text("ลบ")');
+  const busy = page.locator('tr', { hasText: FX.categories.drinks.name }).locator('button:has-text("ลบ")');
   ok(await busy.isDisabled(), 'delete disabled for category in use');
 
   // staff cannot see promotions menu, but can reach products

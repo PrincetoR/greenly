@@ -1,8 +1,10 @@
 /**
  * E2E ด้วย Playwright + Chrome ที่ติดตั้งในเครื่อง (channel: 'chrome') — ไม่ต้องดาวน์โหลด browser
  *   npm run dev            (อีก terminal)
- *   npm run e2e            (รันทุกไฟล์เรียงลำดับ · reseed ก่อนแต่ละไฟล์)
- *   BASE=http://localhost:3000 node e2e/02-storefront.js
+ *   npm run e2e            (รันทุกไฟล์เรียงลำดับบน DB เดียวกับ dev · ตั้งข้อมูลทดสอบก่อนแต่ละไฟล์ แล้วคืนข้อมูล dev — ดู run-all.js)
+ *   npm run e2e -- 05      (เฉพาะไฟล์ที่ขึ้นต้นด้วย 05) · ห้ามรันไฟล์ตรง ๆ ด้วย node — ข้อมูลทดสอบจะค้างใน DB dev
+ * สินค้าที่เทสต์ใช้เป็นสินค้า Giffarine จริงที่ fixture เลือกให้ → อ่านจาก FX (ชื่อ ลิงก์ id หมวด) ห้ามเขียนชื่อ/รหัสสินค้าตายตัว
+ * เซิร์ฟเวอร์ต้องปิด OPEN_ADMIN
  * ผลลัพธ์: ✅/❌ ต่อข้อ · ภาพหน้าจออยู่ใน e2e/shots/ (ไม่ commit)
  */
 const path = require('node:path');
@@ -63,4 +65,18 @@ const write = (name, value) => {
   dbCli(['write', name], typeof value === 'string' ? value : JSON.stringify(value));
 };
 
-module.exports = { BASE, PUBLIC, SHOT, UPLOAD_TMP, launch, login, shot, ok, pick, read, write };
+/** สินค้า/หมวดที่ fixture เลือก (scripts/e2e-fixture.ts → .cache/e2e-fixture.json) */
+const FX = JSON.parse(fs.readFileSync(path.join(ROOT, '.cache', 'e2e-fixture.json'), 'utf8'));
+/** สินค้าเปิดขายที่ช่องค้นหาหน้าร้านจะเจอ (ชื่อ · รหัส · คำอธิบาย ไม่สนตัวพิมพ์ — ตรงกับ ILIKE ใน lib/db/products.ts) */
+const searchHits = (q, products = read('products')) => products.filter((p) => p.active && [p.name, p.sku, p.description].some((t) => t.toLowerCase().includes(q.toLowerCase())));
+
+/** หน้ารายการส่งทีละ 12 — เลื่อนจนโหลดครบ ([data-load-more] หาย) ก่อนนับการ์ด */
+async function loadAll(page) {
+  await page.waitForLoadState('networkidle');
+  for (let i = 0; i < 100 && (await page.locator('[data-load-more]').count()); i++) {
+    await page.locator('[data-load-more]').scrollIntoViewIfNeeded().catch(() => {});
+    await page.waitForTimeout(300);
+  }
+}
+
+module.exports = { FX, searchHits, loadAll, BASE, PUBLIC, SHOT, UPLOAD_TMP, launch, login, shot, ok, pick, read, write };

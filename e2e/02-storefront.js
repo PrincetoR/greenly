@@ -1,10 +1,14 @@
-const { BASE, launch, shot, ok, SHOT } = require('./lib');
+const { BASE, launch, shot, ok, SHOT, FX, read, searchHits, loadAll } = require('./lib');
+
+const products = read('products');
+const inCat = (id) => products.filter((p) => p.active && p.categoryId === id);
+const catPath = (c) => `/products/category/${encodeURIComponent(c.slug)}`;
 
 (async () => {
   const { browser, page } = await launch();
   await page.goto(`${BASE}/`);
   ok((await page.locator('h2:has-text("สินค้าแนะนำ")').count()) === 1, 'home: featured section');
-  // seed:clean ไม่มีออเดอร์ → ไม่มีอะไรให้จัดอันดับ ส่วน "สินค้าขายดี" ต้องซ่อน (ตรวจตอนมีข้อมูลใน e2e/14)
+  // fixture ไม่มีออเดอร์ → ไม่มีอะไรให้จัดอันดับ ส่วน "สินค้าขายดี" ต้องซ่อน (ตรวจตอนมีข้อมูลใน e2e/14)
   ok((await page.locator('h2:has-text("สินค้าขายดี")').count()) === 0, 'home: ไม่มีออเดอร์ → ซ่อนสินค้าขายดี');
   // เส้น aqua 3px ตรึงบนสุด + วิ่งตอนโหลดหน้า
   const topLine = await page.evaluate(() => { const el = document.querySelector('header')?.previousElementSibling?.previousElementSibling ?? document.querySelector('.fixed.top-0'); const r = el.getBoundingClientRect(); return { top: r.top, h: r.height, bg: getComputedStyle(el).backgroundColor }; });
@@ -41,43 +45,47 @@ const { BASE, launch, shot, ok, SHOT } = require('./lib');
   ok((await page.locator('header input[type=search]').count()) === 0, 'header ไม่มีช่องค้นหา');
   await page.goto(`${BASE}/products`);
   await page.waitForLoadState('networkidle'); // รอ hydrate ก่อนพิมพ์ ไม่งั้น onChange ยังไม่ผูก
-  await page.fill('main input[type=search]', 'มะม่วง');
+  const term = FX.drink.name.split(' ').pop(); // คำท้ายชื่อสินค้าจริง — ผลนับจาก DB (ชื่อ · รหัส · คำอธิบาย)
+  await page.fill('main input[type=search]', term);
   await page.waitForURL(/\/products\?q=/);
-  ok((await page.locator('a[href^="/product/"]').count()) === 2, 'search "มะม่วง" → 2 results (ชื่อ + คำอธิบาย)');
-  ok((await page.textContent('h1')).includes('มะม่วง'), 'search title shows term');
+  await loadAll(page);
+  const hits = searchHits(term, products).length;
+  ok(hits > 0 && (await page.locator('a[href^="/product/"]:not([inert] *)').count()) === hits, `search "${term}" → ${hits} results`);
+  ok((await page.textContent('h1')).includes(term), 'search title shows term');
 
-  // sort price asc
-  await page.goto(`${BASE}/products?sort=price-asc`);
-  // หน้ารายการส่งทีละ 12 — เลื่อนจนโหลดครบก่อนตรวจ
-  await page.waitForLoadState('networkidle');
-  for (let i = 0; i < 20 && (await page.locator('[data-load-more]').count()); i++) {
-    await page.locator('[data-load-more]').scrollIntoViewIfNeeded().catch(() => {});
-    await page.waitForTimeout(300);
-  }
+  // sort price asc (ในหมวดเครื่องดื่ม — ทั้งร้านเกือบพันตัว โหลดทีละ 12 นานเกิน)
+  await page.goto(`${BASE}${catPath(FX.categories.drinks)}?sort=price-asc`);
+  await loadAll(page);
   // เรียงตามราคาตั้ง (ราคาเดิม) — การ์ดที่มีโปรจะโชว์ราคาเดิมแบบขีดฆ่า
   const nums = await page.locator('main .group').evaluateAll((cards) =>
     cards.map((c) => Number((c.querySelector('.line-through') ?? c.querySelector('span.font-bold')).textContent.replace(/[^\d.]/g, ''))),
   );
-  ok(nums.length === 30 && nums.every((n, i) => i === 0 || n >= nums[i - 1]), `sort price asc (${nums.slice(0, 4).join(',')}…)`);
+  ok(nums.length === inCat(FX.categories.drinks.id).length && nums.every((n, i) => i === 0 || n >= nums[i - 1]), `sort price asc (${nums.slice(0, 4).join(',')}…)`);
 
   // category page + chip active
-  await page.click('main a[href^="/products/category/"]:has-text("ธัญพืชและถั่ว")');
-  await page.waitForURL(/\/category\//);
+  await page.click(`main a[href^="/products/category/"]:has-text("${FX.categories.snacks.name}")`);
+  await page.waitForURL((u) => decodeURIComponent(u.pathname).endsWith(FX.categories.snacks.slug));
+  await page.waitForTimeout(800); // รอสำเนาการ์ดหมวดเดิมจางหาย
   // สลับหมวดในหน้ารายการ = สำเนาการ์ดเดิม (inert) อยู่ใต้การ์ดใหม่ ~0.7 วิ ระหว่างจาง (listing-body.tsx) → นับเฉพาะการ์ดจริง
-  ok((await page.locator('a[href^="/product/"]:not([inert] *)').count()) === 4, 'category page → 4 products');
+  const snacks = inCat(FX.categories.snacks.id).length;
+  await loadAll(page);
+  ok((await page.locator('main a[href^="/product/"]:not([inert] *)').count()) === snacks, `category page → ${snacks} products`);
   ok((await page.getAttribute('main a[aria-current=page]', 'href')).startsWith('/products/category/'), 'active chip marked');
   // search within category keeps basePath
-  await page.fill('main input[type=search]', 'เจีย'); // พิมพ์แล้วค้นทันที ไม่มีปุ่ม
+  const catTerm = FX.snack.name.split(' ').pop();
+  await page.fill('main input[type=search]', catTerm); // พิมพ์แล้วค้นทันที ไม่มีปุ่ม
   await page.waitForURL(/\/category\/.*\?q=/);
   ok((await page.locator('main button:has-text("ค้นหา")').count()) === 0, 'ไม่มีปุ่มค้นหา');
   ok(await page.locator('main input[type=search]').evaluate((i) => document.activeElement === i), 'พิมพ์ค้นหาแล้ว focus ยังอยู่ที่ช่อง');
-  ok((await page.locator('a[href^="/product/"]:not([inert] *)').count()) === 1, 'search within category');
+  await page.waitForLoadState('networkidle');
+  const catHits = searchHits(catTerm, inCat(FX.categories.snacks.id)).length;
+  ok((await page.locator('main a[href^="/product/"]:not([inert] *)').count()) === catHits, `search within category (${catHits})`);
 
   // product detail
-  await page.click('main a[href^="/product/"]');
+  await page.click(`main a[href="${FX.snack.path}"]:not([inert] *)`);
   await page.waitForURL(/\/product\//);
-  ok((await page.textContent('h1')).includes('เมล็ดเจีย'), 'product detail title');
-  ok(await page.locator('text=฿220').first().isVisible(), 'price shown');
+  ok((await page.textContent('h1')).includes(FX.snack.name), 'product detail title');
+  ok(await page.locator('text=฿189').first().isVisible(), 'price shown');
   ok((await page.locator('h2:has-text("สินค้าในหมวดเดียวกัน")').count()) === 1, 'related products');
   await shot(page, 'p3-product');
 
@@ -105,7 +113,7 @@ const { BASE, launch, shot, ok, SHOT } = require('./lib');
 
   // mobile
   await page.setViewportSize({ width: 375, height: 800 });
-  for (const path of ['/', '/products', '/products/category/ธัญพืชและถั่ว', '/product/sku-0006']) {
+  for (const path of ['/', '/products', catPath(FX.categories.snacks), FX.gallery.path]) {
     await page.goto(BASE + path);
     const sw = await page.evaluate(() => document.documentElement.scrollWidth);
     ok(sw <= 375, `mobile no h-scroll ${path} (${sw})`);

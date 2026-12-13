@@ -1,7 +1,7 @@
 // ชำระผ่าน Beam (จำลอง) → คิวจัดส่ง (รอแพ็ค → แพ็ค → ส่ง เลขพัสดุ → ถึงมือ) · ตีกลับ · ใบปะหน้า · ลูกค้าติดตามพัสดุ · คืนเงิน · การชำระเงินหลังบ้าน
-const { BASE, launch, login, shot, ok, pick, read } = require('./lib');
+const { BASE, launch, login, shot, ok, pick, read, FX } = require('./lib');
 const fs = require('fs');
-const KOMBUCHA = '/product/sku-0003';
+const KOMBUCHA = FX.drink.path; // สินค้าเครื่องดื่มจริงที่ fixture ตั้งราคา ฿95 คงเหลือ 80 (โปรลด 20%)
 
 // กดปุ่มดำเนินการในหน้ารายละเอียด: เปิดหน้าใหม่ก่อน (URL ไม่มี updated=1) จะได้รอ redirect ได้จริง
 async function act(page, id, selector, before) {

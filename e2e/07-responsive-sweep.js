@@ -1,9 +1,9 @@
 // กวาดทุกหน้าใน 3 ขนาดจอ: ไม่มี h-scroll, ไม่มี console error, มี h1 · ถ่ายรูปไว้ดู
-const { BASE, launch, login, ok, SHOT } = require('./lib');
+const { BASE, launch, login, ok, SHOT, FX } = require('./lib');
 const fs = require('fs');
 
-const SHOP = ['/', '/products', '/products?q=มะม่วง', '/products/category/ธัญพืชและถั่ว', '/product/sku-0006', '/promotions', '/cart', '/nope-404'];
-const ADMIN = ['/admin', '/admin/products', '/admin/products/new', '/admin/products/p-001', '/admin/categories', '/admin/promotions', '/admin/promotions/new', '/admin/promotions/promo-save100', '/admin/homepage', '/admin/orders', '/admin/shipping', '/admin/shipping?tab=settings', '/admin/payments', '/admin/payments?tab=settings', '/admin/users', '/admin/settings', '/admin/login'];
+const SHOP = ['/', '/products', `/products?q=${encodeURIComponent(FX.drink.name.split(' ').pop())}`, `/products/category/${encodeURIComponent(FX.categories.snacks.slug)}`, FX.gallery.path, '/promotions', '/cart', '/nope-404'];
+const ADMIN = ['/admin', '/admin/products', '/admin/products/new', `/admin/products/${FX.plain.id}`, '/admin/categories', '/admin/promotions', '/admin/promotions/new', '/admin/promotions/promo-save100', '/admin/homepage', '/admin/orders', '/admin/shipping', '/admin/shipping?tab=settings', '/admin/payments', '/admin/payments?tab=settings', '/admin/users', '/admin/settings', '/admin/login'];
 
 (async () => {
   const { browser, page } = await launch();

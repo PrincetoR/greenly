@@ -195,7 +195,9 @@ async function main() {
   const oldProducts = new Map(oldProductRows.map((r) => [r.sku, r]));
   const oldCatRows = await db().select({ id: categories.id, slug: categories.slug, name: categories.name }).from(categories);
   const oldCats = new Map(oldCatRows.map((r) => [r.slug, r.id]));
-  const anyFeatured = [...oldProducts.values()].some((r) => r.featured);
+  // นับเฉพาะของเดิมที่ยังอยู่ในชุดใหม่ — สินค้าแนะนำของ mockup ที่ถูกลบไม่นับ (เคยทำให้ร้านไม่มีสินค้าแนะนำเลยหลังนำเข้าทับ mockup)
+  const newSkus = new Set(codes.map((c) => c.code.replace(/_N1$/i, '').replace('_', '-')));
+  const anyFeatured = oldProductRows.some((r) => r.featured && newSkus.has(r.sku));
 
   const cats = GIFFARINE_CATEGORIES.map((c, i) => ({ id: oldCats.get(slugify(c.name)) ?? (c.formerly && oldCats.get(slugify(c.formerly))) ?? newId('c'), slug: slugify(c.name), name: c.name, icon: c.icon, sortOrder: (i + 1) * 10, active: true, image: null }));
   const catId = Object.fromEntries(GIFFARINE_CATEGORIES.map((c, i) => [c.key, cats[i].id]));
