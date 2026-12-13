@@ -63,14 +63,15 @@ const { BASE, launch, shot, ok, SHOT } = require('./lib');
   // category page + chip active
   await page.click('main a[href^="/products/category/"]:has-text("ธัญพืชและถั่ว")');
   await page.waitForURL(/\/category\//);
-  ok((await page.locator('a[href^="/product/"]').count()) === 4, 'category page → 4 products');
+  // สลับหมวดในหน้ารายการ = สำเนาการ์ดเดิม (inert) อยู่ใต้การ์ดใหม่ ~0.7 วิ ระหว่างจาง (listing-body.tsx) → นับเฉพาะการ์ดจริง
+  ok((await page.locator('a[href^="/product/"]:not([inert] *)').count()) === 4, 'category page → 4 products');
   ok((await page.getAttribute('main a[aria-current=page]', 'href')).startsWith('/products/category/'), 'active chip marked');
   // search within category keeps basePath
   await page.fill('main input[type=search]', 'เจีย'); // พิมพ์แล้วค้นทันที ไม่มีปุ่ม
   await page.waitForURL(/\/category\/.*\?q=/);
   ok((await page.locator('main button:has-text("ค้นหา")').count()) === 0, 'ไม่มีปุ่มค้นหา');
   ok(await page.locator('main input[type=search]').evaluate((i) => document.activeElement === i), 'พิมพ์ค้นหาแล้ว focus ยังอยู่ที่ช่อง');
-  ok((await page.locator('a[href^="/product/"]').count()) === 1, 'search within category');
+  ok((await page.locator('a[href^="/product/"]:not([inert] *)').count()) === 1, 'search within category');
 
   // product detail
   await page.click('main a[href^="/product/"]');

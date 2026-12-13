@@ -13,7 +13,8 @@ const { BASE, launch, login, shot, ok, read } = require('./lib');
   // หน้าแรก: ป๊อปอัปเด้งครั้งแรก (seed เต็มเปิดไว้) → ปิด → โหลดใหม่ไม่เด้ง (วันละครั้ง) → ?popup=1 บังคับโชว์
   await page.goto(`${BASE}/`);
   await page.waitForSelector('[role=dialog][aria-labelledby=welcome-popup-title]');
-  ok((await page.locator('#welcome-popup-title').textContent()).includes('ลูกค้าใหม่'), 'ป๊อปอัปตอนเข้าเว็บเด้งครั้งแรก');
+  // ป๊อปอัปเป็นรูปอย่างเดียว (ข้อความอยู่ในภาพ — พี่ต่อ 2026-12-11) ชื่อสำหรับโปรแกรมอ่านหน้าจอเป็นค่าเริ่มต้น "ประกาศ"
+  ok((await page.locator('[role=dialog] img[src*="popup-hello"]').count()) === 1, 'ป๊อปอัปตอนเข้าเว็บเด้งครั้งแรก (รูปป๊อปอัป)');
   ok((await page.locator('[role=dialog] a[href="/promotions"]').count()) === 1 && (await page.locator('[role=dialog] button').count()) === 1, 'ป๊อปอัป: คลิกรูป/เนื้อหาไปลิงก์ได้ ไม่มีปุ่ม (มีแค่กากบาท)');
   ok(Math.round((await page.locator('[role=dialog]').boundingBox()).width) === 480, 'ป๊อปอัปกว้าง 480 ตามตั้งค่า');
   await page.click('[role=dialog] button[aria-label="ปิด"]');
@@ -52,7 +53,7 @@ const { BASE, launch, login, shot, ok, read } = require('./lib');
   // เส้นล่างของแถบขึ้นมาถึงขอบล่าง header sticky (สูง 65) เมื่อ scrollY = bandBottom(ตอนบนสุด) − 65 → header รับช่วงเส้นต่อ
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.waitForTimeout(100);
-  const reach = await page.evaluate(() => Math.round(document.querySelector('[data-hero-band]').getBoundingClientRect().bottom - document.querySelector('header').offsetHeight));
+  const reach = await page.evaluate(() => Math.round(document.querySelector('[data-hero-band]').getBoundingClientRect().bottom - document.querySelector('header').getBoundingClientRect().bottom)); // header ติดใต้แถบสถานะ sticky (--bar-h) ไม่ใช่ที่ 0
   await page.evaluate((y) => window.scrollTo(0, y - 5), reach);
   await page.waitForTimeout(150);
   ok((await hb()) === 'rgba(0, 0, 0, 0)', 'ก่อนเส้นแถบถึง header 5px: เส้น header ยังโปร่ง');
@@ -80,14 +81,15 @@ const { BASE, launch, login, shot, ok, read } = require('./lib');
   // หน้าแรก: สินค้าขายดีอยู่ระหว่างสินค้าแนะนำกับสินค้าใหม่ (จัดอันดับจากออเดอร์จริง)
   await page.goto(`${BASE}/`);
   const homeH2 = (await page.locator('main h2').allTextContents()).map((t) => t.trim());
-  ok(JSON.stringify(homeH2) === JSON.stringify(['หมวดหมู่', 'โปรโมชันตอนนี้', 'สินค้าแนะนำ', 'สินค้าขายดี', 'สินค้าใหม่']), `หน้าแรก: ลำดับ หมวดหมู่ · โปรโมชันตอนนี้ · สินค้าแนะนำ · สินค้าขายดี · สินค้าใหม่ (${homeH2.join(' · ')})`);
+  ok(JSON.stringify(homeH2) === JSON.stringify(['หมวดหมู่', 'Flash Sale', 'โปรโมชันตอนนี้', 'สินค้าแนะนำ', 'สินค้าขายดี', 'สินค้าใหม่']), `หน้าแรก: ลำดับ หมวดหมู่ · Flash Sale · โปรโมชันตอนนี้ · สินค้าแนะนำ · สินค้าขายดี · สินค้าใหม่ (${homeH2.join(' · ')})`);
   ok((await page.locator('span:has-text("ขายดี #1")').count()) === 1 && (await page.locator('span:has-text("ขายดี #8")').count()) === 1, 'หน้าแรก: การ์ดขายดี 8 ใบมีป้ายอันดับ');
 
   await login(page, 'admin', 'admin1234');
 
   // หลังบ้าน › หน้าแรก: แก้ความกว้างป๊อปอัปเป็น 640 → หน้าแรกใช้ค่าใหม่
   await page.goto(`${BASE}/admin/homepage`);
-  ok((await page.locator('main li:has(a[href*="edit="])').count()) === 6, 'หลังบ้าน: รายการ 6 (สไลด์ใหญ่ 3 + ภาพเล็ก 2 + ป๊อปอัป 1)');
+  // หลังบ้านโฆษณาเป็นตาราง (พี่ต่อ 2026-12-11): ค่าเริ่มต้น 1 + สไลด์ใหญ่ 5 (ปิด 1) + ภาพเล็ก 4 + ป๊อปอัป 1
+  ok((await page.locator('main tbody tr:has(a[href*="edit="])').count()) === 11, 'หลังบ้าน: รายการ 11 (ค่าเริ่มต้น 1 + สไลด์ใหญ่ 5 + ภาพเล็ก 4 + ป๊อปอัป 1)');
   await page.goto(`${BASE}/admin/homepage?edit=popup`);
   await page.fill('#popup-width', '640');
   await page.click('button:has-text("บันทึกป๊อปอัป")');
@@ -103,7 +105,7 @@ const { BASE, launch, login, shot, ok, read } = require('./lib');
 
   // รายวัน (ค่าเริ่มต้น)
   await page.goto(`${BASE}/admin`);
-  ok((await page.locator('main h1').count()) === 0 && (await page.locator('main > div > div.min-w-0 > div > div.grid:first-child > *').count()) === 4, 'KPI 4 ใบ ไม่มีหัวข้อ');
+  ok((await page.locator('main h1').count()) === 0 && (await page.evaluate(() => document.querySelector('main .grid')?.children.length)) === 4, 'KPI 4 ใบ ไม่มีหัวข้อ');
   ok((await page.locator('main h2').allTextContents()).map((t) => t.trim()).join('|') === 'ยอดขาย', 'การ์ดสถิติใบเดียว: ยอดขาย (พี่ต่อเอาการ์ดโปร/หมวด/สินค้าขายดีออก 2026-12-11)');
   ok((await page.locator('ul[aria-label="ยอดขายต่อช่วง"] > li').count()) === 30, 'รายวัน: กราฟ 30 แท่ง');
   ok((await page.locator('nav[aria-label="ช่วงเวลา"] a[aria-current=page]').textContent()).trim() === 'รายวัน', 'แท็บรายวัน active');

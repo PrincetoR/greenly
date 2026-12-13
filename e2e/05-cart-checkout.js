@@ -10,7 +10,7 @@ async function add(page, path, qty) {
   const badge = () => page.evaluate(() => Number(document.querySelector('header a[title="ตะกร้า"] span')?.textContent ?? 0));
   for (let i = 0; i < qty; i++) {
     const before = await badge();
-    await page.click('[data-buy-actions] button.add-button:not([disabled])');
+    await page.click(':is([data-buy-actions], [data-buy-bar]) button.add-button:not([disabled]):visible'); // จอใหญ่ [data-buy-actions] · มือถือแถบล่าง [data-buy-bar]
     await page.waitForFunction((b) => Number(document.querySelector('header a[title="ตะกร้า"] span')?.textContent ?? 0) > b, before);
   }
 }

@@ -27,7 +27,7 @@ export function ThemeEditor({ initial }: { initial: ThemeColors }) {
 
   return (
     <form action={action} className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
-      <h1 className="sr-only">ธีมสี</h1>
+      <h1 className="sr-only">สีเว็บไซต์</h1>
       <div className="flex min-w-0 flex-col gap-3">
         {state.ok && <Alert tone="ok">{state.message}</Alert>}
         {state.errors && <Alert tone="danger">มีรหัสสีที่ไม่ถูกต้อง ตรวจช่องที่ขึ้นสีแดง</Alert>}
@@ -90,7 +90,7 @@ export function ThemeEditor({ initial }: { initial: ThemeColors }) {
         <ThemePreview colors={colors} />
         <Card><div className="flex flex-col gap-2 p-4">
           <Button type="submit" size="lg" disabled={pending}>
-            {pending ? 'กำลังบันทึก…' : 'บันทึกธีมสี'}
+            {pending ? 'กำลังบันทึก…' : 'บันทึกสีเว็บไซต์'}
           </Button>
           <Button variant="ghost" disabled={changed === 0} onClick={() => setText({ ...DEFAULT_THEME })}>
             <RotateCcw className="size-4" aria-hidden />

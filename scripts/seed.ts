@@ -7,7 +7,7 @@
  *
  * ค่าเริ่มต้นสร้างประวัติออเดอร์ย้อนหลัง 24 เดือนให้แดชบอร์ดมีสถิติดู · `--no-history` = orders ว่าง (e2e ใช้ เพราะเทสต์นับออเดอร์)
  */
-import { mkdir, writeFile, rm } from 'node:fs/promises';
+import { mkdir, writeFile } from 'node:fs/promises';
 import { closeDb } from '../src/lib/db/client';
 import { replaceCollection } from '../src/lib/db/collections';
 import { env } from '../src/lib/env';
@@ -795,7 +795,8 @@ async function main() {
   ];
   const { orders, payments } = WITH_HISTORY ? demoOrders() : { orders: [] as Order[], payments: [] as Payment[] };
 
-  await rm(SEED_IMG, { recursive: true, force: true });
+  // ห้ามลบทั้งโฟลเดอร์ — public/seed มีไฟล์ที่ commit ไว้ (ภาพโฆษณา JPG · สติกเกอร์ PNG) ที่สคริปต์นี้ไม่ได้สร้าง
+  // เดิม rm ทั้งโฟลเดอร์ → seed ครั้งเดียวไฟล์พวกนั้นหาย (เจอตอนรัน e2e 2026-12-13) · SVG ที่สร้างเขียนทับชื่อเดิมได้เลย
   await mkdir(SEED_IMG, { recursive: true });
 
   // ทีละตาราง (แต่ละตัวเป็น transaction ของตัวเอง) — pool เล็ก ยิงพร้อมกันไม่ได้เร็วขึ้น

@@ -16,10 +16,10 @@ const writePromos = (p) => write('promotions', p);
   const nowrap = (el) => getComputedStyle(el).textOverflow === 'ellipsis' && getComputedStyle(el).whiteSpace === 'nowrap';
   const desc = card.locator(':scope > p');
   ok((await card.locator('h3').evaluate(nowrap)) && (await desc.count()) === 1 && (await desc.evaluate(nowrap)), 'card: ชื่อ 1 บรรทัด · คำอธิบาย 1 บรรทัดตัด …');
-  ok((await card.locator('h3 + div').textContent()) === 'กำลังใช้งาน' && (await desc.textContent()) === 'โค้ด SAVE100 ลด ฿100 สินค้าทั้งร้าน เมื่อซื้อครบ ฿500' && !(await card.textContent()).includes('จำกัด 50 สิทธิ์'), 'card: สถานะใต้ชื่อ · คำอธิบายทำอะไร · ไม่มีช่วงเวลา/เงื่อนไขบนการ์ด');
-  // ไอคอนการ์ด 52 ใหญ่กว่าบล็อกชื่อ+สถานะ (48) นิดหน่อย (พี่ต่อ: ไม่ให้ข้อความดูล้น) · คำอธิบายเต็มความกว้าง ชิดซ้ายเท่าไอคอน เหมือนป๊อปอัป
-  const ic = await card.locator('h3').evaluate((h) => { const icon = h.parentElement.previousElementSibling.getBoundingClientRect(); const hr = h.getBoundingClientRect(); const pe = h.closest('article').querySelector(':scope > p'); const p = pe.getBoundingClientRect(); /* .truncate เว้นซ้าย 2px ให้หัวสระ — วัดจุดเริ่มตัวอักษร */ return { icon: icon.height, block: h.nextElementSibling.getBoundingClientRect().bottom - hr.top, descLeft: p.left + parseFloat(getComputedStyle(pe).paddingLeft) - icon.left, descGap: p.top - icon.bottom }; });
-  ok(ic.icon === 52 && ic.block === 48 && ic.descLeft === 0 && ic.descGap === 12, `card: ไอคอน ${ic.icon} > ชื่อ+สถานะ ${ic.block} · คำอธิบายชิดซ้าย (${ic.descLeft}) ห่างไอคอน ${ic.descGap}`);
+  ok((await card.locator('h3 ~ div').textContent()) === 'กำลังใช้งาน' && (await desc.textContent()) === 'โค้ด SAVE100 ลด ฿100 สินค้าทั้งร้าน เมื่อซื้อครบ ฿500' && !(await card.textContent()).includes('จำกัด 50 สิทธิ์'), 'card: สถานะใต้ชื่อ · คำอธิบายทำอะไร · ไม่มีช่วงเวลา/เงื่อนไขบนการ์ด');
+  // ไอคอนการ์ด 52 ใหญ่กว่าบล็อกชื่อ+สถานะนิดหน่อย (กริดสูงตามไอคอน แถวยืดตาม บล็อกจริง ~50) (พี่ต่อ: ไม่ให้ข้อความดูล้น) · คำอธิบายเต็มความกว้าง ชิดซ้ายเท่าไอคอน เหมือนป๊อปอัป
+  const ic = await card.locator('h3').evaluate((h) => { const icon = h.parentElement.firstElementChild.getBoundingClientRect(); /* ไอคอน ชื่อ ป้ายส่วนลด สถานะ อยู่ในกริดเดียวกัน */ const hr = h.getBoundingClientRect(); const pe = h.closest('article').querySelector(':scope > p'); const p = pe.getBoundingClientRect(); /* .truncate เว้นซ้าย 2px ให้หัวสระ — วัดจุดเริ่มตัวอักษร */ return { icon: icon.height, block: h.parentElement.querySelector(':scope > div').getBoundingClientRect().bottom - hr.top, descLeft: p.left + parseFloat(getComputedStyle(pe).paddingLeft) - icon.left, descGap: p.top - icon.bottom }; });
+  ok(ic.icon === 52 && ic.block < ic.icon && ic.descLeft === 0 && ic.descGap === 12, `card: ไอคอน ${ic.icon} > ชื่อ+สถานะ ${ic.block} · คำอธิบายชิดซ้าย (${ic.descLeft}) ห่างไอคอน ${ic.descGap}`);
   // นับถอยหลังแบบนาฬิกามีวินาทีเดิน "29 วัน 23:59:59" (พี่ต่อขอ)
   const cd = card.locator('.tabular-nums').first();
   const t1 = await cd.textContent();
@@ -60,8 +60,8 @@ const writePromos = (p) => write('promotions', p);
   // /promotions page
   await page.goto(`${BASE}/promotions`);
   // ไม่มีหัวข้อย่อย กำลังใช้งาน/เร็ว ๆ นี้ (พี่ต่อเอาออก) · หัวข้อ "โปรโมชันทั้งหมด" · 5 การ์ด live 4 ใบก่อน scheduled 1 ใบ
-  const badges = await page.locator('main article h3 + div').allTextContents();
-  ok((await page.textContent('main h1')) === 'โปรโมชันทั้งหมด' && (await page.locator('main h2').count()) === 0 && badges.join('|') === 'กำลังใช้งาน|กำลังใช้งาน|กำลังใช้งาน|กำลังใช้งาน|เร็ว ๆ นี้', `promotions: หัวข้อ โปรโมชันทั้งหมด · ไม่มีหัวข้อย่อย · ${badges.length} การ์ด (live ก่อน)`);
+  const badges = await page.locator('main article h3 ~ div').allTextContents();
+  ok((await page.textContent('main h1 > span:first-child')) === 'โปรโมชันทั้งหมด' && (await page.locator('main h2').count()) === 0 && badges.join('|') === 'กำลังใช้งาน|กำลังใช้งาน|กำลังใช้งาน|กำลังใช้งาน|เร็ว ๆ นี้', `promotions: หัวข้อ โปรโมชันทั้งหมด · ไม่มีหัวข้อย่อย · ${badges.length} การ์ด (live ก่อน)`);
   ok((await page.locator('text=ลด 10% ทั้งร้าน กลางเดือน').count()) === 0 && (await page.locator('text=SUMMER50').count()) === 0, 'promotions: expired hidden');
   ok((await page.locator('text=เริ่มใน').count()) === 1, 'promotions: upcoming shows "เริ่มใน"');
   // โครงเดียวกับหน้ารายการสินค้า (พี่ต่อสั่ง 2026-09-15): card หมวดซ้าย ตัวเลข = จำนวนโปรที่เข้าร่วม · โปรทั้งร้านนับทุกหมวด · เลือกหมวดแล้วกรอง
@@ -72,12 +72,12 @@ const writePromos = (p) => write('promotions', p);
   });
   const row = (l) => pl.rows.find((r) => r.label === l)?.count;
   ok(pl.title === 'หมวดหมู่สินค้า' && pl.asideTop === pl.searchTop && row('ทั้งหมด') === 5, `promotions: ขอบบน card หมวดหมู่ตรงกับช่องค้นหา · ทั้งหมด ${row('ทั้งหมด')}`);
-  // SAVE100 (ทั้งร้าน) นับทุกหมวด → ทุกหมวด ≥ 1 · เครื่องดื่ม = SAVE100 + ลด 20% + MATCHA50 (สินค้า p-002 อยู่หมวดเครื่องดื่ม) = 3 · อาหารเสริม = SAVE100 + Flash Sale = 2
-  ok(pl.rows.every((r) => r.count >= 1) && row('เครื่องดื่มสุขภาพ') === 3 && row('อาหารเสริม') === 2 && row('ชาและกาแฟ') === 1, `promotions: จำนวนต่อหมวด (เครื่องดื่ม ${row('เครื่องดื่มสุขภาพ')} · อาหารเสริม ${row('อาหารเสริม')} · ชา ${row('ชาและกาแฟ')})`);
+  // SAVE100 (ทั้งร้าน) นับทุกหมวด → ทุกหมวด ≥ 1 (ไม่นับกลุ่มพิเศษ แนะนำ/ขายดี/ใหม่ — ขายดีว่างเมื่อไม่มีออเดอร์) · เครื่องดื่ม = SAVE100 + ลด 20% + MATCHA50 (สินค้า p-002 อยู่หมวดเครื่องดื่ม) = 3 · อาหารเสริม = SAVE100 + Flash Sale = 2
+  ok(pl.rows.filter((r) => !['สินค้าแนะนำ', 'สินค้าขายดี', 'สินค้าใหม่'].includes(r.label)).every((r) => r.count >= 1) && row('เครื่องดื่มสุขภาพ') === 3 && row('อาหารเสริม') === 2 && row('ชาและกาแฟ') === 1, `promotions: จำนวนต่อหมวด (เครื่องดื่ม ${row('เครื่องดื่มสุขภาพ')} · อาหารเสริม ${row('อาหารเสริม')} · ชา ${row('ชาและกาแฟ')})`);
   await page.click('main aside nav a:has-text("อาหารเสริม")');
   await page.waitForURL(/category=/);
-  const names = await page.locator('main article h3').allTextContents();
-  ok((await page.textContent('main h1')) === 'อาหารเสริม' && names.length === 2 && names.some((n) => n.includes('SAVE100')) && names.some((n) => n.includes('Flash Sale')) && (await page.locator('main aside nav a[aria-current=page]').textContent()).includes('อาหารเสริม'), `promotions: เลือกหมวดอาหารเสริม → ${names.length} โปร (ทั้งร้าน + Flash Sale)`);
+  const names = await page.locator('main article:not([inert] *) h3').allTextContents(); // สำเนาการ์ดเดิม (inert) จางอยู่ใต้การ์ดใหม่ ~0.7 วิ
+  ok((await page.textContent('main h1 > span:first-child')) === 'อาหารเสริม' && names.length === 2 && names.some((n) => n.includes('SAVE100')) && names.some((n) => n.includes('Flash Sale')) && (await page.locator('main aside nav a[aria-current=page]').textContent()).includes('อาหารเสริม'), `promotions: เลือกหมวดอาหารเสริม → ${names.length} โปร (ทั้งร้าน + Flash Sale)`);
   await page.goto(`${BASE}/promotions`);
   await shot(page, 'p5-promotions');
   // link to products in promo

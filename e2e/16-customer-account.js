@@ -64,6 +64,6 @@ const { BASE, launch, ok, shot } = require('./lib');
   ok(true, 'พนักงาน login จากโปรไฟล์ → หน้าการจัดการ');
   await page.goto(`${BASE}/account`);
   await page.waitForLoadState('networkidle');
-  ok((await page.locator('a:has-text("ไปหน้าการจัดการ")').isVisible()) && (await page.locator('main form button:has-text("ออกจากระบบ")').count()) === 1 && (await page.locator('nav[aria-label="เมนูมือถือ"] a[href="/admin"]').count()) === 1, 'โปรไฟล์พนักงาน: ลิงก์การจัดการ + ปุ่มออกจากระบบ · แถบล่างเป็นการจัดการ');
+  ok((await page.locator('a:has-text("ไปหน้าการจัดการ")').isVisible()) && (await page.locator('main form button:has-text("ออกจากระบบ")').count()) === 1 && (await page.locator('header a[href="/admin"]:visible').count()) === 1, 'โปรไฟล์พนักงาน: ลิงก์การจัดการ + ปุ่มออกจากระบบ · header มีการจัดการ (แถบล่างช่องขวาเป็นบทความแล้ว — พี่ต่อ 2026-12-09)');
   await browser.close();
 })().catch((e) => { console.error('💥', e); process.exit(1); });

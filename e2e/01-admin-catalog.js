@@ -42,12 +42,14 @@ fs.writeFileSync(UPLOAD_TMP, png);
   await page.click('button:has-text("บันทึกการแก้ไข")');
   await page.waitForURL(/\/admin\/categories\?saved=1/);
   ok(await page.locator('td:has-text("ทดสอบหมวด 2")').first().isVisible(), 'category edited');
-  const catImg = read('categories').find((c) => c.name === 'ทดสอบหมวด 2').image;
+  const editedCat = read('categories').find((c) => c.name === 'ทดสอบหมวด 2');
+  const catImg = editedCat.image;
   ok(typeof catImg === 'string' && catImg.startsWith('/uploads/'), `category image uploaded (${catImg})`);
   // หน้าแรก: การ์ดหมวดใช้รูปที่อัปโหลด
   await page.goto(`${BASE}/`);
   // หน้าแรกมี 2 ลิสต์ (มือถือแบบเลื่อนข้าง + จอใหญ่ grid) — นับเฉพาะที่มองเห็น
-  ok((await page.locator(`main a[href="/products/category/ทดสอบหมวด"]:visible img[src="${catImg}"]`).count()) === 1, 'home: category card shows uploaded image');
+  // เปลี่ยนชื่อหมวด = slug/URL เปลี่ยนตาม (พี่ต่อ 2026-12-08) · รูปผ่าน /_next/image (src มี path เดิมแบบ encode — 2026-12-13)
+  ok((await page.locator(`main a[href="/products/category/${editedCat.slug}"]:visible img[src*="${encodeURIComponent(catImg)}"]`).count()) === 1, 'home: category card shows uploaded image');
   ok((await page.locator('main h2:has-text("หมวดหมู่")').locator('xpath=ancestor::section').locator('a[href^="/products/category/"]:visible').count()) === 9, 'home: 9 category cards');
   await page.goto(`${BASE}/admin/categories`);
   await shot(page, 'p2-categories');
@@ -60,7 +62,7 @@ fs.writeFileSync(UPLOAD_TMP, png);
   await page.fill('#stock', '7');
   await pick(page, '#categoryId', 'ทดสอบหมวด 2');
   await page.fill('#description', 'คำอธิบายทดสอบ');
-  await page.setInputFiles('input[type=file]', UPLOAD_TMP);
+  await page.setInputFiles('input[type=file][multiple]', UPLOAD_TMP); // ช่องรูปสินค้า — input แรกในฟอร์มเป็นปุ่มใส่รูปของช่องรายละเอียด (rich text)
   await page.waitForSelector('input[name=images]', { state: 'attached' });
   const imgPath = await page.getAttribute('input[name=images]', 'value');
   ok(imgPath && imgPath.startsWith('/uploads/'), `image uploaded → ${imgPath}`);

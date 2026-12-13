@@ -28,7 +28,8 @@ const readPromos = () => read('promotions');
   // limits: enable per-product 3 and per-customer 2
   const switches = page.locator('input[role=switch]');
   const n = await switches.count();
-  ok(n >= 4, `switches rendered (${n})`);
+  // สวิตช์ = เงื่อนไขจำกัด 3 ตัว (เปิดใช้งานเป็น checkbox ท้ายฟอร์มแล้ว — พี่ต่อ 2026-12-13)
+  ok(n >= 3, `switches rendered (${n})`);
   // เลื่อนให้สวิตช์อยู่กลางจอก่อน — ไม่งั้นอาจโดนแถบสรุปที่ติดล่างบัง แล้ว click ไม่โดน
   const centerSwitch = async (label) => {
     const sw = page.locator(`input[role=switch][aria-label="${label}"]`);
@@ -39,9 +40,16 @@ const readPromos = () => read('promotions');
   await page.fill('input[name=limitPerProductQty]', '3');
   await centerSwitch('จำกัดต่อลูกค้า 1 คน');
   await page.fill('input[name=limitPerCustomer]', '2');
-  const summary = await page.textContent('.fixed.bottom-0 p.line-clamp-2');
-  ok(summary.includes('ลด 15%') && summary.includes('ธัญพืชและถั่ว') && summary.includes('3 ชิ้น/สินค้า') && summary.includes('2 ครั้ง/ลูกค้า'), `summary sentence: ${summary}`);
-  ok(await page.locator('section span:has-text("กำลังใช้งาน")').first().isVisible(), 'status pill live in form');
+  // สรุปท้ายฟอร์ม = การ์ดโปรตัวอย่าง (ขั้นที่ 6 — พี่ต่อ 2026-12-13) แทนแถบประโยคสรุปติดล่างจอ · เงื่อนไขจำกัดอยู่ในป๊อปอัปของการ์ด
+  const preview = page.locator('[aria-label="สรุปโปรโมชัน"] article');
+  const summary = await preview.locator(':scope > p').textContent();
+  ok(summary.includes('ลด 15%') && summary.includes('ธัญพืชและถั่ว'), `summary sentence: ${summary}`);
+  await preview.click();
+  await page.waitForSelector('[role=dialog]');
+  const terms = await page.locator('[role=dialog]').textContent();
+  ok(terms.includes('3 ชิ้น') && terms.includes('2 ครั้ง'), 'ป๊อปอัปการ์ดตัวอย่างมีเงื่อนไขจำกัด 3 ชิ้น/สินค้า · 2 ครั้ง/ลูกค้า');
+  await page.keyboard.press('Escape');
+  ok(await preview.locator('span:has-text("กำลังใช้งาน")').first().isVisible(), 'status pill live in form');
   await shot(page, 'p4-form-discount');
   await page.click('button:has-text("สร้างโปรโมชัน")');
   await page.waitForURL(/\/admin\/promotions\?saved=1/);
@@ -124,7 +132,8 @@ const readPromos = () => read('promotions');
   await page.goto(`${BASE}/admin/promotions/new`);
   const sw = await page.evaluate(() => document.documentElement.scrollWidth);
   ok(sw <= 375, `mobile form no h-scroll (${sw})`);
-  ok(await page.locator('.fixed.bottom-0 button:has-text("สร้างโปรโมชัน")').isVisible(), 'mobile sticky save bar');
+  // ไม่มีแถบบันทึกติดล่างจอแล้ว — ปุ่มอยู่ในการ์ดท้ายฟอร์ม (พี่ต่อ 2026-12-08)
+  ok((await page.locator('form button:has-text("สร้างโปรโมชัน")').count()) === 1, 'mobile: ปุ่มสร้างโปรโมชันในการ์ดท้ายฟอร์ม');
   await page.screenshot({ path: SHOT + '/p4-mobile-form.png', fullPage: true, caret: 'initial' });
 
   // cleanup: delete E2E promos

@@ -64,7 +64,7 @@ export interface AdminMenuItem {
 
 export const ADMIN_MENU: AdminMenuItem[] = [
   { href: '/admin', label: 'แดชบอร์ด', icon: 'dashboard', permission: null },
-  { href: '/admin/products', label: 'สินค้า', icon: 'products', permission: 'catalog.manage' },
+  { href: '/admin/products', label: 'สินค้าทั้งหมด', icon: 'products', permission: 'catalog.manage' },
   { href: '/admin/categories', label: 'หมวดหมู่', icon: 'categories', permission: 'catalog.manage' },
   // สติกเกอร์ = โลโก้ PNG เล็ก ๆ ซ้อนมุมรูปสินค้า (เช่น โลโก้แบรนด์) เลือกใช้ในหน้าสินค้า หรือตั้งให้ใช้กับทุกสินค้า
   { href: '/admin/stamps', label: 'สติกเกอร์', icon: 'stamps', permission: 'catalog.manage' },
@@ -73,7 +73,7 @@ export const ADMIN_MENU: AdminMenuItem[] = [
   { href: '/admin/homepage', label: 'โฆษณา', icon: 'homepage', permission: 'settings.manage' },
   { href: '/admin/articles', label: 'บทความ', icon: 'articles', permission: 'article.manage' },
   // ธีมสี = ตัวแปรสีทั้งเว็บ (lib/theme.ts) ทับ globals.css ที่ root layout
-  { href: '/admin/theme', label: 'ธีมสี', icon: 'theme', permission: 'settings.manage' },
+  { href: '/admin/theme', label: 'สีเว็บไซต์', icon: 'theme', permission: 'settings.manage' },
   { href: '/admin/settings', label: 'ตั้งค่าร้าน', icon: 'settings', permission: 'settings.manage' },
   // เมนู "บัญชี" บน header (พี่ต่อ 2026-12-11 ย้ายคำสั่งซื้อ · จัดส่ง · การชำระเงิน · ผู้ใช้ มาอยู่ที่นี่) — แผงข้างของบัญชีแสดงกลุ่มนี้
   { href: '/admin/accounting', label: 'บัญชี', icon: 'accounting', permission: 'payment.manage', topNav: true },

@@ -15,24 +15,21 @@ const near = (a, b) => Math.abs(a - b) < 0.5;
   await page.goto(`${BASE}/admin`);
   ok(await page.locator('header nav[aria-label="เมนูหลัก"] a[href="/admin"][aria-current=page]').isVisible(), 'หลังบ้านใช้ header หน้าร้าน · เมนูการจัดการ active');
   const labels = await page.locator('main aside nav ul a').allTextContents();
-  ok(JSON.stringify(labels.map((t) => t.trim())) === JSON.stringify(['แดชบอร์ด', 'สินค้า', 'หมวดหมู่', 'สติกเกอร์', 'โปรโมชัน', 'โฆษณา', 'บทความ', 'ธีมสี', 'ตั้งค่าร้าน']), `เมนู: ${labels.join(' · ')}`);
+  ok(JSON.stringify(labels.map((t) => t.trim())) === JSON.stringify(['แดชบอร์ด', 'สินค้าทั้งหมด', 'หมวดหมู่', 'สติกเกอร์', 'โปรโมชัน', 'โฆษณา', 'บทความ', 'สีเว็บไซต์', 'ตั้งค่าร้าน']), `เมนู: ${labels.join(' · ')}`);
   ok((await page.getAttribute('main aside nav ul a[aria-current=page]', 'href')) === '/admin', 'แดชบอร์ด active');
 
   const card = await box(page, 'main aside nav');
   const first = await box(page, 'main aside nav ul a');
   const pill = await box(page, 'header nav[aria-label="เมนูหลัก"] a[href="/products"]');
-  const promoText = await page.evaluate(() => {
-    const a = document.querySelector('header nav[aria-label="เมนูหลัก"] a[href="/promotions"]');
-    const r = document.createRange();
-    r.selectNodeContents(a);
-    return r.getBoundingClientRect().left;
-  });
+  const logo = await box(page, 'header nav[aria-label="เมนูหลัก"] a[href="/"]');
+  const promo = await box(page, 'header nav[aria-label="เมนูหลัก"] a[href="/promotions"]');
   const content = await box(page, 'main > div > div.min-w-0');
   const kpi = await box(page, 'main > div > div.min-w-0 .grid > *');
 
   ok(['x', 'width'].every((k) => near(card[k], shopNav[k])), `card เมนูตำแหน่งแนวนอน/กว้างเท่าคอลัมน์หมวดหมู่ (${card.x},${card.width})`);
-  ok(near(pill.x + pill.width, card.x + card.width), `ขอบขวา "สินค้าทั้งหมด" = ขอบขวา card (${pill.x + pill.width} / ${card.x + card.width})`);
-  ok(near(promoText, content.x), `"โปรโมชัน" เริ่มที่ขอบซ้ายเนื้อหา (${promoText} / ${content.x})`);
+  // เมนู header ต่อจากโลโก้ 20px ไม่ผูกกับแนวแผงข้างแล้ว (พี่ต่อ 2026-12-09 — ยกเลิกกฎเส้นแนวตั้งร่วมกับแผงหมวดหมู่)
+  ok(near(pill.x - (logo.x + logo.width), 20), `"สินค้าทั้งหมด" ห่างโลโก้ 20px (${pill.x - (logo.x + logo.width)})`);
+  ok(promo.x > pill.x + pill.width && near(promo.y, pill.y), `"โปรโมชัน" ต่อจาก "สินค้าทั้งหมด" แถวเดียวกัน (${promo.x} > ${pill.x + pill.width})`);
   ok(near(kpi.y, card.y) && near(kpi.x, content.x), `แดชบอร์ดไม่มีหัวข้อ — card KPI แรกขอบบน/ซ้ายตรง card เมนู (${kpi.x},${kpi.y} / ${content.x},${card.y})`);
   ok((await page.locator('main h1').count()) === 0, 'แดชบอร์ดไม่มี h1');
   // หน้าอื่นไม่มีหัวข้อ: แถวเครื่องมือบรรทัดแรกขอบบนตรงแผงเมนู
@@ -57,7 +54,7 @@ const near = (a, b) => Math.abs(a - b) < 0.5;
   await page.context().clearCookies();
   await login(page, 'staff', 'staff1234');
   const staffLabels = await page.locator('main aside nav ul a').allTextContents();
-  ok(JSON.stringify(staffLabels.map((t) => t.trim())) === JSON.stringify(['แดชบอร์ด', 'สินค้า', 'หมวดหมู่', 'สติกเกอร์', 'บทความ']), `staff: ${staffLabels.join(' · ')}`);
+  ok(JSON.stringify(staffLabels.map((t) => t.trim())) === JSON.stringify(['แดชบอร์ด', 'สินค้าทั้งหมด', 'หมวดหมู่', 'สติกเกอร์', 'บทความ']), `staff: ${staffLabels.join(' · ')}`);
   ok((await page.textContent('main aside > div')).includes('พนักงาน'), 'card ผู้ใช้แสดง role');
   // staff ไม่มีสิทธิ์การเงิน: เมนูบัญชีพาไปคำสั่งซื้อ ไม่มีภาพรวม/เงินเข้า-ออก
   await page.goto(`${BASE}/admin/orders`);

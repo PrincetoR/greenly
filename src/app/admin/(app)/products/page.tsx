@@ -15,7 +15,7 @@ import { Package, Plus } from 'lucide-react';
 import { STICKY_BAR } from '@/components/admin/sticky-bar';
 import { StickyMeasure } from '@/components/admin/sticky-measure';
 
-export const metadata = { title: 'สินค้า' };
+export const metadata = { title: 'สินค้าทั้งหมด' };
 
 export default async function ProductsPage({ searchParams }: PageProps<'/admin/products'>) {
   await requirePermission('catalog.manage');
@@ -36,7 +36,7 @@ export default async function ProductsPage({ searchParams }: PageProps<'/admin/p
   return (
     <div>
       {/* ไม่แสดงหัวหน้า/จำนวนรายการ (พี่ต่อสั่ง 2026-12-08) — เมนูซ้ายบอกอยู่แล้ว · h1 คงไว้ให้โปรแกรมอ่านหน้าจอ */}
-      <h1 className="sr-only">สินค้า</h1>
+      <h1 className="sr-only">สินค้าทั้งหมด</h1>
 
       {/* แถวสูง 40 เท่าปุ่มขนาดปกติ (พี่ต่อ 2026-12-10) · เต็มพิกเซล (ช่องกรอกเดิม 43.6 จาก line-height 1.6) — หัวตารางติดจอตรงจุดเริ่มพอดี ไม่ขยับเศษพิกเซลตอนเริ่มเลื่อน (พี่ต่อ 2026-12-10) */}
       <form className={`grid auto-rows-[2.5rem] gap-3 sm:grid-cols-[1fr_1fr_auto_auto] lg:grid-cols-[1fr_180px_128px_auto_auto] ${STICKY_BAR}`}>

@@ -36,14 +36,16 @@ const { BASE, launch, ok, shot, pick } = require('./lib');
       label: label.textContent,
       count: count.textContent,
       sameRow: Math.abs(labelBox.top - countBox.top) < 8,
-      right: link.getBoundingClientRect().right - countBox.right,
+      // จำนวนห่างขอบขวาแผงเท่าวงกลมไอคอนห่างขอบซ้ายแผง (13px · -mr-2 — พี่ต่อ 2026-12-10)
+      right: link.closest('nav').getBoundingClientRect().right - countBox.right,
+      left: link.querySelector('i').getBoundingClientRect().left - link.closest('nav').getBoundingClientRect().left,
       lighter: getComputedStyle(count).color !== getComputedStyle(label).color,
       borderless: getComputedStyle(link).borderTopWidth === '0px',
       hasIcon: Boolean(link.querySelector('svg')),
     };
   }));
   const rowsMatch = cnt.every((item) => (
-    item.sameRow && Math.abs(item.right - 12) < 0.5 && item.lighter && /^\d+$/.test(item.count) && item.borderless && item.hasIcon
+    item.sameRow && Math.abs(item.right - item.left) < 0.5 && item.lighter && /^\d+$/.test(item.count) && item.borderless && item.hasIcon
   ));
   ok(cnt[0].label === 'ทั้งหมด' && cnt[0].count === '30' && rowsMatch, `แต่ละหมวดมีไอคอนและจำนวนชิดขวา (ทั้งหมด ${cnt[0].count})`);
   ok((await page.locator('main h1').boundingBox()).width <= 1, 'จอใหญ่: ชื่อหน้าไม่แสดง (เหลือให้โปรแกรมอ่านหน้าจอ)');
@@ -73,7 +75,7 @@ const { BASE, launch, ok, shot, pick } = require('./lib');
   await page.click('main aside nav a:has-text("ธัญพืชและถั่ว")');
   await page.waitForURL(/\/category\//);
   ok((await page.getAttribute('main aside nav a[aria-current=page]', 'href')).includes('/products/category/'), 'เลือกหมวดจาก aside → active');
-  ok((await page.locator('.group').count()) === 4, 'หมวดกรอง 4 สินค้า');
+  ok((await page.locator('.group:not([inert] *)').count()) === 4, 'หมวดกรอง 4 สินค้า');
 
   await page.setViewportSize({ width: 375, height: 800 });
   await page.goto(`${BASE}/products`);
@@ -88,7 +90,7 @@ const { BASE, launch, ok, shot, pick } = require('./lib');
   ok(rows.sel.top >= rows.search && Math.abs(rows.sel.width - rows.sort.width) < 1 && Math.abs(rows.sel.top - rows.sort.top) < 1, `มือถือ: [หมวด · เรียง] ใต้ช่องค้นหา กว้างเท่ากัน (${Math.round(rows.sel.width)}/${Math.round(rows.sort.width)})`);
   await pick(page, 'main [role=combobox][aria-label="หมวดหมู่"]', 'ขนมเพื่อสุขภาพ');
   await page.waitForURL(/\/category\//);
-  ok((await sel.textContent()) === 'ขนมเพื่อสุขภาพ' && (await page.locator('.group').count()) === 4, 'มือถือ: เลือกหมวดจาก dropdown → กรอง');
+  ok((await sel.textContent()) === 'ขนมเพื่อสุขภาพ' && (await page.locator('.group:not([inert] *)').count()) === 4, 'มือถือ: เลือกหมวดจาก dropdown → กรอง');
   ok((await page.evaluate(() => document.documentElement.scrollWidth)) <= 375, 'มือถือไม่ล้น');
   await page.screenshot({ path: `${require('./lib').SHOT}/p12-mobile.png`, caret: 'initial' });
   await browser.close();

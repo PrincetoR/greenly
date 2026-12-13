@@ -15,7 +15,7 @@ async function checkout(page, method, clear = true) {
   if (clear) await page.context().clearCookies();
   await page.goto(`${BASE}${KOMBUCHA}`);
   await page.waitForLoadState('networkidle');
-  await page.click('button:has-text("ใส่ตะกร้า"):visible');
+  await page.click(':is([data-buy-actions], [data-buy-bar]) button.add-button:not([disabled]):visible'); // ปุ่มใส่ตะกร้าเป็นไอคอนล้วนแล้ว
   await page.waitForFunction(() => document.querySelector('header a[title="ตะกร้า"] span'));
   await page.goto(`${BASE}/checkout`);
   await page.fill('#name', 'ลูกค้า บีม');
@@ -90,6 +90,8 @@ async function checkout(page, method, clear = true) {
 
   // ---- หลังบ้าน: คิวจัดส่ง ----
   await login(page, 'staff', 'staff1234');
+  // จัดส่ง/คำสั่งซื้อ/การชำระเงิน อยู่ใต้เมนู "บัญชี" แล้ว (section accounting — พี่ต่อ 2026-12-11) → ดูแผงข้างของหน้าในบัญชี
+  await page.goto(`${BASE}/admin/orders`);
   const menu = await page.locator('main aside nav ul a').allTextContents();
   ok(menu.map((t) => t.trim()).includes('จัดส่ง') && !menu.map((t) => t.trim()).includes('การชำระเงิน'), 'staff เห็นเมนูจัดส่ง แต่ไม่เห็นการชำระเงิน');
   await page.goto(`${BASE}/admin/shipping`);

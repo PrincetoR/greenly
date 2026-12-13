@@ -12,7 +12,7 @@ async function add(page, path, qty) {
   const badge = () => page.evaluate(() => Number(document.querySelector('header a[title="ตะกร้า"] span')?.textContent ?? 0));
   for (let i = 0; i < qty; i++) {
     const before = await badge();
-    await page.click('button:has-text("ใส่ตะกร้า"):visible');
+    await page.click(':is([data-buy-actions], [data-buy-bar]) button.add-button:not([disabled]):visible'); // ปุ่มใส่ตะกร้าเป็นไอคอนล้วนแล้ว (จอใหญ่ [data-buy-actions] · มือถือ [data-buy-bar])
     await page.waitForFunction((b) => Number(document.querySelector('header a[title="ตะกร้า"] span')?.textContent ?? 0) > b, before);
   }
 }

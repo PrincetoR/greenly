@@ -22,5 +22,5 @@ export async function updateTheme(_prev: FormState, formData: FormData): Promise
   await saveTheme(values);
   // สีอยู่ที่ root layout — ล้างทุกหน้า (รวมหน้าที่จำไว้ 3 นาที) ให้เห็นสีใหม่ทันที
   revalidatePath('/', 'layout');
-  return { ok: true, message: 'บันทึกธีมสีแล้ว — มีผลทั้งเว็บ', values };
+  return { ok: true, message: 'บันทึกสีเว็บไซต์แล้ว — มีผลทั้งเว็บ', values };
 }
