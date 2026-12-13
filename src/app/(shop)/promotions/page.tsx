@@ -79,10 +79,18 @@ export default async function PromotionsPage({ searchParams }: PageProps<'/promo
     const s = query.toString();
     return s ? `/promotions?${s}` : '/promotions';
   };
+  // heading = ชื่อหน้า/จำนวนของปลายทาง ให้มือถือเปลี่ยนทันทีที่กด (มีคำค้น = จำนวนต้องรอหน้าใหม่)
+  const heading = (title: string, count: number) => ({ title, count: q ? null : count });
   const links = [
-    { href: href(), label: 'ทั้งหมด', count: visible.length, active: !current && !collection, pinned: true },
-    ...COLLECTIONS.map((c) => ({ href: href(undefined, c.key), label: c.label, icon: c.icon, count: visible.filter((x) => inGroup(x, c.key)).length, active: collection === c.key, group: true })),
-    ...categories.map((c) => ({ href: href(c.slug), label: c.name, icon: c.icon, count: visible.filter((x) => inCategory(x, c.id)).length, active: current?.id === c.id })),
+    { href: href(), label: 'ทั้งหมด', count: visible.length, active: !current && !collection, pinned: true, heading: heading('โปรโมชันทั้งหมด', visible.length) },
+    ...COLLECTIONS.map((c) => {
+      const count = visible.filter((x) => inGroup(x, c.key)).length;
+      return { href: href(undefined, c.key), label: c.label, icon: c.icon, count, active: collection === c.key, group: true, heading: heading(`โปรโมชัน${c.label}`, count) };
+    }),
+    ...categories.map((c) => {
+      const count = visible.filter((x) => inCategory(x, c.id)).length;
+      return { href: href(c.slug), label: c.name, icon: c.icon, count, active: current?.id === c.id, heading: heading(c.name, count) };
+    }),
   ];
   const currentHref = links.find((l) => l.active)?.href ?? links[0].href;
   const title = current ? current.name : collection ? `โปรโมชัน${collectionOf(collection).label}` : 'โปรโมชันทั้งหมด';
@@ -92,6 +100,7 @@ export default async function PromotionsPage({ searchParams }: PageProps<'/promo
       links={links}
       title={title}
       count={shown.length}
+      kind="promo"
       toolbar={
         <ListingToolbar
           basePath="/promotions"

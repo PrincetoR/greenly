@@ -1,0 +1,115 @@
+'use client';
+
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { ProductGrid } from './product-card';
+import { productCards } from '@/components/skeleton/parts';
+import { promoCards } from '@/components/skeleton/shop-skeleton';
+import { revealInOrder } from '@/components/skeleton/reveal';
+import { setListingPending, useListingPending } from './nav-progress';
+
+/** โครงรองได้ไม่เกินชุดแรกของหน้ารายการ (BATCH 12) */
+const BATCH_UNDER = 12;
+const STEP_MS = 30;
+const FADE_MS = 200;
+/** สำเนาการ์ดเดิมเก็บไม่เกินนี้ (ที่เหลืออยู่นอกจอ ไม่ต้องจาง) */
+const SNAP_MAX = 24;
+
+/*
+ * สิ่งที่ตัวเดิมทิ้งไว้ให้ตัวใหม่ (หน้าสินค้าคนละหมวดเป็นคนละ instance):
+ * snapshot = สำเนา DOM การ์ดเดิม ณ ตอนกด · coveredKey = ปลายทางที่เคยขึ้นโครงแทนการ์ด
+ */
+let snapshot: { key: string; node: HTMLElement } | null = null;
+let coveredKey: string | null = null;
+
+/**
+ * ส่วนการ์ดของหน้ารายการ (ช่องค้นหา/dropdown/แผงหมวด/ชื่อหน้าอยู่นอกกล่องนี้ จึงไม่ถูกบัง — พี่ต่อ 2026-12-13)
+ * สลับหมวดทุกครั้ง การ์ดใหม่จางขึ้นทีละใบ ซ้าย→ขวา บน→ล่าง ห่างใบละ 30ms (พี่ต่อเลือก "เล่นทุกครั้งแต่เร็วขึ้น")
+ * ข้างใต้มีของรองไว้ ไม่ให้เห็นกริดว่าง (เดิม "card วาบ"):
+ *  - หน้ามาทัน (หมวดที่จำไว้) = การ์ดเดิมรองอยู่ การ์ดใหม่จางทับทีละใบตรงตำแหน่งเดิม ไม่เลื่อน
+ *    (พี่ต่อเลือก "การ์ดเก่าจางเป็นการ์ดใหม่" — ลองรองด้วยโครงเทา+เลื่อนขึ้น 10px แล้ว "วาป ดูแปลก")
+ *  - หน้าช้าเกิน 60ms = การ์ดเดิมเปลี่ยนเป็นโครง แล้วการ์ดใหม่จางทับโครง
+ */
+export function ListingBody({ here, kind, children }: { here: string; kind: 'product' | 'promo'; children: ReactNode }) {
+  const pending = useListingPending();
+  const cover = !!pending?.skeleton && pending.key !== here;
+  const box = useRef<HTMLDivElement>(null);
+  const snapBox = useRef<HTMLDivElement>(null);
+  // ของที่รองใต้การ์ดจริงตอนทยอยขึ้น: โครง n ใบ หรือสำเนาการ์ดเดิม
+  const [under, setUnder] = useState<{ bones: number } | { snap: HTMLElement } | null>(null);
+
+  // กดหมวดอื่น: เก็บสำเนาการ์ดที่เห็นอยู่ตอนนี้ไว้ให้ตัวที่มาแทน
+  useLayoutEffect(() => {
+    if (!pending || pending.key === here || !box.current) return;
+    const grid = box.current.querySelector<HTMLElement>(':scope > :not([aria-hidden])');
+    if (!grid) return;
+    const node = grid.cloneNode(true) as HTMLElement;
+    node.querySelectorAll('[data-load-more]').forEach((el) => el.remove());
+    Array.from(node.children)
+      .slice(SNAP_MAX)
+      .forEach((el) => el.remove());
+    snapshot = { key: pending.key, node };
+    // รอบใหม่: ยังไม่รู้ว่าจะต้องขึ้นโครงไหม (effect ถัดไปตั้งให้ถ้าขึ้น)
+    coveredKey = null;
+  }, [pending, here]);
+
+  useLayoutEffect(() => {
+    if (!cover || !pending) return;
+    coveredKey = pending.key;
+    // โครงเริ่มบนสุดเหมือนหน้าจริงตอนมาถึง (ช่องค้นหา/แผงหมวดติดจออยู่แล้ว ไม่ขยับ)
+    if (window.scrollY > 0) window.scrollTo({ top: 0, behavior: 'instant' });
+  }, [cover, pending]);
+
+  useLayoutEffect(() => {
+    if (!pending || pending.key !== here) return;
+    const n = Math.min(BATCH_UNDER, box.current?.querySelectorAll('[data-reveal]').length ?? 0);
+    const snap = snapshot?.key === here && coveredKey !== here ? snapshot.node : null;
+    // ไม่ล้าง snapshot/coveredKey ที่นี่ — dev (StrictMode) รัน effect ซ้ำ รอบสองจะหาสำเนาไม่เจอ · กดหมวดถัดไปเขียนทับเอง
+    setListingPending(null);
+    if (n === 0 || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    revealInOrder(box.current, { step: STEP_MS, duration: FADE_MS, rise: 0 });
+    // ต้องรู้จำนวนการ์ดจาก DOM และวางของรองก่อนจอวาด จึงตั้งใน layout effect
+    setUnder(snap ? { snap } : { bones: n });
+  }, [pending, here]);
+
+  // วางสำเนาการ์ดเดิมลงกล่องรอง · การ์ดเดิมที่เกินจำนวนการ์ดใหม่ (ไม่มีใบใหม่มาทับ) ค่อย ๆ จางออกตามลำดับเดียวกัน
+  useLayoutEffect(() => {
+    const el = snapBox.current;
+    if (!el || !under || !('snap' in under)) return;
+    el.replaceChildren(under.snap);
+    const fresh = box.current?.querySelectorAll('[data-reveal]').length ?? 0;
+    Array.from(under.snap.children).forEach((card, i) => {
+      if (i < fresh) return;
+      (card as HTMLElement).animate([{ opacity: 1 }, { opacity: 0 }], { duration: FADE_MS, delay: Math.min(i, BATCH_UNDER) * STEP_MS, easing: 'ease-out', fill: 'forwards' });
+    });
+  }, [under]);
+
+  // ถอดของรองเมื่อการ์ดจริงทยอยขึ้นครบแล้ว (12 ใบ × 30ms + 200ms ≈ 0.56 วิ)
+  useEffect(() => {
+    if (!under) return;
+    const t = setTimeout(() => setUnder(null), BATCH_UNDER * STEP_MS + FADE_MS + 150);
+    return () => clearTimeout(t);
+  }, [under]);
+
+  const bones = (n: number) => (kind === 'promo' ? <div className="grid gap-3 md:grid-cols-2">{promoCards(n)}</div> : <ProductGrid aside>{productCards(n)}</ProductGrid>);
+  return (
+    <>
+      {cover && (
+        <div role="status" aria-label="กำลังโหลด">
+          {bones(kind === 'promo' ? 4 : 8)}
+        </div>
+      )}
+      {/* ซ่อนไม่ถอด: กดกลับหมวดเดิมระหว่างรอ การ์ดเดิมกลับมาทันทีพร้อมสถานะ */}
+      <div ref={box} className="relative isolate" style={{ display: cover ? 'none' : undefined }}>
+        {/* ของรองใต้การ์ดจริง (z -1 ในกล่อง isolate = อยู่ใต้การ์ดแต่เหนือพื้นหน้า) */}
+        {under && 'bones' in under && (
+          <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 -z-10">
+            {bones(under.bones)}
+          </div>
+        )}
+        {/* สำเนา DOM ใส่เองใน layout effect — React ไม่แตะลูกของกล่องนี้ */}
+        {under && 'snap' in under && <div ref={snapBox} aria-hidden inert className="pointer-events-none absolute inset-x-0 top-0 -z-10" />}
+        {children}
+      </div>
+    </>
+  );
+}

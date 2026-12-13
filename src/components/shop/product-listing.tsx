@@ -12,6 +12,7 @@ import { BATCH } from '@/lib/catalog/batch';
 import { COLLECTIONS, type CollectionKey } from '@/lib/catalog/collections';
 import { collectionCounts } from '@/lib/catalog/collection-products';
 import type { SortValue } from './sort-options';
+import { listingKey } from '@/lib/catalog/listing-key';
 
 export { SORT_OPTIONS, parseSort, type SortValue } from './sort-options';
 
@@ -68,10 +69,13 @@ export async function ProductListing({
   // จำนวน = สินค้าที่เปิดขายทั้งหมดในหมวด (ไม่ใช่ผลค้นหา) ให้ตัวเลขนิ่งตอนพิมพ์ค้น
   const [counts, groups] = await Promise.all([countActiveByCategory(), collectionCounts()]);
   const links = [
-    { href: `/products${query({})}`, label: 'ทั้งหมด', count: counts.all, active: !current && !collection, pinned: true },
+    { href: `/products${query({})}`, label: 'ทั้งหมด', count: counts.all, active: !current && !collection, pinned: true, heading: { title: q ? `ผลการค้นหา "${q}"` : 'สินค้าทั้งหมด', count: q ? null : counts.all } },
     // กลุ่มพิเศษต่อจาก "ทั้งหมด" เป็นต้นรายการที่เลื่อนในแผง (พี่ต่อ 2026-12-10: นิ่งแค่ "ทั้งหมด")
-    ...COLLECTIONS.map((c) => ({ href: `/products/${c.key}${query({})}`, label: c.label, icon: c.icon, count: groups[c.key], active: collection === c.key, group: true })),
-    ...categories.map((c) => ({ href: `/products/category/${c.slug}${query({})}`, label: c.name, icon: c.icon, count: counts.byCategory[c.id] ?? 0, active: current?.id === c.id })),
+    ...COLLECTIONS.map((c) => ({ href: `/products/${c.key}${query({})}`, label: c.label, icon: c.icon, count: groups[c.key], active: collection === c.key, group: true, heading: { title: c.label, count: q ? null : groups[c.key] } })),
+    ...categories.map((c) => {
+      const count = counts.byCategory[c.id] ?? 0;
+      return { href: `/products/category/${c.slug}${query({})}`, label: c.name, icon: c.icon, count, active: current?.id === c.id, heading: { title: c.name, count: q ? null : count } };
+    }),
   ];
   const currentHref = links.find((l) => l.active)?.href ?? links[0].href;
   const more = { categorySlug: current?.slug, collection, q, sort: rankOrder ? 'rank' : sort, promoId };
@@ -82,6 +86,7 @@ export async function ProductListing({
       title={title}
       count={total}
       description={description}
+      here={promoId ? listingKey(`/products?promo=${encodeURIComponent(promoId)}`) ?? undefined : undefined}
       toolbar={
         <ListingToolbar
           basePath={basePath}

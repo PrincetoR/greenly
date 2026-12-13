@@ -1,6 +1,6 @@
-import Link from 'next/link';
-import { SideNavIcon, sideNavRow } from '@/components/side-nav';
 import type { CategoryIconName } from '@/lib/types';
+import type { ListingTarget } from './listing-heading';
+import { AsideRow as Row } from './category-aside-row';
 import { KeepActiveInView } from './keep-active-in-view';
 import { FitAside } from './fit-aside';
 
@@ -15,19 +15,8 @@ export interface CategoryLink {
   pinned?: boolean;
   /** สินค้าแนะนำ/ขายดี/ใหม่ — ต้นรายการที่เลื่อน คั่นจากหมวดด้วยเส้น */
   group?: boolean;
-}
-
-function Row({ l }: { l: CategoryLink }) {
-  return (
-    <li>
-      <Link href={l.href} aria-current={l.active ? 'page' : undefined} className={sideNavRow(l.active)}>
-        <SideNavIcon active={l.active} icon={l.icon === undefined ? 'grid' : (l.icon ?? 'shopping-bag')} />
-        <span className="min-w-0 flex-1 truncate">{l.label}</span>
-        {/* แถวเว้นขวา 12 แต่ซ้าย 4 — ดึงตัวเลขให้ห่างขอบเท่าวงกลมไอคอน */}
-        <span className="-mr-2 shrink-0 text-xs font-normal text-muted tabular-nums">{l.count}</span>
-      </Link>
-    </li>
-  );
+  /** ชื่อหน้า+จำนวนของปลายทาง ให้ชื่อหน้า (มือถือ) เปลี่ยนทันทีที่กด · count null = มีคำค้นอยู่ ต้องรอหน้าใหม่ */
+  heading?: ListingTarget;
 }
 
 /**

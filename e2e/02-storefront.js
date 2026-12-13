@@ -28,8 +28,9 @@ const { BASE, launch, shot, ok, SHOT } = require('./lib');
   );
   ok(shown, 'คลิกลิงก์ → แถบวิ่งบนเส้น aquaขึ้นทันที');
   await page.waitForURL(/promotions/);
-  await page.waitForTimeout(300);
-  ok((await page.locator('.top-line-sweep').count()) === 0, 'หน้าใหม่มาแล้ว → แถบวิ่งหาย');
+  // หน้ามาแล้วแถบวิ่งรอบที่ค้างจนสุดขอบขวาก่อนหาย ≤ 1 วิ (top-line.tsx)
+  await page.waitForTimeout(1200);
+  ok((await page.locator('.top-line-sweep').count()) === 0, 'หน้าใหม่มาแล้ว → แถบวิ่งสุดขอบแล้วหาย');
   await page.goto(`${BASE}/`);
   // ไม่มี scroll snap แนวตั้ง (พี่ต่อเอาออกทุกหน้า 2026-11-07 — ลื่นกว่ามาก)
   ok((await page.evaluate(() => getComputedStyle(document.documentElement).scrollSnapType)) === 'none', 'home: ไม่มี scroll snap แนวตั้ง');

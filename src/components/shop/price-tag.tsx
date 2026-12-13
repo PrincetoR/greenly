@@ -24,10 +24,12 @@ export function PriceTag({ price, original, size = 'md' }: { price: number; orig
     );
   }
 
+  // สูงรวม 36 เท่าปุ่มตะกร้าบนการ์ดพอดี (16 + 20) — เดิมใช้ line-height ของ text-xs/text-base (16 + 24 = 40)
+  // การ์ดที่มีราคาลดจึงสูงกว่าใบอื่น 4px ทั้งแถว (พี่ต่อ 2026-12-13 "ความสูง card ไม่เท่ากัน")
   return (
-    <p className="flex flex-col leading-tight">
-      {discounted && <span className="text-xs text-muted line-through">{formatBaht(original)}</span>}
-      <span className={cn('text-base font-bold', discounted && 'text-accent')}>{formatBaht(price)}</span>
+    <p className="flex flex-col">
+      {discounted && <span className="text-xs leading-4 text-muted line-through">{formatBaht(original)}</span>}
+      <span className={cn('text-base leading-5 font-bold', discounted && 'text-accent')}>{formatBaht(price)}</span>
     </p>
   );
 }

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, type ReactNode } from 'react';
 
 /**
  * แผงข้างหน้ารายการ: นิ่งเหมือนช่องค้นหาตลอด รวมตอนเลื่อนถึงก้นหน้า (พี่ต่อ 2026-12-10)
@@ -13,7 +13,8 @@ import { useEffect, useRef, type ReactNode } from 'react';
 export function FitAside({ spacerClassName, className, children }: { spacerClassName: string; className: string; children: ReactNode }) {
   const spacer = useRef<HTMLDivElement>(null);
   const card = useRef<HTMLElement>(null);
-  useEffect(() => {
+  // layout effect: สลับหมวดแล้วแผงตัวใหม่ได้ขนาดจริงก่อนจอวาด ไม่เห็นแผงยืด/หดหนึ่งเฟรม
+  useLayoutEffect(() => {
     const box = spacer.current;
     const el = card.current;
     const grid = box?.parentElement;

@@ -10,6 +10,11 @@ import { Select } from '@/components/ui/select';
 import { CAT_COLS, PROMO_COLS, gridCell, pageFillers } from '@/lib/grid-cell';
 import { Bone, BoneCard, productCards, times } from './parts';
 import { COLLECTIONS } from '@/lib/catalog/collections';
+import { slugify } from '@/lib/validation/common';
+import type { CategoryIconName } from '@/lib/types';
+
+/** หมวดที่เปิดอยู่ — ชื่อให้การ์ดหมวดหน้าแรกสูงเท่าจริง · ไอคอนให้ dropdown หมวดในโครงตรงกับที่เพิ่งเลือก */
+export type SkeletonCategory = { name: string; icon: CategoryIconName | null };
 
 /*
  * โครงตอนเน็ตช้า (พี่ต่อสั่ง 2026-12-08): หัวข้อแสดงตัวจริงได้เลย (รู้อยู่แล้ว) · การ์ด รูปโปรโมชันหน้าแรก แผงหมวดหมู่ (จอใหญ่) เป็นโครง · ช่องค้นหา/dropdown หมวด/เรียงลำดับ แสดงตัวจริง
@@ -95,7 +100,7 @@ function Home({ categories }: { categories: string[] }) {
   );
 }
 
-function promoCards(n: number, className = '') {
+export function promoCards(n: number, className = '') {
   return times(n, (i) => (
     <BoneCard key={i} className={`flex flex-col gap-3 p-5 ${className}`}>
       <div className="flex items-center gap-3">
@@ -123,7 +128,20 @@ function BoneRow() {
 }
 
 /** สินค้าทั้งหมด/โปรโมชัน — โครงเดียวกับ ListingLayout */
-function Listing({ title, category = 'ทั้งหมด', promo, rows }: { title: string; category?: string; promo: boolean; rows: number }) {
+function Listing({
+  title,
+  category = 'ทั้งหมด',
+  icon = categoryOptionIcon(),
+  promo,
+  rows,
+}: {
+  title: string;
+  category?: string;
+  /** ไอคอนหมวดใน dropdown — ต้องขึ้นพร้อมชื่อตั้งแต่ตอนกด ไม่ใช่ตอนหน้าโหลดเสร็จ (พี่ต่อ 2026-12-13) */
+  icon?: React.ReactNode;
+  promo: boolean;
+  rows: number;
+}) {
   const sorts = [...(promo ? PROMO_SORT_OPTIONS : SORT_OPTIONS)];
   return (
     <div className="mx-auto max-w-6xl px-4 pb-8 lg:grid lg:grid-cols-[var(--aside-w)_minmax(0,1fr)] lg:items-start lg:gap-x-4">
@@ -155,11 +173,11 @@ function Listing({ title, category = 'ทั้งหมด', promo, rows }: { t
               <input readOnly tabIndex={-1} placeholder={promo ? 'ค้นหาโปรโมชัน' : 'ค้นหาสินค้า'} aria-label="ช่องค้นหา" className="h-10 pl-9! text-sm font-medium" />
             </div>
             {/* หมวดหมู่กับเรียงลำดับแสดงตัวจริงเลย (กดยังไม่ได้ รอหน้ามาก่อน) */}
-            <div inert className="flex gap-2 lg:contents">
-              <div className="min-w-0 flex-1 lg:hidden">
-                <Select size="bar" aria-label="หมวดหมู่" options={[{ value: category, label: category, icon: category === 'ทั้งหมด' ? categoryOptionIcon() : <span /> }]} value={category} />
+            <div inert className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:contents">
+              <div className="min-w-0 md:col-span-2 lg:hidden">
+                <Select size="bar" aria-label="หมวดหมู่" options={[{ value: category, label: category, icon }]} value={category} />
               </div>
-              <Select fit size="bar" align="end" aria-label="เรียงลำดับ" options={sorts} value={sorts[0].value} className="shrink-0 lg:w-full" />
+              <Select size="bar" align="end" aria-label="เรียงลำดับ" options={sorts} value={sorts[0].value} className="w-full min-w-0" />
             </div>
           </div>
         </div>
@@ -230,7 +248,8 @@ function Plain() {
 }
 
 /** โครงของปลายทาง — null = ไม่มีโครงให้ (หลังบ้าน) ปล่อยหน้าเดิมค้างไว้จนมา */
-export function skeletonFor(path: string, categories: string[] = []) {
+export function skeletonFor(path: string, list: SkeletonCategory[] = []) {
+  const categories = list.map((c) => c.name);
   // แผงข้าง: แถวหมวดในส่วนที่เลื่อน (ทั้งหมด/กลุ่มพิเศษวาดแยก)
   const rows = categories.length;
   // ช่องค้นหาตัวแทนวางลอยอยู่แล้ว (search-keyboard) เหลือแค่พื้นว่างที่ซ่อน footer เหมือนหน้าจริง
@@ -239,11 +258,13 @@ export function skeletonFor(path: string, categories: string[] = []) {
   if (path === '/products') return <Listing title="สินค้าทั้งหมด" promo={false} rows={rows} />;
   // slug หมวดสร้างจากชื่อ (เว้นวรรค → ขีด) จึงถอดกลับเป็นหัวข้อได้เลย
   if (path.startsWith('/products/category/')) {
-    const name = path.slice('/products/category/'.length).replace(/-/g, ' ');
-    return <Listing title={name} category={name} promo={false} rows={rows} />;
+    const slug = path.slice('/products/category/'.length);
+    const found = list.find((c) => slugify(c.name) === slug);
+    const name = found?.name ?? slug.replace(/-/g, ' ');
+    return <Listing title={name} category={name} icon={categoryOptionIcon(found ? found.icon : null)} promo={false} rows={rows} />;
   }
   const group = COLLECTIONS.find((c) => path === `/products/${c.key}`);
-  if (group) return <Listing title={group.label} category={group.label} promo={false} rows={rows} />;
+  if (group) return <Listing title={group.label} category={group.label} icon={categoryOptionIcon(group.icon)} promo={false} rows={rows} />;
   if (path === '/promotions') return <Listing title="โปรโมชันทั้งหมด" promo rows={rows} />;
   if (path === '/articles') return <Articles />;
   if (path.startsWith('/product/')) return <ProductDetail />;

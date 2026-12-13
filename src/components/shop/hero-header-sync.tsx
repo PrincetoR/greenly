@@ -1,15 +1,23 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useLayoutEffect } from 'react';
 
 /**
  * หน้าแรก — ผูกแบนเนอร์กับการเลื่อน (พี่ต่อสั่ง):
  *  1) เส้นล่างของ header โปร่งตราบใดที่แถบแบนเนอร์ยังอยู่ใต้ header · โผล่เมื่อ "เส้นขอบล่างของแถบ" เลื่อนขึ้นมาถึง header (เหมือนเส้นเดียวกันหดขึ้นมา)
  *  2) รูปสไลด์/ภาพเล็กค่อย ๆ จางตามการเลื่อน — จางหมด (opacity 0) เมื่อเลื่อนได้ 30% ของความสูงแถบ
  * ใส่ class ที่ <html> (CSS ใน globals.css) และ style opacity ที่ [data-hero-content] · ถอดทิ้งตอนออกจากหน้า
+ *
+ * กลับมาหน้าแรกต้องไม่วาบที่หัวรูปโฆษณา (พี่ต่อ 2026-12-13): เดิมตั้ง class ใน useEffect ซึ่งรันหลังเบราว์เซอร์วาดเฟรมแรก
+ * เฟรมนั้นจึงมีแถบช่องว่าง 16px + เส้น header ทับหัวแบนเนอร์ → ใช้ layout effect (ก่อนวาด)
+ * และ <style> ข้างล่างให้หน้าตา "แถบอยู่ใต้ header" ตั้งแต่ HTML แรกจนกว่า JS จะรับช่วง (html.hero-synced)
  */
+const BEFORE_SYNC =
+  'html:not(.hero-synced) .site-header{border-bottom-color:transparent}' +
+  'html:not(.hero-synced) .site-header::after{display:none}';
+
 export function HeroHeaderSync() {
-  useEffect(() => {
+  useLayoutEffect(() => {
     const root = document.documentElement;
     const band = document.querySelector<HTMLElement>('[data-hero-band]');
     const content = document.querySelector<HTMLElement>('[data-hero-content]');
@@ -18,6 +26,7 @@ export function HeroHeaderSync() {
     let raf = 0;
     const update = () => {
       raf = 0;
+      root.classList.add('hero-synced');
       const rect = band.getBoundingClientRect();
       const headerBottom = header.getBoundingClientRect().bottom;
       // จางหมดเมื่อเลื่อนได้ 30% ของความสูงแถบ (พี่ต่อสั่ง — เดิม 50%)
@@ -41,9 +50,9 @@ export function HeroHeaderSync() {
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onScroll);
       if (raf) cancelAnimationFrame(raf);
-      root.classList.remove('hero-at-top');
+      root.classList.remove('hero-at-top', 'hero-synced');
       content.style.opacity = '';
     };
   }, []);
-  return null;
+  return <style>{BEFORE_SYNC}</style>;
 }

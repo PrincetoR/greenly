@@ -215,34 +215,37 @@
 }
 @keyframes scan-docs { to { transform: translateX(-18px); } }
 
-/* เส้นใต้เมนู header: ตอนถูกเลือก ลากเส้นจากซ้ายไปขวาก่อน ยกปากกานิดหนึ่งแล้วจึงจุดท้ายเส้น */
-.nav-mark[aria-current='page']::after {
-  animation: nav-line 0.32s cubic-bezier(0.45, 0, 0.25, 1) both;
+/* เส้นใต้เมนู header (data-nav จาก header.tsx · nav-progress)
+   · loading = กดเมนูนี้แล้วหน้ายังมาไม่ครบ: เส้นงอกจากซ้ายแบบ progress เร็วช่วงแรกแล้วช้าลงเรื่อย ๆ ไม่ถึงปลาย ยังไม่มีจุด
+   · on = โหลดเสร็จ: เส้นวิ่งต่อจากตรงที่ค้างจนสุด แล้วจึงจุดท้ายเส้นแบบกดปลายปากกา (พี่ต่อ 2026-12-13)
+   · ไม่ได้เลือก = หายทันที (เส้นย้ายไปเมนูใหม่) · ใช้ transition ไม่ใช่ keyframes เพื่อให้ช่วงจบเริ่มจากความยาวที่ค้างอยู่ */
+.nav-mark::after,
+.nav-mark::before {
+  background-color: color-mix(in oklab, var(--color-aqua) 75%, transparent);
 }
-.nav-mark[aria-current='page']::before {
-  animation: nav-dot 0.18s ease-out 0.36s both; /* ช่วงรอ จุดยังมีขนาดศูนย์ */
+.nav-mark::after { clip-path: inset(0 100% 0 0 round 3px); }
+.nav-mark::before { scale: 0; }
+.nav-mark[data-nav='loading']::after {
+  clip-path: inset(0 10% 0 0 round 3px);
+  transition: clip-path 14s cubic-bezier(0.05, 0.8, 0.15, 1);
 }
-@keyframes nav-line {
-  from {
-    clip-path: inset(0 100% 0 0 round 3px);
-    background-color: color-mix(in oklch, var(--aqua-splash) 35%, var(--surface));
-  }
-  to {
-    clip-path: inset(0 0 0 0 round 3px);
-  }
+.nav-mark[data-nav='on']::after {
+  clip-path: inset(0 0 0 0 round 3px);
+  transition: clip-path 0.28s cubic-bezier(0.45, 0, 0.25, 1);
 }
-@keyframes nav-dot {
-  from {
-    scale: 0;
-  }
-  60% {
-    scale: 1.2; /* กดปลายปากกา แล้วคลายเป็นขนาดจริง */
-  }
+.nav-mark[data-nav='on']::before {
+  scale: 0.875;
+  transition: scale 0.2s cubic-bezier(0.34, 2, 0.64, 1) 0.3s; /* ยกปากกานิดหนึ่งหลังเส้นถึงปลาย แล้วกดจุดเด้งเป็นขนาดจริง */
+}
+/* เปิดเว็บครั้งแรก: ลากเส้นแล้วจุด เหมือนเดิม */
+@starting-style {
+  .nav-mark[data-nav='on']::after { clip-path: inset(0 100% 0 0 round 3px); }
+  .nav-mark[data-nav='on']::before { scale: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .nav-mark[aria-current='page']::before,
-  .nav-mark[aria-current='page']::after {
-    animation: none;
+  .nav-mark::before,
+  .nav-mark::after {
+    transition: none !important;
   }
 }
 
@@ -276,3 +279,10 @@
 @media (prefers-reduced-motion: reduce) {
   .lens-guy * { animation: none !important; }
 }
+
+/* ชื่อหมวดบนมือถือ/iPad ตอนสลับหมวด = ตัวหนังสือโผล่จากซ้ายไปขวาแบบสโลแกนแถบบน (พี่ต่อ 2026-12-13 · listing-heading.tsx)
+   ตัวหนังสือล้วน — ลองไอคอนพาวิ่งและเส้นความเร็วแล้วพี่ต่อเอาออก · จำนวนรายการโผล่หลังชื่อวิ่งเสร็จ */
+.title-run-text { animation-name: title-run-reveal; animation-timing-function: cubic-bezier(0.45, 0, 0.25, 1); animation-fill-mode: both; }
+.title-run-count { animation: title-run-count 0.2s ease-out both; }
+@keyframes title-run-reveal { from { clip-path: inset(-10px 100% -10px -10px); } to { clip-path: inset(-10px 0 -10px -10px); } }
+@keyframes title-run-count { from { opacity: 0; transform: translateX(-6px); } to { opacity: 1; transform: none; } }

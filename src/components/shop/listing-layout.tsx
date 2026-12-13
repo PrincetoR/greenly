@@ -1,5 +1,8 @@
 import type { ReactNode } from 'react';
 import { CategoryAside, type CategoryLink } from './category-aside';
+import { ListingHeading, type ListingTarget } from './listing-heading';
+import { ListingBody } from './listing-body';
+import { listingKey } from '@/lib/catalog/listing-key';
 
 /**
  * โครงหน้ารายการ (สินค้า/โปรโมชัน): จอ lg+ ไม่แสดงชื่อหน้า — แผงหมวดหมู่เริ่มเสมอช่องค้นหา
@@ -12,6 +15,8 @@ export function ListingLayout({
   count,
   description,
   toolbar,
+  here,
+  kind = 'product',
   children,
 }: {
   links: CategoryLink[];
@@ -21,8 +26,18 @@ export function ListingLayout({
   /** มีค่า = รายการถูกกรองจากที่อื่น (เช่นโปรโมชัน) จอใหญ่ต้องบอกให้รู้ */
   description?: string;
   toolbar: ReactNode;
+  /** listingKey ของหน้านี้ (ไม่ใส่ = ของแถวที่ active ในแผง) — หน้าสินค้า ?promo= ต้องส่งเอง */
+  here?: string;
+  /** ชนิดการ์ดของโครงตอนสลับหมวด */
+  kind?: 'product' | 'promo';
   children: ReactNode;
 }) {
+  const self = here ?? listingKey(links.find((l) => l.active)?.href ?? links[0].href) ?? '';
+  const targets: Record<string, ListingTarget> = {};
+  for (const l of links) {
+    const key = listingKey(l.href);
+    if (key && l.heading) targets[key] = l.heading;
+  }
   return (
     <div className="mx-auto max-w-6xl px-4 pb-8 lg:grid lg:grid-cols-[var(--aside-w)_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-4">
       {/* grid-rows auto_1fr: แผงข้างสูงกว่ารายการ (หมวดสินค้าน้อย) ความสูงส่วนเกินต้องไปแถวรายการ ไม่ใช่ยืดแถวค้นหา */}
@@ -31,10 +46,11 @@ export function ListingLayout({
       <div className="contents lg:sticky lg:top-[calc(65px+var(--bar-h))] lg:z-20 lg:col-start-2 lg:row-start-1 lg:-mx-1 lg:block lg:bg-page lg:px-1 lg:pt-4 lg:pb-3">
         {/* ตัดเฉพาะชื่อ — คำค้นยาวต้องไม่ดันจำนวนหายไป */}
         <h1 className="flex items-baseline gap-2 pt-4 text-2xl leading-10 font-bold max-lg:-mb-2 lg:sr-only" title={title}>
-          <span className="min-w-0 truncate">{title}</span>
-          <span className="shrink-0 text-sm font-medium text-muted lg:hidden">{count.toLocaleString('th-TH')} รายการ</span>
+          <ListingHeading here={self} title={title} count={count} targets={targets} />
         </h1>
-        <div className="sticky top-[calc(65px+var(--bar-h))] z-20 -mx-4 bg-page px-4 pt-4 pb-3 lg:contents">{toolbar}</div>
+        {/* ชื่อหน้าดึงขึ้นมาซ้อนขอบบนแถบนี้ 8px (-mb-2) — พื้นทึบเต็มแถบทับสระล่างของชื่อ (ดู ู จม · พี่ต่อ 2026-12-13 iPad mini)
+            จึงเว้น 8px บนให้โปร่ง · ตอนติดจอ 8px นี้อยู่ใต้แถบช่องว่างของ header (.site-header::after 16px) อยู่แล้ว */}
+        <div className="sticky top-[calc(65px+var(--bar-h))] z-20 -mx-4 bg-[linear-gradient(transparent_8px,var(--bg)_8px)] px-4 pt-4 pb-3 lg:contents">{toolbar}</div>
       </div>
       <CategoryAside links={links} />
       <div className="card-caps min-w-0 lg:col-start-2 lg:row-start-2">
@@ -43,7 +59,9 @@ export function ListingLayout({
             <span className="font-semibold">{title}</span> <span className="text-muted">· {description}</span>
           </p>
         )}
-        {children}
+        <ListingBody here={self} kind={kind}>
+          {children}
+        </ListingBody>
       </div>
     </div>
   );

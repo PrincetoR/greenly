@@ -14,7 +14,7 @@ export default async function ShopLayout({ children }: LayoutProps<'/'>) {
     <div className="flex min-h-dvh flex-col">
       <ShopHeader {...headerProps} />
       <main className="flex-1">
-        <SlowNavigation categories={categories.map((c) => c.name)}>{children}</SlowNavigation>
+        <SlowNavigation categories={categories.map((c) => ({ name: c.name, icon: c.icon ?? null }))}>{children}</SlowNavigation>
       </main>
       <ShopFooter settings={settings} />
       {/* แถบเมนูล่างมือถือ + spacer (ซ่อนบนหน้าสินค้า) */}

@@ -38,6 +38,10 @@ export function ListingToolbar({
 }) {
   const router = useRouter();
   const [, start] = useTransition();
+  // หมวดที่เพิ่งเลือก แสดงบนปุ่มทันที (ชื่อ+ไอคอน) ไม่รอข้อมูลหน้าใหม่ — หน้าโปรโมชันเปลี่ยนแค่ query ไม่มีโครงมาบัง
+  // เดิมปุ่มค้างหมวดเก่าจนโหลดเสร็จ (พี่ต่อ 2026-12-13) · server ส่งหมวดใหม่มาเมื่อไหร่ใช้ค่านั้น
+  const [picked, setPicked] = useState<{ href: string; from: string } | null>(null);
+  const shownCategory = picked && picked.from === currentCategoryHref ? picked.href : currentCategoryHref;
   const [term, setTerm] = useState(q);
 
   const navigate = (nextQ: string, nextSort: string) => {
@@ -88,22 +92,24 @@ export function ListingToolbar({
           </button>
         )}
       </div>
-      <div className="flex min-w-0 items-center gap-2 lg:contents">
+      {/* แนวเดียวกับคอลัมน์การ์ดข้างล่าง (gap 12 เท่าการ์ด · พี่ต่อ 2026-12-13): มือถือ [หมวด | เรียง] 50:50 · iPad แนวตั้ง หมวด 2 ช่อง เรียง 1 ช่อง */}
+      <div className="grid min-w-0 grid-cols-2 gap-3 md:grid-cols-3 lg:contents">
         {/* จอ lg+ หมวดหมู่เป็นการ์ดแถบซ้าย */}
-        <div className="min-w-0 flex-1 lg:hidden">
+        <div className="min-w-0 md:col-span-2 lg:hidden">
           <Select
             size="bar"
             aria-label="หมวดหมู่"
             options={categoryOptions.map((o) => ({ value: o.href, label: o.label, icon: categoryOptionIcon(o.icon) }))}
-            value={currentCategoryHref}
+            value={shownCategory}
             onChange={(href) => {
+              setPicked({ href, from: currentCategoryHref });
               announceNavigation(href);
               router.push(href);
             }}
           />
         </div>
-        {/* เดสก์ท็อปกว้างหนึ่งคอลัมน์ · มือถือจองความกว้างตามข้อความยาวสุด */}
-        <Select fit size="bar" align="end" aria-label="เรียงลำดับ" options={[...sortOptions]} value={sort} onChange={(v) => navigate(term, v)} className="shrink-0 lg:w-full" />
+        {/* กว้างหนึ่งช่องการ์ดทุกจอ */}
+        <Select size="bar" align="end" aria-label="เรียงลำดับ" options={[...sortOptions]} value={sort} onChange={(v) => navigate(term, v)} className="w-full min-w-0" />
       </div>
     </div>
   );

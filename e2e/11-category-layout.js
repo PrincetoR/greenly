@@ -80,9 +80,12 @@ const { BASE, launch, ok, shot, pick } = require('./lib');
   ok(!(await page.locator('main aside').isVisible()), 'มือถือ: ซ่อน aside');
   const sel = page.locator('main [role=combobox][aria-label="หมวดหมู่"]');
   ok(await sel.isVisible(), 'มือถือ: dropdown หมวดหมู่');
-  // dropdown อยู่ใต้หัวข้อ (พี่ต่อสั่ง 2026-09-15) เหนือแถวค้นหา
-  const rows = await page.evaluate(() => ({ h1: document.querySelector('main h1').getBoundingClientRect().bottom, sel: document.querySelector('main [role=combobox][aria-label="หมวดหมู่"]').getBoundingClientRect(), search: document.querySelector('main input[aria-label="ค้นหา"]').getBoundingClientRect().top }));
-  ok(rows.sel.top >= rows.h1 && rows.sel.bottom <= rows.search && rows.sel.width > 300, `มือถือ: dropdown หมวดอยู่ใต้หัวข้อ เต็มแถว (${rows.h1} ≤ ${rows.sel.top})`);
+  // ชื่อหน้า → ค้นหา → [หมวดหมู่ · เรียงลำดับ] 50:50 ตรงคอลัมน์การ์ด (พี่ต่อ 2026-12-08 / 2026-12-13)
+  const rows = await page.evaluate(() => {
+    const box = (s) => [...document.querySelectorAll(s)].find((el) => el.getBoundingClientRect().width > 0).getBoundingClientRect();
+    return { search: box('main input[type=search]').bottom, sel: box('main [role=combobox][aria-label="หมวดหมู่"]'), sort: box('main [role=combobox][aria-label="เรียงลำดับ"]') };
+  });
+  ok(rows.sel.top >= rows.search && Math.abs(rows.sel.width - rows.sort.width) < 1 && Math.abs(rows.sel.top - rows.sort.top) < 1, `มือถือ: [หมวด · เรียง] ใต้ช่องค้นหา กว้างเท่ากัน (${Math.round(rows.sel.width)}/${Math.round(rows.sort.width)})`);
   await pick(page, 'main [role=combobox][aria-label="หมวดหมู่"]', 'ขนมเพื่อสุขภาพ');
   await page.waitForURL(/\/category\//);
   ok((await sel.textContent()) === 'ขนมเพื่อสุขภาพ' && (await page.locator('.group').count()) === 4, 'มือถือ: เลือกหมวดจาก dropdown → กรอง');

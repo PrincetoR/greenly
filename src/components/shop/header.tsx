@@ -10,6 +10,7 @@ import { logout } from '@/lib/actions/auth';
 import { SideNavIcon, sideNavRow } from '@/components/side-nav';
 import { SideIcon } from '@/components/side-icons';
 import { TopLine } from './top-line';
+import { usePendingPath } from './nav-progress';
 import { SearchLens } from './search-lens';
 import { DeliveryTagline } from './delivery-tagline';
 
@@ -226,23 +227,29 @@ export function ShopHeader({
   );
 }
 
-function NavLink({ item, pathname, className }: { item: NavItem; pathname: string; className?: string }) {
+function isNavActive(item: NavItem, pathname: string) {
   // บัญชีมีเมนูของตัวเอง (เงิน · คำสั่งซื้อ · จัดส่ง · การชำระเงิน · ผู้ใช้) — "การจัดการ" ต้องไม่ติดสถานะเลือกพร้อมกัน
-  const active =
-    item.label === ACCOUNTING_NAV.label
-      ? isAccountingPath(pathname)
-      : item.href === STAFF_NAV.href
-        ? pathname.startsWith(item.href) && !isAccountingPath(pathname)
-        : pathname.startsWith(item.href);
+  return item.label === ACCOUNTING_NAV.label
+    ? isAccountingPath(pathname)
+    : item.href === STAFF_NAV.href
+      ? pathname.startsWith(item.href) && !isAccountingPath(pathname)
+      : pathname.startsWith(item.href);
+}
+
+function NavLink({ item, pathname, className }: { item: NavItem; pathname: string; className?: string }) {
+  // กดเปลี่ยนหน้า = เส้นใต้ย้ายไปวิ่งใต้เมนูปลายทางทันทีแบบ progress แล้วขึ้นจุดเมื่อโหลดเสร็จ (พี่ต่อ 2026-12-13)
+  // aria-current ยังบอกหน้าที่เปิดอยู่จริง ส่วนหน้าตาใช้ data-nav
+  const pending = usePendingPath();
+  const shown = isNavActive(item, pending ?? pathname);
   return (
     <Link
       href={item.href}
-      aria-current={active ? 'page' : undefined}
-      // เมนูที่เลือกบอกด้วยเส้นใต้หนาสีหลักต่อท้ายด้วยจุดกลม (พี่ต่อ 2026-12-08) · ::after = เส้น ::before = จุด ไม่กระทบระยะ · อนิเมชันอยู่ที่ .nav-mark
+      aria-current={isNavActive(item, pathname) ? 'page' : undefined}
+      data-nav={shown ? (pending ? 'loading' : 'on') : undefined}
+      // เมนูที่เลือกบอกด้วยเส้นใต้หนาสีหลักต่อท้ายด้วยจุดกลม (พี่ต่อ 2026-12-08) · ::after = เส้น ::before = จุด ไม่กระทบระยะ · สี/อนิเมชันอยู่ที่ .nav-mark
       // hover เปลี่ยนแค่สีตัวอักษร ไม่โชว์เส้นจาง (พี่ต่อ 2026-12-09)
       className={cn(
-        'nav-mark relative px-3 py-2 text-sm font-medium whitespace-nowrap text-ink hover:text-aqua-deep after:absolute after:right-[18.5px] after:bottom-[7px] after:left-3 after:h-[3px] after:rounded-full before:absolute before:right-3 before:bottom-[7px] before:size-1 before:translate-y-[0.5px] before:scale-[0.875] before:rounded-full',
-        active && 'after:bg-aqua/75 before:bg-aqua/75',
+        'nav-mark relative px-3 py-2 text-sm font-medium whitespace-nowrap text-ink hover:text-aqua-deep after:absolute after:right-[18.5px] after:bottom-[7px] after:left-3 after:h-[3px] after:rounded-full before:absolute before:right-3 before:bottom-[7px] before:size-1 before:translate-y-[0.5px] before:rounded-full',
         className,
       )}
     >
