@@ -179,10 +179,13 @@
 .add-check,
 .add-button[data-phase='sent'] .add-cart { opacity: 0; }
 .add-button[data-phase='sent'] .add-check { opacity: 1; }
-@keyframes add-cart-out { 0% { transform: translateX(0) rotate(0); opacity: 1; } 25% { transform: translateX(-3px) rotate(-8deg); opacity: 1; } 100% { transform: translateX(30px) rotate(6deg); opacity: 1; } }
-@keyframes add-check-in { 0% { transform: translateX(-30px) scale(0.7); opacity: 1; } 70% { transform: translateX(2px) scale(1.12); opacity: 1; } 100% { transform: translateX(0) scale(1); opacity: 1; } }
-@keyframes add-check-out { 0% { transform: translateX(0); opacity: 1; } 100% { transform: translateX(30px); opacity: 1; } }
-@keyframes add-cart-in { 0% { transform: translateX(-30px) rotate(0); } 65% { transform: translateX(3px) rotate(7deg); } 85% { transform: translateX(-1px) rotate(-3deg); } 100% { transform: translateX(0) rotate(0); } }
+/* ระยะวิ่ง = พ้นขอบปุ่มพอดี (ครึ่งปุ่ม + ครึ่งไอคอน) · ปุ่มหน้าสินค้า 48px ต้องไกลกว่าการ์ด 36px ไม่งั้นเครื่องหมายถูกค้างโผล่ขอบขวา (พี่ต่อ 2026-12-13) */
+.add-button { --add-run: 30px; }
+.add-button.size-12 { --add-run: 40px; }
+@keyframes add-cart-out { 0% { transform: translateX(0) rotate(0); opacity: 1; } 25% { transform: translateX(-3px) rotate(-8deg); opacity: 1; } 100% { transform: translateX(var(--add-run)) rotate(6deg); opacity: 1; } }
+@keyframes add-check-in { 0% { transform: translateX(calc(var(--add-run) * -1)) scale(0.7); opacity: 1; } 70% { transform: translateX(2px) scale(1.12); opacity: 1; } 100% { transform: translateX(0) scale(1); opacity: 1; } }
+@keyframes add-check-out { 0% { transform: translateX(0); opacity: 1; } 99% { opacity: 1; } 100% { transform: translateX(var(--add-run)); opacity: 0; } }
+@keyframes add-cart-in { 0% { transform: translateX(calc(var(--add-run) * -1)) rotate(0); } 65% { transform: translateX(3px) rotate(7deg); } 85% { transform: translateX(-1px) rotate(-3deg); } 100% { transform: translateX(0) rotate(0); } }
 @media (prefers-reduced-motion: no-preference) {
   .add-button[data-phase='sent'] .add-cart { animation: add-cart-out 0.32s cubic-bezier(0.5, 0, 0.8, 0.4) both; }
   .add-button[data-phase='sent'] .add-check { animation: add-check-in 0.38s cubic-bezier(0.2, 0.7, 0.3, 1) 0.24s both; }
@@ -196,30 +199,6 @@
 @media (prefers-reduced-motion: no-preference) {
   .like-button[data-fx='like'] .like-heart { animation: like-pop 0.55s ease-out both; }
   .like-button[data-fx='unlike'] .like-heart { animation: like-drop 0.45s ease-out both; }
-}
-
-/*
- * ปุ่มใส่ตะกร้าหน้าสินค้า: รถเข็นวิ่งลบข้อความ → ✓ เรียบร้อย
- * .atc-text กว้างเท่าราง (รวมช่องรถ) จึงใช้ % เดียวกับ .atc-runner ได้
- */
-.atc { border: 1px solid transparent; transition: background-color 0.8s ease, border-color 0.8s ease, color 0.8s ease; }
-.atc[data-phase='done'] { background-color: var(--ok-soft); border-color: var(--ok); color: var(--ok-ink); filter: none; transition-duration: 0.25s; }
-.atc-leave { color: var(--ok-ink); opacity: 0; }
-@keyframes atc-fade-in { from { opacity: 0; } 35% { opacity: 0; } to { opacity: 1; } }
-@keyframes atc-fade-out { from { opacity: 1; } 55%, to { opacity: 0; } }
-.atc-text { margin-left: -1.75rem; padding-left: 1.75rem; }
-.atc[data-phase='run'] .atc-text { clip-path: inset(-6px 0 -6px calc(100% + 1.25rem)); }
-.atc[data-phase='run'] .atc-runner { opacity: 0; }
-/* รอยลบอยู่ที่หัวรถ (รถกว้าง 1.25rem) ตัวรถจึงไม่ทับตัวหนังสือ */
-@keyframes atc-erase { from { clip-path: inset(-6px 0 -6px 1.25rem); } to { clip-path: inset(-6px 0 -6px calc(100% + 1.25rem)); } }
-@keyframes atc-drive { 0% { transform: translateX(0); opacity: 1; } 85% { opacity: 1; } 100% { transform: translateX(100%); opacity: 0; } }
-@keyframes atc-done { from { transform: scale(0.6); opacity: 0; } 60% { transform: scale(1.08); opacity: 1; } to { transform: scale(1); } }
-@media (prefers-reduced-motion: no-preference) {
-  .atc[data-phase='run'] .atc-text { animation: atc-erase 0.65s cubic-bezier(0.45, 0, 0.55, 1) both; }
-  .atc[data-phase='run'] .atc-runner { animation: atc-drive 0.65s cubic-bezier(0.45, 0, 0.55, 1) both; }
-  .atc-done { animation: atc-done 0.32s ease-out both; }
-  .atc[data-phase='back'] .atc-label { animation: atc-fade-in 0.8s ease both; }
-  .atc[data-phase='back'] .atc-leave { animation: atc-fade-out 0.8s ease both; }
 }
 
 /* แถบเมนูล่างมือถือ — เล่นรอบเดียวตอนถูกเลือก */

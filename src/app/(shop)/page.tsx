@@ -2,15 +2,15 @@ import type { CSSProperties } from 'react';
 import Link from 'next/link';
 import type { Category } from '@/lib/types';
 import { listCategories } from '@/lib/db/categories';
-import { listProducts } from '@/lib/db/products';
-import { listOrders } from '@/lib/db/orders';
+import { listProductCards } from '@/lib/db/products';
 import { getHomepage } from '@/lib/db/homepage';
 import { HeroSlider } from '@/components/shop/hero-slider';
 import { HeroHeaderSync } from '@/components/shop/hero-header-sync';
 import { HScroller } from '@/components/shop/h-scroller';
 import { CAT_COLS, PROMO_COLS, gridCell, pageFillers, pageSnapClass } from '@/lib/grid-cell';
 import { WelcomePopup } from '@/components/shop/welcome-popup';
-import { pickBestsellers } from '@/lib/catalog/collection-products';
+import { loadBestsellers } from '@/lib/catalog/collection-products';
+import { productsForPromotions } from '@/lib/promotions/scope-products';
 import { loadPromotionContext } from '@/lib/promotions/service';
 import { promotionStatus } from '@/lib/pricing/status';
 import { FilledGrid } from '@/components/shop/filled-grid';
@@ -29,13 +29,15 @@ import { ProductImage } from '@/components/product-image';
 export const unstable_dynamicStaleTime = 86400;
 
 export default async function HomePage({ searchParams }: PageProps<'/'>) {
-  const [ctx, categories, featured, newest, allProducts, orders, home, sp] = await Promise.all([
+  // ดึงเฉพาะที่หน้าใช้ (เดิมดึงสินค้าทุกตัวทุกช่อง 3 รอบ + ออเดอร์ทุกใบ 2 รอบต่อการเปิด — พี่ต่อ 2026-12-13 ให้ไล่ performance)
+  const [ctx, categories, featured, newest, newestPlain, best, home, sp] = await Promise.all([
     loadPromotionContext(),
     listCategories({ activeOnly: true }),
-    listProducts({ activeOnly: true, featuredOnly: true, sort: 'newest' }),
-    listProducts({ activeOnly: true, sort: 'newest' }),
-    listProducts(),
-    listOrders(),
+    listProductCards({ featured: true, sort: 'newest' }),
+    listProductCards({ sort: 'newest', limit: 9 }),
+    // เติมสินค้าแนะนำที่มีไม่ถึง 9 ตัว — ต้องเป็นตัวที่ไม่ได้แนะนำ ดึงแยกให้ได้ครบ 9 แน่ ๆ
+    listProductCards({ featured: false, sort: 'newest', limit: 9 }),
+    loadBestsellers(),
     getHomepage(),
     searchParams,
   ]);
@@ -45,14 +47,17 @@ export default async function HomePage({ searchParams }: PageProps<'/'>) {
   const live = promotions.filter((p) => promotionStatus(p, now, usage[p.id]) === 'live');
 
   // สินค้าขายดี — นิยามเดียวกับแผงข้าง "สินค้าขายดี" ในหน้ารายการ (pickBestsellers)
-  const { products: bestsellers, hint: bestsellersHint } = pickBestsellers(orders, allProducts.filter((p) => p.active), now, 9);
+  const bestsellers = best.products.slice(0, 9);
+  const bestsellersHint = best.hint;
+  // สินค้าที่การ์ดโปร/Flash Sale ต้องใช้ — โปรลดราคาทั้งร้านต้องคิดราคาทุกตัว (ดึงเฉพาะช่องที่การ์ดใช้)
+  const allProducts = await productsForPromotions(live, { wholeStore: live.some((p) => p.type === 'discount' && p.scope.kind === 'all') });
 
   // Flash Sale = สินค้าจากโปรลดราคาที่ใช้งานอยู่ ลดมากสุดก่อน (พี่ต่อ 2026-12-11)
   const flash = pickFlashSale(allProducts, promotions, usage, now);
   const flashEnd = flashEndsAt(flash);
 
   // แนะนำมีน้อยกว่า 9 ตัว เติมด้วยสินค้าใหม่ให้พอเต็มแถวบนทุกจอ
-  const recommended = [...featured, ...newest.filter((p) => !p.featured)].slice(0, 9);
+  const recommended = [...featured, ...newestPlain].slice(0, 9);
 
   return (
     // ไม่มี scroll snap แนวตั้งทุกหน้า รวมแถบแบนเนอร์ (พี่ต่อลอง CSS snap 2026-11-07 และ JS ยุบจังหวะเดียว 2026-11-28 — ไม่เอาทั้งคู่ เลื่อนแล้วค้าง/หงุดหงิด)

@@ -2,13 +2,11 @@
 
 import { z } from 'zod';
 import { findCategoryBySlug } from '@/lib/db/categories';
-import { listProducts } from '@/lib/db/products';
 import { loadPromotionContext } from '@/lib/promotions/service';
-import { matchesScope } from '@/lib/pricing/quote';
 import { PromoProductCard } from '@/components/shop/promo-product-card';
 import { parseSort } from '@/components/shop/sort-options';
 import { isCollection } from '@/lib/catalog/collections';
-import { collectionListing } from '@/lib/catalog/collection-products';
+import { listingBatch } from '@/lib/catalog/listing';
 
 const input = z.object({
   categorySlug: z.string().max(200).optional(),
@@ -22,24 +20,19 @@ const input = z.object({
 
 export type ListingQuery = Omit<z.infer<typeof input>, 'offset' | 'limit'>;
 
-/** การ์ดชุดถัดไปของหน้ารายการ (ข้อมูลสาธารณะ ไม่ต้อง login) — เงื่อนไขต้องตรงกับที่หน้า /products ใช้ */
+/** การ์ดชุดถัดไปของหน้ารายการ (ข้อมูลสาธารณะ ไม่ต้อง login) — ใช้ `listingBatch` ตัวเดียวกับหน้า เงื่อนไขจึงตรงกันเสมอ */
 export async function loadMoreProducts(raw: ListingQuery & { offset: number; limit: number }) {
   const { categorySlug, collection, q, sort, promoId, offset, limit } = input.parse(raw);
-  if (collection) {
-    if (!isCollection(collection)) return { cards: [], count: 0, total: 0 };
-    // sortChosen: หน้า /products/bestsellers ส่ง sort มาเสมอ — 'rank' = ยังไม่ได้เลือก ใช้อันดับยอดขาย
-    const [list, ctx] = await Promise.all([collectionListing(collection, { q, sort: parseSort(sort), sortChosen: sort !== 'rank' }), loadPromotionContext()]);
-    const slice = list.slice(offset, offset + limit);
-    return { cards: slice.map((p) => <PromoProductCard key={p.id} product={p} ctx={ctx} />), count: slice.length, total: list.length };
-  }
+  if (collection && !isCollection(collection)) return { cards: [], count: 0, total: 0 };
   const category = categorySlug ? await findCategoryBySlug(categorySlug) : undefined;
   if (categorySlug && !category?.active) return { cards: [], count: 0, total: 0 };
-  const [all, ctx] = await Promise.all([
-    listProducts({ q, categoryId: category?.id, activeOnly: true, sort: parseSort(sort) }),
-    loadPromotionContext(),
-  ]);
+  const ctx = await loadPromotionContext();
   const promo = promoId ? ctx.promotions.find((p) => p.id === promoId) : undefined;
-  const products = promo ? all.filter((p) => matchesScope(promo, p)) : all;
-  const slice = products.slice(offset, offset + limit);
-  return { cards: slice.map((p) => <PromoProductCard key={p.id} product={p} ctx={ctx} />), count: slice.length, total: products.length };
+  // sort 'rank' = หน้า /products/bestsellers ที่ยังไม่ได้เลือกการเรียงเอง ใช้อันดับยอดขาย
+  const { items, total } = await listingBatch(
+    { q, sort: parseSort(sort), categoryId: category?.id, promo, collection: collection && isCollection(collection) ? collection : undefined, rankOrder: sort === 'rank' },
+    offset,
+    limit,
+  );
+  return { cards: items.map((p) => <PromoProductCard key={p.id} product={p} ctx={ctx} />), count: items.length, total };
 }

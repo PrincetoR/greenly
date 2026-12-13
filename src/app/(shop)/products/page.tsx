@@ -1,7 +1,7 @@
 import { listCategories } from '@/lib/db/categories';
-import { listProducts } from '@/lib/db/products';
 import { loadPromotionContext } from '@/lib/promotions/service';
-import { matchesScope } from '@/lib/pricing/quote';
+import { listingBatch } from '@/lib/catalog/listing';
+import { BATCH } from '@/lib/catalog/batch';
 import { ProductListing, parseSort } from '@/components/shop/product-listing';
 import { PromoProductCard } from '@/components/shop/promo-product-card';
 
@@ -16,17 +16,17 @@ export default async function ProductsPage({ searchParams }: PageProps<'/product
   const q = typeof sp.q === 'string' ? sp.q.trim() : '';
   const sort = parseSort(sp.sort);
   const promoId = typeof sp.promo === 'string' ? sp.promo : '';
-  const [all, categories, ctx] = await Promise.all([listProducts({ q, activeOnly: true, sort }), listCategories({ activeOnly: true }), loadPromotionContext()]);
-
+  const ctxPromise = loadPromotionContext();
   // ?promo=<id> = ดูเฉพาะสินค้าที่อยู่ใน scope ของโปรนั้น (ลิงก์จากการ์ดโปร)
-  const promo = promoId ? ctx.promotions.find((p) => p.id === promoId) : undefined;
-  const products = promo ? all.filter((p) => matchesScope(promo, p)) : all;
+  const promo = promoId ? (await ctxPromise).promotions.find((p) => p.id === promoId) : undefined;
+  const [{ items: products, total }, categories, ctx] = await Promise.all([listingBatch({ q, sort, promo }, 0, BATCH), listCategories({ activeOnly: true }), ctxPromise]);
 
   return (
     <ProductListing
       title={promo ? promo.name : q ? `ผลการค้นหา "${q}"` : 'สินค้าทั้งหมด'}
       description={promo ? 'สินค้าที่ร่วมโปรโมชันนี้' : undefined}
       products={products}
+      total={total}
       categories={categories}
       q={q}
       sort={sort}

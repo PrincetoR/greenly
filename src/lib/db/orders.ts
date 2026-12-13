@@ -1,6 +1,7 @@
 import 'server-only';
 import { arrayContains, desc, eq, sql } from 'drizzle-orm';
 import type { Order, OrderEvent, OrderStatus } from '@/lib/types';
+import type { PromotionUsageStats } from '@/lib/pricing/types';
 import { normalizeCustomerKey } from '@/lib/pricing/usage';
 import { db, type DbOrTx } from './client';
 import { newId, nowIso } from './ids';
@@ -28,6 +29,49 @@ export async function listOrders(opts: { status?: OrderStatus } = {}): Promise<O
   const q = db().select().from(orders);
   const rows = opts.status ? await q.where(eq(orders.status, opts.status)).orderBy(desc(orders.createdAt)) : await q.orderBy(desc(orders.createdAt));
   return rows.map(toOrder);
+}
+
+/**
+ * ยอดใช้โปร — ผลเท่ากับ `usageFromOrders` (pure, มี test) แต่ให้ DB รวมแทนการดึงออเดอร์ทุกใบมาคิดทุกหน้า
+ * (เดิมทุกหน้าร้านดึงออเดอร์ทั้งตารางมานับ — พี่ต่อ 2026-12-13 ให้ไล่ performance) · แก้นิยามที่หนึ่งต้องแก้อีกที่ด้วย
+ * GROUPING SETS: แถวระดับโปร (นับออเดอร์ไม่ซ้ำ) + แถวโปร×สินค้า (รวมชิ้น)
+ */
+export async function promotionUsageStats(promotionIds: string[], customerKey?: string | null): Promise<Record<string, PromotionUsageStats>> {
+  const stats: Record<string, PromotionUsageStats> = {};
+  for (const id of promotionIds) stats[id] = { totalUses: 0, perProduct: {}, byCustomer: 0 };
+  if (promotionIds.length === 0) return stats;
+  const key = normalizeCustomerKey(customerKey);
+  const mine = key ? sql`count(DISTINCT o.id) FILTER (WHERE regexp_replace(coalesce(o.customer->>'phone', ''), ${'\\D'}, '', 'g') = ${key})` : sql`0`;
+  const r = await db().execute<{ pid: string; prod: string | null; whole: number; uses: number; qty: number; mine: number }>(sql`
+    SELECT u->>'promotionId' AS pid, u->>'productId' AS prod, GROUPING(u->>'productId')::int AS whole,
+      count(DISTINCT o.id)::int AS uses, coalesce(sum((u->>'qty')::int), 0)::int AS qty, (${mine})::int AS mine
+    FROM ${orders} o, jsonb_array_elements(o.promotion_usages) AS u
+    WHERE o.status <> 'cancelled' AND u->>'promotionId' IN (${sql.join(promotionIds.map((id) => sql`${id}`), sql`, `)})
+    GROUP BY GROUPING SETS ((u->>'promotionId'), (u->>'promotionId', u->>'productId'))`);
+  for (const row of r.rows) {
+    const s = stats[row.pid];
+    if (!s) continue;
+    if (row.whole) {
+      s.totalUses = row.uses;
+      s.byCustomer = row.mine;
+    } else if (row.prod) s.perProduct[row.prod] = row.qty;
+  }
+  return stats;
+}
+
+/**
+ * สินค้าขายดีเรียงจำนวนชิ้น แล้วรายได้ — นิยามเดียวกับ `topProducts` (แดชบอร์ด) แต่ให้ DB รวม
+ * ไม่นับออเดอร์ที่ยกเลิกและของแถม · since = null คือทั้งหมด
+ */
+export async function topSellingProductIds(since: Date | null, limit: number): Promise<string[]> {
+  const r = await db().execute<{ pid: string }>(sql`
+    SELECT l->>'productId' AS pid
+    FROM ${orders} o, jsonb_array_elements(o.lines) AS l
+    WHERE o.status <> 'cancelled' AND coalesce((l->>'isGift')::boolean, false) = false ${since ? sql`AND o.created_at >= ${since}` : sql``}
+    GROUP BY 1
+    ORDER BY sum((l->>'qty')::int) DESC, sum((l->>'unitPrice')::bigint * (l->>'qty')::int - (l->>'discount')::bigint) DESC, 1
+    LIMIT ${limit}`);
+  return r.rows.map((x) => x.pid);
 }
 
 /** คำสั่งซื้อของลูกค้าคนนี้ (guest id) ล่าสุดก่อน */

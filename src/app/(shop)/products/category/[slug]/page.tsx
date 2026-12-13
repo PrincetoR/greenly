@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation';
 import { findCategoryBySlug, listCategories } from '@/lib/db/categories';
-import { listProducts } from '@/lib/db/products';
+import { listingBatch } from '@/lib/catalog/listing';
+import { BATCH } from '@/lib/catalog/batch';
 import { ProductListing, parseSort } from '@/components/shop/product-listing';
 import { PromoProductCard } from '@/components/shop/promo-product-card';
 import { loadPromotionContext } from '@/lib/promotions/service';
@@ -24,8 +25,8 @@ export default async function CategoryPage({ params, searchParams }: PageProps<'
 
   const q = typeof sp.q === 'string' ? sp.q.trim() : '';
   const sort = parseSort(sp.sort);
-  const [products, categories, ctx] = await Promise.all([
-    listProducts({ q, categoryId: category.id, activeOnly: true, sort }),
+  const [{ items: products, total }, categories, ctx] = await Promise.all([
+    listingBatch({ q, sort, categoryId: category.id }, 0, BATCH),
     listCategories({ activeOnly: true }),
     loadPromotionContext(),
   ]);
@@ -34,6 +35,7 @@ export default async function CategoryPage({ params, searchParams }: PageProps<'
     <ProductListing
       title={category.name}
       products={products}
+      total={total}
       categories={categories}
       current={category}
       q={q}

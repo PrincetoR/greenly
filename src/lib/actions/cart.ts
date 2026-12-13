@@ -43,6 +43,23 @@ export async function addToCart(_prev: CartActionState, formData: FormData): Pro
   return { ok: true, message: `ใส่ตะกร้าแล้ว ${qty} ชิ้น` };
 }
 
+/**
+ * ปุ่ม "ซื้อสินค้า" หน้าสินค้า (พี่ต่อ 2026-12-13) — ใส่ตะกร้าแล้วไปหน้าชำระเงินทันที
+ * มีในตะกร้าอยู่แล้ว = ไม่บวกเพิ่ม (กดซื้อซ้ำไม่ควรกลายเป็น 2 ชิ้นโดยไม่รู้ตัว — ปรับจำนวนได้ที่ตะกร้า)
+ */
+export async function buyNow(_prev: CartActionState, formData: FormData): Promise<CartActionState> {
+  const productId = String(formData.get('productId') ?? '');
+  const product = await findProduct(productId);
+  if (!product || !product.active || product.stock <= 0) {
+    revalidatePath('/', 'layout');
+    return { message: product?.active ? 'สินค้าหมดชั่วคราว' : 'ไม่พบสินค้านี้' };
+  }
+  const cart = await readCart();
+  if (!cart.some((i) => i.productId === productId)) await writeCart([...cart, { productId, qty: 1 }]);
+  revalidatePath('/', 'layout');
+  redirect('/checkout');
+}
+
 export async function updateCartQty(formData: FormData): Promise<void> {
   const productId = String(formData.get('productId') ?? '');
   const qty = Number(formData.get('qty') ?? 0);

@@ -6,6 +6,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import type { HeroSlide } from '@/lib/types';
 import { focusPosition } from '@/lib/focus';
+import { bannerImage } from '@/lib/image-url';
 
 /**
  * สไลด์แบนเนอร์หน้าแรก — เลื่อนเอง (autoplaySeconds · 0 = ไม่เลื่อน) หยุดตอนชี้เมาส์/โฟกัส · ปุ่มซ้าย-ขวา · ปุ่มลูกศรคีย์บอร์ด (ไม่มีจุดบอกตำแหน่ง)
@@ -108,8 +109,9 @@ export function HeroSlider({ slides, side, autoplaySeconds }: { slides: HeroSlid
           // ข้อความ/กราฟิกอยู่ในรูปแล้ว (พี่ต่อ 2026-12-11) — ไม่วาดหัวข้อทับ · จุดครอปมือถือ/คอมแยกกัน (ตั้งในหลังบ้าน)
           const pos = { '--fp': focusPosition(s.focus), '--fpm': focusPosition(s.focusMobile ?? s.focus) } as CSSProperties;
           const body = (
+            // ใบแรกคือภาพใหญ่สุดของหน้า (LCP) → ขอโหลดก่อน · webp 2 ขนาดตามจอ (bannerImage — พี่ต่อ 2026-12-13 ไล่ performance)
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={s.image} alt={s.title || `โฆษณา ${i + 1}`} style={pos} className="img-bone absolute inset-0 size-full object-cover [object-position:var(--fpm)] md:[object-position:var(--fp)]" loading={i === 0 ? 'eager' : 'lazy'} draggable={false} />
+            <img {...bannerImage(s.image, 'slide')} alt={s.title || `โฆษณา ${i + 1}`} style={pos} className="img-bone absolute inset-0 size-full object-cover [object-position:var(--fpm)] md:[object-position:var(--fp)]" loading={i === 0 ? 'eager' : 'lazy'} fetchPriority={i === 0 && !clone ? 'high' : undefined} draggable={false} />
           );
           const cls = 'relative block h-full w-full shrink-0';
           return (
@@ -240,7 +242,7 @@ function isShown(i: number, k: number, offset: number) {
 function SideBanner({ banner: b, className, hidden }: { banner: HeroSlide; className?: string; hidden?: boolean }) {
   const body = (
     // eslint-disable-next-line @next/next/no-img-element
-    <img src={b.image} alt={b.title || 'โฆษณา'} style={{ objectPosition: focusPosition(b.focus) }} className="img-bone absolute inset-0 size-full object-cover transition-transform duration-500 group-hover/side:scale-105" draggable={false} />
+    <img {...bannerImage(b.image, 'side')} alt={b.title || 'โฆษณา'} style={{ objectPosition: focusPosition(b.focus) }} className="img-bone absolute inset-0 size-full object-cover transition-transform duration-500 group-hover/side:scale-105" draggable={false} />
   );
   const cls = cn('group/side relative block overflow-hidden rounded-lg bg-brand-soft', className);
   const a11y = hidden ? { 'aria-hidden': true, tabIndex: -1 } : {};

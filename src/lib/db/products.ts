@@ -1,6 +1,6 @@
 import 'server-only';
-import { and, count, eq, gte, ilike, inArray, notInArray, or, sql, type SQL } from 'drizzle-orm';
-import type { Product } from '@/lib/types';
+import { and, asc, count, desc, eq, getTableColumns, gte, ilike, inArray, notInArray, or, sql, type SQL } from 'drizzle-orm';
+import type { Product, PromotionScope } from '@/lib/types';
 import { db, type DbOrTx } from './client';
 import { newId, nowIso } from './ids';
 import { likePattern } from './like';
@@ -40,6 +40,73 @@ export async function listProducts(query: ProductQuery = {}): Promise<Product[]>
     default:
       return items.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   }
+}
+
+/**
+ * ช่องที่การ์ด/รายการหน้าร้านใช้ — ไม่ดึง details / how_to_use / description (~80% ของขนาดตาราง)
+ * เดิมหน้าแรกดึงสินค้าครบทุกช่อง 3 รอบต่อการเปิด (พี่ต่อ 2026-12-13 ให้ไล่ performance) · 3 ช่องนี้คืนเป็น '' — ห้ามเอาไปแสดง/บันทึกกลับ
+ */
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- ตัด 3 ช่องนี้ออกจาก select
+const { description: _description, details: _details, howToUse: _howToUse, ...cardColumns } = getTableColumns(products);
+const toCard = (r: Omit<typeof products.$inferSelect, 'description' | 'details' | 'howToUse'>): Product => toProduct({ ...r, description: '', details: '', howToUse: '' });
+
+export interface CardQuery {
+  /** ชื่อ / รหัสสินค้า / คำอธิบาย — ค้นใน SQL จึงยังหาจากคำอธิบายได้แม้ไม่ดึงช่องนั้นกลับมา */
+  q?: string;
+  categoryId?: string;
+  /** ค่าเริ่มต้น true — หน้าร้านเห็นเฉพาะที่เปิดขาย */
+  activeOnly?: boolean;
+  /** true = เฉพาะแนะนำ · false = เฉพาะที่ไม่แนะนำ · ไม่ใส่ = ทั้งหมด */
+  featured?: boolean;
+  ids?: string[];
+  /** สินค้าที่อยู่ใน scope ของโปร (`matchesScope` ฉบับ SQL) */
+  scope?: PromotionScope;
+  sort?: 'newest' | 'price-asc' | 'price-desc';
+  limit?: number;
+  offset?: number;
+}
+
+function cardWhere(query: CardQuery): SQL | undefined {
+  const where: SQL[] = [];
+  if (query.activeOnly !== false) where.push(eq(products.active, true));
+  if (query.featured !== undefined) where.push(eq(products.featured, query.featured));
+  if (query.categoryId) where.push(eq(products.categoryId, query.categoryId));
+  if (query.ids) where.push(inArray(products.id, query.ids));
+  if (query.scope?.kind === 'categories') where.push(inArray(products.categoryId, query.scope.ids));
+  if (query.scope?.kind === 'products') where.push(inArray(products.id, query.scope.ids));
+  const q = query.q?.trim();
+  if (q) {
+    const p = likePattern(q);
+    where.push(or(ilike(products.name, p), ilike(products.sku, p), ilike(products.description, p))!);
+  }
+  return and(...where);
+}
+
+/** ชุดว่างที่ inArray ใช้ไม่ได้ — ตอบว่างเลยไม่ต้องถาม DB */
+const emptyQuery = (query: CardQuery) => query.ids?.length === 0 || (query.scope && query.scope.kind !== 'all' && query.scope.ids.length === 0);
+
+/**
+ * สินค้าสำหรับการ์ดหน้าร้าน เรียง + ตัดชุดใน SQL (หน้ารายการส่งทีละ 12 ไม่ต้องดึงทั้งตาราง)
+ * ลำดับต้องคงที่ระหว่างชุด (โหลดต่อด้วย offset) → ปิดท้ายด้วย id เสมอ
+ */
+export async function listProductCards(query: CardQuery = {}): Promise<Product[]> {
+  if (emptyQuery(query)) return [];
+  const order =
+    query.sort === 'price-asc'
+      ? [asc(products.price), desc(products.createdAt), asc(products.id)]
+      : query.sort === 'price-desc'
+        ? [desc(products.price), desc(products.createdAt), asc(products.id)]
+        : [desc(products.createdAt), asc(products.id)];
+  const base = db().select(cardColumns).from(products).where(cardWhere(query)).orderBy(...order).$dynamic();
+  if (query.limit !== undefined) base.limit(query.limit);
+  if (query.offset) base.offset(query.offset);
+  return (await base).map(toCard);
+}
+
+export async function countProductCards(query: CardQuery = {}): Promise<number> {
+  if (emptyQuery(query)) return 0;
+  const [row] = await db().select({ n: count() }).from(products).where(cardWhere(query));
+  return row?.n ?? 0;
 }
 
 /** จำนวนสินค้าที่เปิดขายต่อหมวด (ตัวเลขท้ายชื่อหมวดใน card หมวดหมู่) · `all` = รวมทุกหมวด */

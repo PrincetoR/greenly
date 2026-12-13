@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { sizedImageUrl } from './image-url';
+import { bannerImage, sizedImageUrl } from './image-url';
 
 describe('sizedImageUrl', () => {
   it('ไม่ระบุขนาด = รูปเดิม', () => {
@@ -18,5 +18,19 @@ describe('sizedImageUrl', () => {
     assert.equal(sizedImageUrl('blob:http://localhost/x', 'thumb'), 'blob:http://localhost/x');
     assert.equal(sizedImageUrl('https://example.com/a.jpg', 'card'), 'https://example.com/a.jpg');
     assert.equal(sizedImageUrl('//evil.com/a.jpg', 'card'), '//evil.com/a.jpg');
+  });
+});
+
+describe('bannerImage', () => {
+  it('ภาพโฆษณาได้ srcSet 2 ขนาดที่ optimizer รับ', () => {
+    const b = bannerImage('/seed/hero-a.jpg', 'slide');
+    assert.equal(b.src, '/_next/image?url=%2Fseed%2Fhero-a.jpg&w=1920&q=75');
+    assert.equal(b.srcSet, '/_next/image?url=%2Fseed%2Fhero-a.jpg&w=1200&q=75 1200w, /_next/image?url=%2Fseed%2Fhero-a.jpg&w=1920&q=75 1920w');
+    assert.match(b.sizes ?? '', /100vw$/);
+    assert.match(bannerImage('/seed/side-a.jpg', 'side').srcSet ?? '', /w=640.* 640w, .*w=828.* 828w$/);
+  });
+  it('SVG / โดเมนอื่น ใช้รูปเดิมไม่มี srcSet', () => {
+    assert.deepEqual(bannerImage('/seed/hero.svg', 'slide'), { src: '/seed/hero.svg' });
+    assert.deepEqual(bannerImage('https://example.com/a.jpg', 'side'), { src: 'https://example.com/a.jpg' });
   });
 });

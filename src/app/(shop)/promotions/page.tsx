@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { Tag } from 'lucide-react';
 import type { Category, Product, Promotion } from '@/lib/types';
 import { listCategories } from '@/lib/db/categories';
-import { listProducts } from '@/lib/db/products';
+import { productsForPromotions } from '@/lib/promotions/scope-products';
 import { loadPromotionContext } from '@/lib/promotions/service';
 import { promotionStatus } from '@/lib/pricing/status';
 import { describePromotion } from '@/lib/promotions/describe';
@@ -42,7 +42,9 @@ function promoCategoryIds(promo: Promotion, products: Product[]): Set<string> | 
  */
 export default async function PromotionsPage({ searchParams }: PageProps<'/promotions'>) {
   const sp = await searchParams;
-  const [{ promotions, usage, now }, categories, products] = await Promise.all([loadPromotionContext(), listCategories({ activeOnly: true }), listProducts()]);
+  const [{ promotions, usage, now }, categories] = await Promise.all([loadPromotionContext(), listCategories({ activeOnly: true })]);
+  // สินค้าที่โปรอ้างถึง (ชื่อ · หมวดของสินค้าในโปร · จำนวนต่อหมวด) — ไม่ต้องดึงทั้งร้าน
+  const products = await productsForPromotions(promotions);
   const slug = typeof sp.category === 'string' ? decodeSlug(sp.category) : '';
   const current: Category | undefined = slug ? categories.find((c) => c.slug === slug) : undefined;
   // ?collection= สินค้าแนะนำ/ขายดี/ใหม่ (พี่ต่อ 2026-12-10) = โปรที่ใช้กับสินค้าในกลุ่มนั้นอย่างน้อย 1 ตัว (โปรทั้งร้านนับด้วยเหมือนหมวด)

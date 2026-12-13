@@ -11,7 +11,7 @@ async function placeOrder(page, path, qty, phone, coupon) {
   const badge = () => page.evaluate(() => Number(document.querySelector('header a[title="ตะกร้า"] span')?.textContent ?? 0));
   for (let i = 0; i < qty; i++) {
     const before = await badge();
-    await page.click('button:has-text("ใส่ตะกร้า"):visible');
+    await page.click('[data-buy-actions] button.add-button:not([disabled])');
     await page.waitForFunction((b) => Number(document.querySelector('header a[title="ตะกร้า"] span')?.textContent ?? 0) > b, before);
   }
   if (coupon) {

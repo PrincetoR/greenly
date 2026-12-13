@@ -1,6 +1,7 @@
 import { SearchX } from 'lucide-react';
 import { listCategories } from '@/lib/db/categories';
-import { listProducts } from '@/lib/db/products';
+import { listProductCards } from '@/lib/db/products';
+import { productsForPromotions } from '@/lib/promotions/scope-products';
 import { listArticles } from '@/lib/db/articles';
 import { loadPromotionContext } from '@/lib/promotions/service';
 import { promotionStatus } from '@/lib/pricing/status';
@@ -33,14 +34,15 @@ export default async function SearchPage({ searchParams }: PageProps<'/search'>)
       </div>
     );
   }
-  const [ctx, categories, allProducts, products, articles] = await Promise.all([
+  const [ctx, categories, products, articles] = await Promise.all([
     loadPromotionContext(),
     listCategories({ activeOnly: true }),
-    listProducts(),
-    listProducts({ activeOnly: true, q, sort: 'newest' }),
+    listProductCards({ q, sort: 'newest' }),
     listArticles({ visibleOnly: true, q }),
   ]);
   const { promotions, usage, now } = ctx;
+  // ชื่อสินค้าในโปร/การ์ดโปร — เฉพาะสินค้าที่โปรอ้างถึง ไม่ใช่ทั้งร้าน
+  const allProducts = await productsForPromotions(promotions);
   const names = { categories: new Map(categories.map((c) => [c.id, c.name])), products: new Map(allProducts.map((p) => [p.id, p.name])) };
   const needle = q.toLowerCase();
   const promos = promotions

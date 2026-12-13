@@ -24,6 +24,7 @@ export async function ProductListing({
   title,
   description,
   products,
+  total = products.length,
   categories,
   current,
   collection,
@@ -37,7 +38,10 @@ export async function ProductListing({
 }: {
   title: string;
   description?: string;
+  /** ชุดแรก (หรือทั้งหมด) — ส่วนที่เหลือ LoadMore ขอทีละ BATCH */
   products: Product[];
+  /** จำนวนทั้งหมดที่ตรงเงื่อนไข (ไม่ใส่ = products.length) */
+  total?: number;
   categories: Category[];
   current?: Category;
   /** หน้า /products/<กลุ่ม> (สินค้าแนะนำ/ขายดี/ใหม่) */
@@ -76,7 +80,7 @@ export async function ProductListing({
     <ListingLayout
       links={links}
       title={title}
-      count={products.length}
+      count={total}
       description={description}
       toolbar={
         <ListingToolbar
@@ -102,7 +106,7 @@ export async function ProductListing({
       ) : (
         <ProductGrid aside>
           {products.slice(0, BATCH).map((p, i) => (renderCard ? renderCard(p, i) : <ProductCard key={p.id} product={p} priority={i < 4} />))}
-          {products.length > BATCH && <LoadMore key={JSON.stringify(more)} query={more} total={products.length} version={version} />}
+          {total > BATCH && <LoadMore key={JSON.stringify(more)} query={more} total={total} version={version} />}
         </ProductGrid>
       )}
     </ListingLayout>

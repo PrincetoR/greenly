@@ -2,7 +2,7 @@ import { richTextIsEmpty, sanitizeRichText } from '@/lib/rich-text';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { findCategory } from '@/lib/db/categories';
-import { findProductBySlug, listProducts } from '@/lib/db/products';
+import { findProductBySlug, listProductCards } from '@/lib/db/products';
 import { soldQty } from '@/lib/db/orders';
 import { StarRating } from '@/components/shop/star-rating';
 import { loadPromotionContext } from '@/lib/promotions/service';
@@ -14,7 +14,9 @@ import { Gallery } from '@/components/shop/gallery';
 import { loadStamps } from '@/lib/db/stamps';
 import { stampsForProduct } from '@/lib/stamps';
 import { BackButton } from '@/components/shop/back-button';
-import { AddToCart } from '@/components/shop/add-to-cart';
+import { BuyNow } from '@/components/shop/buy-now';
+import { readCart } from '@/lib/cart/storage';
+import { QuickAddButton } from '@/components/shop/quick-add-button';
 import { cn } from '@/lib/cn';
 import { FilledGrid } from '@/components/shop/filled-grid';
 import { FlushTopSync } from '@/components/shop/flush-top-sync';
@@ -43,12 +45,15 @@ export default async function ProductPage({ params }: PageProps<'/product/[slug]
   const product = await findProductBySlug(decodeSlug(slug));
   if (!product || !product.active) notFound();
 
-  const [category, ctx, related, sold] = await Promise.all([
+  const [category, ctx, related, sold, cart] = await Promise.all([
     findCategory(product.categoryId),
     loadPromotionContext(),
-    listProducts({ categoryId: product.categoryId, activeOnly: true, sort: 'newest' }),
+    // 6 ตัวใหม่สุดในหมวด (+1 เผื่อตัวเอง) — ไม่ต้องดึงทั้งหมวด
+    listProductCards({ categoryId: product.categoryId, sort: 'newest', limit: 7 }),
     soldQty(product.id),
+    readCart(),
   ]);
+  const inCart = cart.some((i) => i.productId === product.id);
   const { settings, usage, now } = ctx;
   const others = related.filter((p) => p.id !== product.id).slice(0, 6);
   const lowStock = product.stock > 0 && product.stock <= settings.lowStockThreshold;
@@ -123,14 +128,16 @@ export default async function ProductPage({ params }: PageProps<'/product/[slug]
               {settings.freeShippingMin !== null && <Badge tone="info">ส่งฟรีเมื่อซื้อครบ {formatBaht(settings.freeShippingMin)}</Badge>}
             </div>
 
-            <div className="mt-6 hidden md:flex md:flex-wrap md:items-start md:gap-3">
+            {/* ปุ่มใหญ่ = ซื้อสินค้า (ไปหน้าชำระเงิน) · ใส่ตะกร้าเป็นปุ่มเล็ก [ซื้อสินค้า][ใส่ตะกร้า][หัวใจ] (พี่ต่อ 2026-12-13) */}
+            <div data-buy-actions className="mt-6 hidden md:flex md:flex-wrap md:items-start md:gap-2">
               <div className="min-w-64 flex-1">
-                <AddToCart productId={product.id} stock={product.stock} />
+                <BuyNow productId={product.id} stock={product.stock} />
               </div>
+              <QuickAddButton productId={product.id} soldOut={product.stock <= 0} size="bar" inCart={inCart} />
               <WishlistButton productId={product.id} saved={ctx.wishlist.includes(product.id)} variant="button" />
             </div>
 
-            {/* คำอธิบาย (เลข อย. ปริมาณ — แบบหน้า Giffarine) อยู่ใต้ปุ่มใส่ตะกร้า · มือถือปุ่มอยู่แถบล่าง จึงต่อจากป้ายสถานะ (ลองย้ายไปต่อจากชื่อแบบตัด 4 บรรทัดแล้วพี่ต่อว่าไม่สวย) */}
+            {/* คำอธิบาย (เลข อย. ปริมาณ — แบบหน้า Giffarine) อยู่ใต้ปุ่มซื้อสินค้า · มือถือปุ่มอยู่แถบล่าง จึงต่อจากป้ายสถานะ (ลองย้ายไปต่อจากชื่อแบบตัด 4 บรรทัดแล้วพี่ต่อว่าไม่สวย) */}
             {product.description && (
               <div className="mt-6">
                 <h2 className="font-semibold">คำอธิบาย</h2>
@@ -187,13 +194,14 @@ export default async function ProductPage({ params }: PageProps<'/product/[slug]
         </Section>
       )}
 
-      {/* หน้าสินค้าไม่มีแถบเมนูล่าง (MobileTabBar ซ่อนเอง) แถบนี้ติดล่างสุดแทน: [ย้อนกลับ] [หัวใจ] ไอคอนล้วน · [ใส่ตะกร้า] เต็มที่เหลือ (พี่ต่อสั่ง 2026-09-16) */}
+      {/* หน้าสินค้าไม่มีแถบเมนูล่าง (MobileTabBar ซ่อนเอง) แถบนี้ติดล่างสุดแทน: [ย้อนกลับ] [หัวใจ] [ใส่ตะกร้า] ไอคอนล้วน · [ซื้อสินค้า] เต็มที่เหลือ (พี่ต่อ 2026-12-13 — ลองสลับหัวใจกับตะกร้าแล้วไม่สวย) */}
       <div data-buy-bar className="fixed inset-x-0 bottom-0 z-30 flex items-start gap-2 border-t border-line bg-surface/95 px-3 pt-3 pb-[calc(11px+env(safe-area-inset-bottom))] backdrop-blur md:hidden">
         {/* สีเทาเดียวกับหัวใจที่ยังไม่กด และไม่แดงตามตอนถูกใจ (พี่ต่อ 2026-12-08) */}
         <BackButton variant="button" fallback={category ? `/products/category/${category.slug}` : '/products'} />
         <WishlistButton productId={product.id} saved={ctx.wishlist.includes(product.id)} variant="button" />
+        <QuickAddButton productId={product.id} soldOut={product.stock <= 0} size="bar" inCart={inCart} />
         <div className="min-w-0 flex-1">
-          <AddToCart productId={product.id} stock={product.stock} />
+          <BuyNow productId={product.id} stock={product.stock} />
         </div>
       </div>
     </div>

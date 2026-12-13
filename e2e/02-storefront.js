@@ -82,13 +82,20 @@ const { BASE, launch, shot, ok, SHOT } = require('./lib');
   // add to cart (ทีละ 1 ไม่มีช่องจำนวน) → badge
   await page.waitForLoadState('networkidle');
   ok((await page.locator('input[name=qty]:visible').count()) === 0 && (await page.locator('button[aria-label="เพิ่มจำนวน"]').count()) === 0, 'ไม่มีตัวเลือกจำนวนในหน้าสินค้า');
-  await page.click('button:has-text("ใส่ตะกร้า") >> nth=0');
-  await page.waitForSelector('[role=status]:has-text("ใส่ตะกร้าแล้ว")');
+  // ใส่ตะกร้า = ปุ่มเล็กข้างหัวใจ · ปุ่มใหญ่ = ซื้อสินค้า (พี่ต่อ 2026-12-13)
+  const addBtn = '[data-buy-actions] button.add-button';
+  await page.click(addBtn);
+  await page.waitForSelector('[data-buy-actions] [role=status]:has-text("ใส่ตะกร้าแล้ว")');
   ok(true, 'add to cart feedback');
   await page.waitForFunction(() => document.querySelector('a[href="/cart"] span')?.textContent === '1');
-  await page.click('button:has-text("ใส่ตะกร้า") >> nth=0');
+  await page.click(addBtn);
   await page.waitForFunction(() => document.querySelector('a[href="/cart"] span')?.textContent === '2');
   ok(true, 'cart badge = 2 after 2 clicks');
+  // ซื้อสินค้า → หน้าชำระเงิน · มีในตะกร้าอยู่แล้วไม่บวกเพิ่ม
+  const productUrl = page.url();
+  await Promise.all([page.waitForURL('**/checkout'), page.click('[data-buy-actions] button:has-text("ซื้อสินค้า")')]);
+  ok((await page.evaluate(() => document.querySelector('a[href="/cart"] span')?.textContent)) === '2', 'ซื้อสินค้า → /checkout ไม่บวกจำนวนซ้ำ');
+  await page.goto(productUrl);
 
   // 404
   const res = await page.goto(`${BASE}/product/does-not-exist`);
@@ -101,10 +108,10 @@ const { BASE, launch, shot, ok, SHOT } = require('./lib');
     const sw = await page.evaluate(() => document.documentElement.scrollWidth);
     ok(sw <= 375, `mobile no h-scroll ${path} (${sw})`);
   }
-  ok(await page.locator('.fixed.bottom-0 button:has-text("ใส่ตะกร้า")').isVisible(), 'mobile sticky add-to-cart bar');
-  // แถบล่าง = [ย้อนกลับ] [หัวใจ] ไอคอน 48×48 · [ใส่ตะกร้า] เต็มที่เหลือ (พี่ต่อสั่ง 2026-09-16)
+  ok(await page.locator('.fixed.bottom-0 button:has-text("ซื้อสินค้า")').isVisible(), 'mobile sticky buy bar');
+  // แถบล่าง = [ย้อนกลับ] [หัวใจ] [ใส่ตะกร้า] ไอคอน 48×48 · [ซื้อสินค้า] เต็มที่เหลือ (พี่ต่อ 2026-12-13)
   const bar = await page.evaluate(() => [...document.querySelector('.fixed.bottom-0').querySelectorAll('button')].map((b) => ({ l: b.getAttribute('aria-label') || b.textContent.trim(), w: b.getBoundingClientRect().width, h: b.getBoundingClientRect().height })));
-  ok(bar.length === 3 && bar[0].l === 'ย้อนกลับ' && bar[1].l.includes('รายการโปรด') && bar[2].l === 'ใส่ตะกร้า' && bar[0].w === 48 && bar[1].w === 48 && bar[2].w > 200 && bar.every((b) => b.h === 48), `mobile bar: ${bar.map((b) => b.l).join(' · ')}`);
+  ok(bar.length === 4 && bar[0].l === 'ย้อนกลับ' && bar[1].l.includes('รายการโปรด') && bar[2].l === 'ใส่ตะกร้า' && bar[3].l === 'ซื้อสินค้า' && bar[0].w === 48 && bar[1].w === 48 && bar[2].w === 48 && bar[3].w > 150 && bar.every((b) => b.h === 48), `mobile bar: ${bar.map((b) => b.l).join(' · ')}`);
   ok((await page.locator('nav[aria-label="เมนูมือถือ"]').count()) === 0, 'mobile: หน้าสินค้าไม่มีแถบเมนูล่าง (แถบใส่ตะกร้าแทน)');
   // หน้าสินค้าแบบ Shopee (พี่ต่อสั่ง 2026-09-15): ไม่มี breadcrumb · รูปเต็มความกว้างจอ ปัดดูได้ (snap) · ไม่มีปุ่มบนรูป (ใช้ปุ่มแถบล่าง) · ตัวนับ 1/3
   const pd = await page.evaluate(() => {
