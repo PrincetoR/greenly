@@ -3,7 +3,7 @@
 import { useActionState, useState } from 'react';
 import { Check, Heart, RotateCcw, ShoppingCart, Star, Truck } from 'lucide-react';
 import { updateTheme } from '@/lib/actions/theme';
-import { contrast, DEFAULT_THEME, normalizeHex, pairBackground, resolveTheme, THEME_GROUPS, THEME_TOKENS, themeStyle, type ThemeColors, type ThemeKey } from '@/lib/theme';
+import { contrast, DEFAULT_THEME, MEDIA_COLOR_TOKENS, normalizeHex, SITE_MEDIA, pairBackground, resolveTheme, THEME_GROUPS, THEME_TOKENS, themeStyle, type ThemeColors, type ThemeKey } from '@/lib/theme';
 import type { FormState } from '@/lib/validation/common';
 import { cn } from '@/lib/cn';
 import { Alert } from '@/components/ui/alert';
@@ -33,8 +33,29 @@ export function ThemeEditor({ initial }: { initial: ThemeColors }) {
         {state.errors && <Alert tone="danger">มีรหัสสีที่ไม่ถูกต้อง ตรวจช่องที่ขึ้นสีแดง</Alert>}
         {THEME_GROUPS.map((g) => (
           <Card key={g.id}>
-            <CardHeader title={g.title} />
+            <CardHeader title={g.title} description={g.id === 'media' ? 'พาสเทลสว่างเท่าสีหลัก ใช้ในเมนูออกแบบ (สติ๊กเกอร์/โฆษณา) — ใต้ชื่อสีคือหมวดสินค้าที่ควรใช้สีนั้น' : undefined} />
+            {g.id === 'media' && (
+              <div aria-label="ตัวอย่างสีสื่อโฆษณาคู่กับสีหลัก" role="img" className="mx-4 mt-4 mb-1 flex h-9 overflow-hidden rounded-card border border-line sm:mx-5">
+                {SITE_MEDIA.map(({ key, label }) => (
+                  <span key={key} className="flex-1" style={{ backgroundColor: colors[key] }} title={`${label} ${colors[key]}`} />
+                ))}
+                {MEDIA_COLOR_TOKENS.map(({ key, label }) => (
+                  <span key={key} className="flex-1" style={{ backgroundColor: colors[key] }} title={`${label} ${colors[key]}`} />
+                ))}
+              </div>
+            )}
             <ul className="divide-y divide-line">
+              {/* ชมพู/ฟ้าของเว็บก็เป็นสีสื่อโฆษณา (แบบสติกเกอร์ 12.12) — แสดงหมวดที่ใช้ แต่แก้สีที่กลุ่มของมันเอง */}
+              {g.id === 'media' && SITE_MEDIA.map(({ key, label, use }) => (
+                <li key={key} className="flex items-center gap-3 px-4 py-3 sm:px-5">
+                  <span className="size-10 shrink-0 rounded-full border border-line" style={{ background: colors[key] }} />
+                  <div className="min-w-0 flex-1">
+                    <p className="font-medium">{label}</p>
+                    <p className="text-xs text-muted">{use}</p>
+                  </div>
+                  <span className="shrink-0 text-xs text-muted">แก้ที่กลุ่ม{key === 'danger' ? 'สีแดง' : 'สีหลัก'}</span>
+                </li>
+              ))}
               {THEME_TOKENS.filter((t) => t.group === g.id).map((t) => {
                 const value = colors[t.key];
                 const pair = 'pair' in t ? t.pair : null;

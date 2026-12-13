@@ -42,6 +42,15 @@
   --info: #446986;
   --info-soft: #eaf3f9;
 
+  /* สีสื่อโฆษณา — พาสเทลสว่างเท่าฟ้า/ชมพูของเว็บ (ตรงกับ MEDIA_COLOR_TOKENS ใน lib/theme.ts) */
+  --media-lavender: #c1a9ee;
+  --media-blue: #93baed;
+  --media-mint: #7ad6b7;
+  --media-matcha: #a6cc80;
+  --media-butter: #eccf75;
+  --media-peach: #f0ad7f;
+  --media-latte: #cbaa8e;
+
   /* มุมมนเดียวทั้งระบบ 6px (พี่ต่อสั่ง) — การ์ด ปุ่ม ช่องกรอก แถบเมนู ใช้ค่านี้หมด · วงกลม/pill ยังเป็น rounded-full */
   --radius: 6px;
 

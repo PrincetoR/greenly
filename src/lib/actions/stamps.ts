@@ -8,6 +8,10 @@ import { attachStamp, detachStamp, listProductsWithoutStamp, searchProductsWitho
 import { stampSchema } from '@/lib/validation/catalog';
 import { fieldErrors, formValues, type FormState } from '@/lib/validation/common';
 import type { StampCorner } from '@/lib/types';
+import { storeImage } from '@/lib/image-store';
+
+/** ภาพร่างจากหน้าออกแบบ (canvas) ส่งมาเป็น data URL — เก็บไฟล์ตอนกดเพิ่มเท่านั้น ยกเลิก = ไม่มีไฟล์ค้าง */
+const DRAFT_IMAGE = /^data:image\/png;base64,([A-Za-z0-9+/]+=*)$/;
 
 /** สติกเกอร์มีผลกับหน้าร้านทั้งหมด (การ์ด + แกลเลอรี) */
 const revalidateAll = () => revalidatePath('/', 'layout');
@@ -15,9 +19,12 @@ const revalidateAll = () => revalidatePath('/', 'layout');
 export async function saveStamp(_prev: FormState, formData: FormData): Promise<FormState> {
   await requirePermission('catalog.manage');
   const id = String(formData.get('id') ?? '');
+  const rawImage = String(formData.get('image') ?? '');
+  // ร่างจากหน้าออกแบบ: ตรวจช่องอื่นด้วยที่อยู่สมมติก่อน ผ่านแล้วค่อยเก็บรูปจริง (ช่องอื่นผิด = ไม่อัปโหลด)
+  const draft = rawImage.length <= 2_000_000 ? DRAFT_IMAGE.exec(rawImage) : null;
   const parsed = stampSchema.safeParse({
     name: formData.get('name'),
-    image: formData.get('image') ?? '',
+    image: draft ? '/uploads/draft.png' : rawImage,
     corner: formData.get('corner'),
     size: formData.get('size'),
     applyAll: formData.get('applyAll'),
@@ -25,6 +32,11 @@ export async function saveStamp(_prev: FormState, formData: FormData): Promise<F
   });
   if (!parsed.success) return { errors: fieldErrors(parsed.error), values: formValues(formData) };
   const data = { ...parsed.data, corner: parsed.data.corner as StampCorner };
+  if (draft) {
+    const stored = await storeImage(new Uint8Array(Buffer.from(draft[1], 'base64')), 'image/png', 'stamp');
+    if (!stored.ok) return { errors: { image: stored.error }, values: formValues(formData) };
+    data.image = stored.path;
+  }
   if (id) await updateStamp(id, data);
   else {
     const stamp = await createStamp(data);

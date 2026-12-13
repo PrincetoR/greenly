@@ -1,11 +1,12 @@
 'use client';
 
-import { useActionState, useLayoutEffect, useRef, useState } from 'react';
+import { useActionState, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { parseStampDraft, STAMP_DRAFT_KEY, type StampDraft } from '@/components/admin/sticker-canvas';
 import Link from 'next/link';
 import { saveStamp } from '@/lib/actions/stamps';
 import { type FormState } from '@/lib/validation/common';
 import type { Stamp, StampCorner } from '@/lib/types';
-import { STAMP_CORNERS, STAMP_SIZES, isFullStamp, stampStyle } from '@/lib/stamps';
+import { STAMP_CORNERS, STAMP_IMAGE_SIZES, STAMP_SIZES, isFullStamp, stampStyle } from '@/lib/stamps';
 import { Button, buttonStyles } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
 import { Select } from '@/components/ui/select';
@@ -13,14 +14,26 @@ import { ImageUploader } from '@/components/admin/image-uploader';
 import { cn } from '@/lib/cn';
 import { ProductImage } from '@/components/product-image';
 
-/** เพิ่ม/แก้ไขสติกเกอร์ — มีตัวอย่างสด: ตราซ้อนบนรูปสินค้าจำลอง ตามมุม/ขนาดที่เลือก */
-export function StampForm({ stamp, sampleImage }: { stamp?: Stamp; sampleImage?: string | null }) {
+/** เพิ่ม/แก้ไขสติกเกอร์ — มีตัวอย่างสด: ตราซ้อนบนรูปสินค้าจำลอง ตามมุม/ขนาด/ชิดขอบที่เลือก */
+const noSubscribe = () => () => {};
+
+/**
+ * `draft` = มาจากหน้าออกแบบ: เติมชื่อ/รูป/ตำแหน่งจากร่าง (ยังไม่บันทึกจนกดเพิ่ม) · ยกเลิกกลับหน้าออกแบบ
+ * ร่างอยู่ใน sessionStorage อ่านได้หลัง hydrate → key เปลี่ยน ฟอร์มเริ่มใหม่ด้วยค่าจากร่าง
+ */
+export function StampForm(props: { stamp?: Stamp; sampleImage?: string | null; draft?: boolean }) {
+  const raw = useSyncExternalStore(noSubscribe, () => (props.draft && !props.stamp ? sessionStorage.getItem(STAMP_DRAFT_KEY) : null), () => null);
+  const fromDraft = useMemo(() => parseStampDraft(raw), [raw]);
+  return <StampFormBody key={fromDraft ? 'draft' : 'form'} {...props} fromDraft={fromDraft} />;
+}
+
+function StampFormBody({ stamp, sampleImage, draft = false, fromDraft }: { stamp?: Stamp; sampleImage?: string | null; draft?: boolean; fromDraft: StampDraft | null }) {
   const [state, action, pending] = useActionState<FormState, FormData>(saveStamp, {});
   const errors = state.errors ?? {};
   const v = state.values ?? {};
-  const [image, setImage] = useState<string | null>(stamp?.image ?? null);
-  const [corner, setCorner] = useState<StampCorner>((v.corner as StampCorner) ?? stamp?.corner ?? 'bottom-right');
-  const [size, setSize] = useState<number>(Number(v.size ?? stamp?.size ?? 14));
+  const [image, setImage] = useState<string | null>(stamp?.image ?? fromDraft?.image ?? null);
+  const [corner, setCorner] = useState<StampCorner>((v.corner as StampCorner) ?? stamp?.corner ?? fromDraft?.corner ?? 'bottom-right');
+  const [size, setSize] = useState<number>(Number(v.size ?? stamp?.size ?? fromDraft?.size ?? 14));
   const [applyAll, setApplyAll] = useState(state.values ? v.applyAll === 'on' : (stamp?.applyAll ?? false));
   // ตัวอย่าง 4:3 เท่ารูปบนการ์ดสินค้าเสมอ · จอ xl สูงพอดีถึงขอบล่างคอลัมน์ซ้าย (dropdown ขนาด) → กว้างขยายไปทางซ้ายเอง (พี่ต่อ 2026-12-12)
   // จอ lg (1024–1279) คงกว้าง 300 — ขยายแล้วคอลัมน์ตำแหน่งแคบจนปุ่ม 4 ช่องอ่านไม่ออก
@@ -50,7 +63,7 @@ export function StampForm({ stamp, sampleImage }: { stamp?: Stamp; sampleImage?:
       {/* ซ้าย = ข้อมูลตรา เรียงบนลงล่าง · ขวา = ตัวอย่าง + ตำแหน่ง (เลือกแล้วเห็นผลทันทีข้าง ๆ) — คำอธิบายเท่าที่จำเป็น พี่ต่อไม่ชอบรก */}
       <div ref={leftRef} className="flex flex-col gap-5">
         <Field label="ชื่อ" htmlFor="stamp-name" error={errors.name} required>
-          <input id="stamp-name" name="name" defaultValue={v.name ?? stamp?.name ?? ''} aria-invalid={Boolean(errors.name)} required />
+          <input id="stamp-name" name="name" defaultValue={v.name ?? stamp?.name ?? fromDraft?.name ?? ''} aria-invalid={Boolean(errors.name)} required />
         </Field>
 
         {/* รูปตรา | [ตำแหน่ง → ขนาด] ต่อกันในคอลัมน์ขวา (พี่ต่อ 2026-12-12 · ลำดับจัดด้วยการลากในหน้ารายการ) */}
@@ -59,12 +72,12 @@ export function StampForm({ stamp, sampleImage }: { stamp?: Stamp; sampleImage?:
             <p className="text-sm font-medium text-ink">
               <span className="mr-0.5 text-danger-ink">*</span>รูปสติกเกอร์
             </p>
-            <ImageUploader initial={stamp?.image ? [stamp.image] : []} max={1} name="image" fit="contain" kind="stamp" hint={
+            <ImageUploader initial={stamp?.image ? [stamp.image] : fromDraft ? [fromDraft.image] : []} max={1} name="image" fit="contain" kind="stamp" hint={
                 <>
                   PNG พื้นโปร่ง
                   <br />
                   {/* มุม: ใหญ่สุด 30% ของแกลเลอรีหน้าสินค้า (~540px คอม · ~440px มือถือ จอ 3x) ≈ 400px จริง · แถบ: กว้างเต็มแกลเลอรีจอ 2x (สัดส่วนเท่าแถบตัวอย่าง 12.12) */}
-                  {isFullStamp(corner) ? 'แนะนำ 1200 × 176 px' : 'แนะนำกว้าง 400 px ขึ้นไป'}
+                  {isFullStamp(corner) ? `แนะนำ ${STAMP_IMAGE_SIZES.strip.width} × ${STAMP_IMAGE_SIZES.strip.height} px` : `แนะนำกว้าง ${STAMP_IMAGE_SIZES.badge.width} px ขึ้นไป`}
                 </>
               } onChange={(imgs) => setImage(imgs[0] ?? null)} />
             {errors.image && <p className="text-xs text-danger-ink">{errors.image}</p>}
@@ -130,7 +143,7 @@ export function StampForm({ stamp, sampleImage }: { stamp?: Stamp; sampleImage?:
           </label>
         </div>
         <div className="ml-auto flex gap-2">
-          <Link href="/admin/stamps" className={buttonStyles({ variant: 'secondary' })}>
+          <Link href={draft && !stamp ? '/admin/assistant' : '/admin/stamps'} className={buttonStyles({ variant: 'secondary' })}>
             ยกเลิก
           </Link>
           <Button type="submit" disabled={pending}>

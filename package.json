@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "vercel-build": "npm run db:migrate && npm run db:seed-demo && npm run giffarine:fix-fda && next build",
+    "vercel-build": "npm run db:migrate && npm run db:seed-demo && npm run giffarine:fix-fda && npm run stamps:margin && next build",
     "start": "next start",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
@@ -22,6 +22,7 @@
     "giffarine:import": "tsx --env-file-if-exists=.env.local scripts/import-giffarine.ts",
     "data:check": "tsx --env-file-if-exists=.env.local scripts/check-data.ts",
     "giffarine:fix-fda": "tsx --env-file-if-exists=.env.local scripts/fix-fda-numbers.ts",
+    "stamps:margin": "tsx --env-file-if-exists=.env.local scripts/stamp-margin.ts",
     "e2e": "node e2e/run-all.js"
   },
   "dependencies": {

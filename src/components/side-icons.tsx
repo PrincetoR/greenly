@@ -478,7 +478,7 @@ function autoIcon(name: CategoryIconName): ReactNode {
 }
 
 /** เมนูที่ใช้ไอคอนหมวดหมู่ตัวเดียวกัน — บทความ = หนังสือเปิด (พี่ต่อ 2026-12-10: ลองกระดาษ ตัวหนังสือล้วน ปากกา แล้วไม่เอา) */
-const SAME_AS: Record<string, CategoryIconName> = { articles: 'book-open', theme: 'palette' };
+const SAME_AS: Record<string, CategoryIconName> = { articles: 'book-open', assistant: 'pencil', theme: 'palette' };
 
 export function SideIcon({ name: asked }: { name: string }) {
   const name = SAME_AS[asked] ?? asked;

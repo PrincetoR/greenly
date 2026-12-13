@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { cleanTheme, contrast, DEFAULT_THEME, normalizeHex, THEME_TOKENS, themeCss } from './theme';
+import { cleanTheme, contrast, DEFAULT_THEME, MEDIA_COLOR_TOKENS, mediaTone, normalizeHex, THEME_TOKENS, themeCss } from './theme';
 
 test('ค่าเริ่มต้นตรงกับ :root ใน globals.css', () => {
   const css = readFileSync(new URL('../app/globals.css', import.meta.url), 'utf8');
@@ -28,6 +28,17 @@ test('เก็บเฉพาะสีที่เปลี่ยน · ไม�
   const css = themeCss({ 'aqua-splash': '#123456' });
   assert.match(css, /^html:root\{--aqua-splash:#123456;/);
   assert.match(css, /--brand-soft:color-mix/);
+});
+
+test('สีสื่อโฆษณา: ตัวอักษรเข้มอ่านบนพื้นอ่อนได้ · พื้นอ่อนสว่างกว่าพื้นทึบ · เฉดเดียวกัน', () => {
+  for (const hex of [...MEDIA_COLOR_TOKENS.map((t) => t.value), DEFAULT_THEME.danger, DEFAULT_THEME['aqua-splash']]) {
+    const t = mediaTone(hex);
+    assert.equal(t.solid, hex);
+    assert.ok(contrast(t.ink, t.soft) >= 4.5, `${hex} ink ${t.ink} บน ${t.soft}`);
+    assert.ok(contrast(t.soft, '#ffffff') < contrast(t.solid, '#ffffff'), `${hex} soft`);
+  }
+  assert.equal(mediaTone('#eccf75').onSolid, mediaTone('#eccf75').ink, 'เหลืองสว่าง ตัวอักษรขาวจม ใช้สีเข้ม');
+  assert.equal(mediaTone('#ff8399').onSolid, '#ffffff');
 });
 
 test('contrast ตาม WCAG', () => {

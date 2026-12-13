@@ -37,13 +37,14 @@ const ids = (x: { id: string } | null) => (x ? [x.id] : []);
 /* ---------- ตราบนรูป ----------
  * โลโก้ Giffarine ตามที่ลูกค้าบรีฟ (ค่าเริ่มต้น ใช้กับทุกสินค้า) — ไฟล์ต้นฉบับจากเว็บทางการ giffarine.com (โลโก้ขาวพื้นโปร่ง สำหรับ header สี)
  * เก็บคู่กันที่ public/seed/giffarine-logo-white.png · ไฟล์ที่ใช้จริง (stamp-giffarine-blue.png) = โลโก้เดิมเปลี่ยนเป็นสี #5C88DA ไม่มีพื้นหลัง (พี่ต่อสั่ง 2026-12-09)
+ * `-2.png` = เว้นขอบโปร่งใส 1/8 ของภาพในตัว (2026-12-14 สติกเกอร์วางชิดขอบรูป ระยะห่างมาจากภาพ) — ขนาด 30 = โลโก้ 22.5% ห่างขอบ 3.75%
  * เครื่องหมายการค้าเป็นของ Giffarine · ลูกค้าส่งไฟล์ของจริงมาแล้ว เปลี่ยนรูปที่หน้า /admin/stamps */
 // ตัวเลือกเพิ่ม 3 แบบ (ไม่ใช้กับทุกสินค้า — เลือกรายสินค้า): ขาวล้วน · พื้นน้ำเงิน Giffarine ตัวหนังสือขาว · พื้นขาวตัวหนังสือน้ำเงิน
 export const stamps: Stamp[] = [
-  { id: 's-giffarine', name: 'โลโก้ Giffarine', image: '/seed/stamp-giffarine-blue.png', corner: 'bottom-right', size: 24, applyAll: true, active: true, sortOrder: 10 },
-  { id: 's-giffarine-white', name: 'โลโก้ Giffarine (สีขาว)', image: '/seed/stamp-giffarine-white.png', corner: 'bottom-right', size: 24, applyAll: false, active: true, sortOrder: 11 },
-  { id: 's-giffarine-on-blue', name: 'โลโก้ Giffarine (พื้นน้ำเงิน ตัวหนังสือขาว)', image: '/seed/stamp-giffarine-on-blue.png', corner: 'bottom-right', size: 24, applyAll: false, active: true, sortOrder: 12 },
-  { id: 's-giffarine-on-white', name: 'โลโก้ Giffarine (พื้นขาว ตัวหนังสือน้ำเงิน)', image: '/seed/stamp-giffarine-on-white.png', corner: 'bottom-right', size: 24, applyAll: false, active: true, sortOrder: 13 },
+  { id: 's-giffarine', name: 'โลโก้ Giffarine', image: '/seed/stamp-giffarine-blue-2.png', corner: 'bottom-right', size: 30, applyAll: true, active: true, sortOrder: 10 },
+  { id: 's-giffarine-white', name: 'โลโก้ Giffarine (สีขาว)', image: '/seed/stamp-giffarine-white-2.png', corner: 'bottom-right', size: 30, applyAll: false, active: true, sortOrder: 11 },
+  { id: 's-giffarine-on-blue', name: 'โลโก้ Giffarine (พื้นน้ำเงิน ตัวหนังสือขาว)', image: '/seed/stamp-giffarine-on-blue-2.png', corner: 'bottom-right', size: 30, applyAll: false, active: true, sortOrder: 12 },
+  { id: 's-giffarine-on-white', name: 'โลโก้ Giffarine (พื้นขาว ตัวหนังสือน้ำเงิน)', image: '/seed/stamp-giffarine-on-white-2.png', corner: 'bottom-right', size: 30, applyAll: false, active: true, sortOrder: 13 },
   // ตัวอย่างแถบโปรแบบ Shopee (12.12 · ส่งฟรี · ส่วนลด) เต็มแถวล่างของรูป — ให้ลูกค้าเห็นว่าใช้ทำแถบแคมเปญได้ (พี่ต่อ 2026-12-11)
   { id: 's-promo-1212', name: 'แถบโปร 12.12 ส่งฟรี ส่วนลด (ตัวอย่าง)', image: '/seed/stamp-promo-1212.png', corner: 'bottom-full', size: 24, applyAll: false, active: true, sortOrder: 50 },
 ];

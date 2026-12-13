@@ -4,6 +4,30 @@
  * pure: ไม่ import อะไร ใช้ได้ทั้ง server/client/test
  */
 
+/**
+ * สีสื่อโฆษณา = สีพื้นทึบโทนพาสเทล สว่างเท่าสีหลักฟ้า/ชมพูของเว็บ (OKLCH L ~0.78 · ตัวอักษรขาวบนพื้นได้แบบสติกเกอร์ 12.12)
+ * พื้นอ่อนและตัวอักษรเข้มของแต่ละสีคิดจากสีนี้ด้วย `mediaTone()` — แก้สีเดียวแล้วชุดตามกันเอง
+ * `use` = หมวดสินค้า Giffarine ที่ควรใช้สีนี้ (หลังบ้าน "ออกแบบ" หยิบสีตามหมวด) · ฟ้าและชมพูของเว็บอยู่ใน `SITE_MEDIA`
+ * (พี่ต่อ 2026-12-14: ชุดเดิมเข้มกว่าโทนเว็บ — เปลี่ยนเป็นชุดนี้)
+ */
+export const MEDIA_COLOR_TOKENS = [
+  { key: 'media-lavender', group: 'media', label: 'ม่วงลาเวนเดอร์', use: 'แต่งหน้า · น้ำหอม · ของใหม่', value: '#c1a9ee' },
+  { key: 'media-blue', group: 'media', label: 'ฟ้าบลูเบลล์', use: 'ระงับกลิ่นกาย · ดูแลเส้นผม · ของใช้ในบ้าน', value: '#93baed' },
+  { key: 'media-mint', group: 'media', label: 'เขียวมิ้นต์', use: 'ดูแลช่องปาก · อาบน้ำและดูแลผิวกาย', value: '#7ad6b7' },
+  { key: 'media-matcha', group: 'media', label: 'เขียวใบชา', use: 'สมุนไพร · เกษตร · มัทฉะ', value: '#a6cc80' },
+  { key: 'media-butter', group: 'media', label: 'เหลืองนวล', use: 'อาหารเสริม · แม่และเด็ก', value: '#eccf75' },
+  { key: 'media-peach', group: 'media', label: 'ส้มพีช', use: 'อาหารและขนม', value: '#f0ad7f' },
+  { key: 'media-latte', group: 'media', label: 'น้ำตาลลาเต้', use: 'กาแฟ', value: '#cbaa8e' },
+] as const satisfies readonly ThemeTokenDef[];
+
+/** สีของเว็บที่ใช้เป็นสีสื่อโฆษณาด้วย (แก้ที่กลุ่มสีหลัก/สีแดง) — สติกเกอร์ 12.12 ใช้คู่นี้ */
+export const SITE_MEDIA = [
+  { key: 'danger', label: 'ชมพู (สีแดงของเว็บ)', use: 'ลิปและริมฝีปาก · ดูแลผิวหน้า · ส่วนลดและโปรโมชัน' },
+  { key: 'aqua-splash', label: 'ฟ้าอควา (สีหลัก)', use: 'เครื่องดื่ม · ส่งฟรี · ภาพรวมร้าน' },
+] as const satisfies readonly { key: string; label: string; use: string }[];
+
+export type MediaKey = (typeof MEDIA_COLOR_TOKENS)[number]['key'];
+
 export const THEME_TOKENS = [
   { key: 'aqua-splash', group: 'brand', label: 'สีหลัก', use: 'แถบบนสุด ปุ่มหลัก ปุ่มใส่ตะกร้า วงกลมไอคอน เส้นใต้เมนู', value: '#85cfd1' },
   { key: 'aqua-deep', group: 'brand', label: 'สีหลักเข้ม', use: 'ลิงก์ "ดูทั้งหมด" และตัวอักษรตอนชี้', value: '#4aaeb3' },
@@ -30,6 +54,8 @@ export const THEME_TOKENS = [
   { key: 'info-soft', group: 'other', label: 'สีข้อมูลพื้นหลัง', use: 'ป้ายข้อมูล กล่องแจ้งทั่วไป', value: '#eaf3f9' },
   { key: 'info', group: 'other', label: 'สีข้อมูลตัวอักษร', use: 'ข้อความในป้ายข้อมูล', value: '#446986', pair: { on: 'info-soft', label: 'บนสีข้อมูลพื้นหลัง' } },
   { key: 'star', group: 'other', label: 'ดาวรีวิว', use: 'ดาวที่เติมแล้วในหน้าสินค้า', value: '#f5b400' },
+
+  ...MEDIA_COLOR_TOKENS,
 ] as const satisfies readonly ThemeTokenDef[];
 
 interface ThemeTokenDef {
@@ -43,7 +69,7 @@ interface ThemeTokenDef {
   pair?: { on: string; label: string };
 }
 
-export type ThemeGroup = 'brand' | 'surface' | 'text' | 'danger' | 'ok' | 'other';
+export type ThemeGroup = 'brand' | 'media' | 'surface' | 'text' | 'danger' | 'ok' | 'other';
 export type ThemeKey = (typeof THEME_TOKENS)[number]['key'];
 /** ค่าที่ร้านตั้งไว้ — เก็บเฉพาะตัวที่ต่างจากค่าเริ่มต้น */
 export type ThemeColors = Partial<Record<ThemeKey, string>>;
@@ -55,6 +81,7 @@ export const THEME_GROUPS: { id: ThemeGroup; title: string }[] = [
   { id: 'danger', title: 'สีแดง' },
   { id: 'ok', title: 'สีเขียว' },
   { id: 'other', title: 'สีอื่น ๆ' },
+  { id: 'media', title: 'สีสื่อโฆษณา' },
 ];
 
 export const DEFAULT_THEME = Object.fromEntries(THEME_TOKENS.map((t) => [t.key, t.value])) as Record<ThemeKey, string>;
@@ -135,4 +162,66 @@ export function themeStyle(theme: ThemeColors): Record<string, string> {
         return [d.slice(0, i), d.slice(i + 1)];
       }),
   );
+}
+
+/* ---------- ชุดสีของสีสื่อโฆษณา (OKLCH) ---------- */
+
+type Oklch = [l: number, c: number, h: number];
+
+function toOklch(hex: string): Oklch {
+  const lin = [1, 3, 5].map((i) => {
+    const v = Number.parseInt(hex.slice(i, i + 2), 16) / 255;
+    return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  });
+  const [r, g, b] = lin;
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  const L = 0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s;
+  const A = 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s;
+  const B = 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s;
+  return [L, Math.hypot(A, B), ((Math.atan2(B, A) * 180) / Math.PI + 360) % 360];
+}
+
+function fromOklch([L, C, H]: Oklch): string {
+  const a = C * Math.cos((H * Math.PI) / 180);
+  const b = C * Math.sin((H * Math.PI) / 180);
+  const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;
+  const m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3;
+  const s = (L - 0.0894841775 * a - 1.291485548 * b) ** 3;
+  const rgb = [
+    4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+    -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+    -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s,
+  ];
+  return `#${rgb
+    .map((v) => {
+      const c = Math.min(1, Math.max(0, v));
+      const e = c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055;
+      return Math.round(e * 255).toString(16).padStart(2, '0');
+    })
+    .join('')}`;
+}
+
+export interface MediaTone {
+  /** พื้นทึบ (ค่าที่ตั้งไว้) */
+  solid: string;
+  /** พื้นอ่อนเฉดเดียวกัน — แบบช่อง "ส่วนลด" ของสติกเกอร์ 12.12 */
+  soft: string;
+  /** ตัวอักษร/ไอคอนบนพื้นอ่อน */
+  ink: string;
+  /** ตัวอักษรบนพื้นทึบ — ขาวตามกฎเว็บ ยกเว้นพื้นสว่างจนขาวจม (เหลือง) ใช้ ink */
+  onSolid: string;
+}
+
+/**
+ * พื้นอ่อน/ตัวอักษรเข้มจากสีพื้นทึบ — เฉด (hue) เดียวกัน ปรับแค่ความสว่าง ให้ทั้งชุดดูเป็นสีเดียว
+ * ตัวอักษรเข้มบนพื้นอ่อนต้องอ่านได้ ≥ 4.5:1 (มี test)
+ */
+export function mediaTone(hex: string): MediaTone {
+  const solid = normalizeHex(hex) ?? '#85cfd1';
+  const [, c, h] = toOklch(solid);
+  const soft = fromOklch([0.955, Math.min(c, 0.028), h]);
+  const ink = fromOklch([0.5, Math.min(c + 0.03, 0.13), h]);
+  return { solid, soft, ink, onSolid: contrast('#ffffff', solid) >= 1.6 ? '#ffffff' : ink };
 }

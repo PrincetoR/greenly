@@ -40,6 +40,7 @@ export function Select({
   autoSubmit,
   className,
   menuClassName,
+  grow = false,
   'aria-label': ariaLabel,
   'aria-invalid': ariaInvalid,
 }: {
@@ -63,6 +64,8 @@ export function Select({
   autoSubmit?: boolean;
   className?: string;
   menuClassName?: string;
+  /** เมนูยาวเท่ารายการทั้งหมดถ้าที่บนจอพอ (ไม่มีแถบเลื่อน) · ที่ไม่พอค่อยเลื่อน — ค่าเริ่มต้นสูงสุด 288px */
+  grow?: boolean;
   'aria-label'?: string;
   'aria-invalid'?: boolean;
 }) {
@@ -72,7 +75,7 @@ export function Select({
   const current = options.find((o) => o.value === val);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
-  const [pos, setPos] = useState<{ top?: number; bottom?: number; left?: number; right?: number; width: number } | null>(null);
+  const [pos, setPos] = useState<{ top?: number; bottom?: number; left?: number; right?: number; width: number; maxHeight?: number } | null>(null);
   const btnRef = useRef<HTMLButtonElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
   const hiddenRef = useRef<HTMLInputElement>(null);
@@ -104,13 +107,17 @@ export function Select({
       const btn = btnRef.current;
       if (!btn) return;
       const r = btn.getBoundingClientRect();
-      const h = listRef.current?.offsetHeight ?? 0;
+      const list = listRef.current;
+      // grow: วัดความสูงจริงของรายการทั้งหมด (scrollHeight ไม่ถูกตัดด้วย max-height) + ขอบบนล่าง
+      const h = grow && list ? list.scrollHeight + 2 : (list?.offsetHeight ?? 0);
       const below = window.innerHeight - r.bottom;
       const up = h + 8 > below && r.top > below;
       setPos({
         ...(up ? { bottom: window.innerHeight - r.top + 4 } : { top: r.bottom + 4 }),
         ...(align === 'end' ? { right: window.innerWidth - r.right } : { left: r.left }),
         width: r.width,
+        // เว้นขอบจอ 8px · ที่ไม่พอ = เลื่อนในเมนู
+        ...(grow && { maxHeight: Math.max(160, Math.min(h, (up ? r.top : below) - 12)) }),
       });
     };
     place();
@@ -121,7 +128,7 @@ export function Select({
       window.removeEventListener('scroll', place, true);
       window.removeEventListener('resize', place);
     };
-  }, [open, align]);
+  }, [open, align, grow]);
 
   // ปิดเมื่อคลิกนอกปุ่ม/เมนู (เมนูอยู่ใน portal เลยต้องเช็คทั้งสอง ref)
   useEffect(() => {
