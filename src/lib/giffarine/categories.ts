@@ -21,7 +21,8 @@ export const GIFFARINE_CATEGORIES: { key: GiffarineCategoryKey; name: string; ic
   { key: 'face', name: 'ดูแลผิวหน้า', icon: 'sparkles' },
   { key: 'makeup', name: 'แต่งหน้า', icon: 'wand-sparkles' },
   { key: 'lips', name: 'ลิปและริมฝีปาก', icon: 'heart' },
-  { key: 'body', name: 'อาบน้ำและดูแลผิวกาย', icon: 'droplets' },
+  // พี่ต่อเปลี่ยนชื่อในหลังบ้าน 2026-12-14
+  { key: 'body', name: 'ดูแลผิวกาย', icon: 'droplets', formerly: 'อาบน้ำและดูแลผิวกาย' },
   { key: 'fragrance', name: 'น้ำหอม', icon: 'spray-can', formerly: 'น้ำหอมและระงับกลิ่นกาย' },
   { key: 'deodorant', name: 'ระงับกลิ่นกาย', icon: 'feather' },
   { key: 'hair', name: 'ดูแลเส้นผม', icon: 'scissors' },

@@ -117,7 +117,7 @@ function ThemePreview({ colors }: { colors: Record<ThemeKey, string> }) {
       </div>
       <div className="flex items-center gap-3 border-b border-line bg-surface px-3 py-2">
         <span className="text-lg font-bold tracking-tight text-brand">
-          LO<span className="text-logo-accent">GO</span>
+          LOGO
         </span>
         <span className="relative text-xs font-medium">
           สินค้า

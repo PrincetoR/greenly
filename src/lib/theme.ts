@@ -16,7 +16,7 @@ export const MEDIA_COLOR_TOKENS = [
   { key: 'media-sakura', group: 'media', label: 'ชมพูซากุระ', use: 'ลิปและริมฝีปาก · ดูแลผิวหน้า · ส่วนลดและโปรโมชัน', value: '#ff8399' },
   { key: 'media-lavender', group: 'media', label: 'ม่วงลาเวนเดอร์', use: 'แต่งหน้า · น้ำหอม · ของใหม่', value: '#c1a9ee' },
   { key: 'media-blue', group: 'media', label: 'ฟ้าบลูเบลล์', use: 'ระงับกลิ่นกาย · ดูแลเส้นผม · ของใช้ในบ้าน', value: '#93baed' },
-  { key: 'media-mint', group: 'media', label: 'เขียวมิ้นต์', use: 'ดูแลช่องปาก · อาบน้ำและดูแลผิวกาย', value: '#7ad6b7' },
+  { key: 'media-mint', group: 'media', label: 'เขียวมิ้นต์', use: 'ดูแลช่องปาก · ดูแลผิวกาย', value: '#7ad6b7' },
   { key: 'media-matcha', group: 'media', label: 'เขียวใบชา', use: 'สมุนไพร · เกษตร · มัทฉะ', value: '#a6cc80' },
   { key: 'media-butter', group: 'media', label: 'เหลืองนวล', use: 'อาหารเสริม · แม่และเด็ก', value: '#eccf75' },
   { key: 'media-peach', group: 'media', label: 'ส้มพีช', use: 'อาหารและขนม', value: '#f0ad7f' },

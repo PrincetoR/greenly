@@ -123,18 +123,9 @@ export function ShopHeader({
         {/* เมนูต่อจากโลโก้เลย — เดิมยืดตามความกว้างแผงหมวดหมู่ พอชื่อร้านสั้นจะเหลือช่องว่างกว้าง (พี่ต่อ 2026-12-09) */}
         <nav aria-label="เมนูหลัก" className={cn('flex min-w-0 items-center', (isStaff || previewAdmin) && 'flex-1')}>
           <div className="flex min-w-0 items-center md:gap-5">
-            {/* โลโก้สองเฉด โดยเน้นสองตัวท้ายของชื่อร้าน */}
+            {/* โลโก้สีเข้มสีเดียว (พี่ต่อ 2026-12-14 — เลิกเน้นสองตัวท้ายเป็น aqua) */}
             <Link href="/" className="flex min-w-0 items-center text-3xl font-bold tracking-tight text-brand">
-              <span className="truncate">
-                {storeName.length > 3 ? (
-                  <>
-                    {storeName.slice(0, -2)}
-                    <span className="text-logo-accent">{storeName.slice(-2)}</span>
-                  </>
-                ) : (
-                  storeName
-                )}
-              </span>
+              <span className="truncate">{storeName}</span>
             </Link>
             <NavLink item={NAV[0]} pathname={pathname} className="hidden shrink-0 md:block" />
           </div>

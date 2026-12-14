@@ -7,7 +7,7 @@
  *   npm run config:sync -- --apply --prune   # + ลบสติกเกอร์ที่มีเฉพาะปลายทาง
  *
  * สิ่งที่คัดลอก: สติกเกอร์ทั้งหมด (id เดียวกัน) · documents homepage (โฆษณา) / settings (ตั้งค่าร้าน) / theme (สีเว็บไซต์)
- *   · หมวดหมู่ (ไอคอน · ลำดับ · เปิดปิด · รูป จับด้วย slug) · สินค้า (สินค้าแนะนำ + สติกเกอร์รายสินค้า จับด้วยรหัสสินค้า)
+ *   · หมวดหมู่ (ไอคอน · ลำดับ · เปิดปิด · รูป จับด้วย slug · ไม่เจอ = จับจากสินค้าในหมวด แล้วเปลี่ยนชื่อ/slug ตามเครื่อง) · สินค้า (สินค้าแนะนำ + สติกเกอร์รายสินค้า จับด้วยรหัสสินค้า)
  * ไม่แตะ: สินค้า/ราคา/สต็อก · โปรโมชัน · บทความ · ออเดอร์ · ผู้ใช้ · env ของ Vercel
  * รูปที่ชี้ /uploads/ อยู่ในเครื่องเท่านั้น เว็บจริงเปิดไม่เห็น → ไม่คัดลอกช่องนั้น (แจ้งให้อัปโหลดผ่านหลังบ้าน)
  */
@@ -54,8 +54,8 @@ async function main() {
     q(dst, 'select * from stamps order by sort_order'),
     q(src, "select name, data from documents where name in ('homepage', 'settings', 'theme')"),
     q(dst, "select name, data from documents where name in ('homepage', 'settings', 'theme')"),
-    q(src, 'select sku, featured, stamp_ids from products'),
-    q(dst, 'select id, sku, name, featured, stamp_ids from products'),
+    q(src, 'select sku, featured, stamp_ids, category_id from products'),
+    q(dst, 'select id, sku, name, featured, stamp_ids, category_id from products'),
   ]);
 
   const client = await dst.connect();
@@ -68,11 +68,29 @@ async function main() {
     // ---------- หมวดหมู่ (จับด้วย slug — id ในเครื่องกับเว็บจริงอาจไม่ตรงกัน) ----------
     const dCatBySlug = new Map(dCats.map((c) => [c.slug, c]));
     const catId = new Map<string, string>(); // id ในเครื่อง → id ปลายทาง
+    // หมวดที่เปลี่ยนชื่อในเครื่อง (slug เปลี่ยนตาม) จับคู่ด้วยสินค้าที่อยู่ในหมวด — ต้องตรงกันเกินครึ่ง
+    const skusOf = (rows: Row[], id: unknown) => new Set(rows.filter((p) => p.category_id === id).map((p) => p.sku));
+    const bySlug = new Set(sCats.map((c) => c.slug));
+    const byProducts = (c: Row) => {
+      const mine = skusOf(sProds, c.id);
+      let best: Row | undefined;
+      let hit = 0;
+      for (const d of dCats) {
+        if (bySlug.has(d.slug)) continue;
+        const n = [...skusOf(dProds, d.id)].filter((sku) => mine.has(sku)).length;
+        if (n > hit) [best, hit] = [d, n];
+      }
+      return best && hit * 2 > mine.size ? best : undefined;
+    };
     for (const c of sCats) {
-      const d = dCatBySlug.get(c.slug);
+      const d = dCatBySlug.get(c.slug) ?? byProducts(c);
       if (!d) {
         warns.push(`หมวด "${c.name}" ไม่มีบนปลายทาง — ข้าม`);
         continue;
+      }
+      if (d.slug !== c.slug) {
+        changes.push(`หมวด "${d.name}": เปลี่ยนชื่อเป็น "${c.name}" (URL หมวดเปลี่ยนตาม)`);
+        await write('update categories set name = $2, slug = $3 where id = $1', [d.id, c.name, c.slug]);
       }
       catId.set(c.id as string, d.id as string);
       const image = local(c.image) ? d.image : c.image;
