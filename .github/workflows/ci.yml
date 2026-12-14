@@ -1,0 +1,44 @@
+# ตรวจทุก push/PR: lint · typecheck · unit test · migrate กับ Postgres จริง · build
+# e2e ยังไม่อยู่ใน CI (ต้องมี dev server + Chrome) — รันในเครื่องด้วย npm run e2e
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: ecommerce
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres -d ecommerce"
+          --health-interval 2s --health-timeout 3s --health-retries 30
+    env:
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/ecommerce
+      # ค่าทดสอบเท่านั้น — production ตั้งใน Vercel
+      SESSION_SECRET: ci-only-secret-0123456789abcdef0123456789abcdef
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      # migration ต้องรันบน DB เปล่าได้ และ schema.ts ต้องตรงกับไฟล์ใน drizzle/ (ลืม db:generate = fail)
+      - run: npm run db:migrate
+      - name: schema ตรงกับ migration
+        run: npx drizzle-kit generate --name ci-check && git diff --exit-code --stat drizzle/ && test -z "$(git status --porcelain drizzle/)"
+      - run: npm run seed
+      - run: npm run build
