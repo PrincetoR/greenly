@@ -12,8 +12,8 @@
  * ชมพูซากุระ/ฟ้าอควา ตั้งต้นเท่าชมพู/ฟ้าของเว็บ แต่เป็นสีของตัวเอง แก้แยกจากสีเว็บได้ (พี่ต่อ 2026-12-14)
  */
 export const MEDIA_COLOR_TOKENS = [
-  { key: 'media-sakura', group: 'media', label: 'ชมพูซากุระ', use: 'ลิปและริมฝีปาก · ดูแลผิวหน้า · ส่วนลดและโปรโมชัน', value: '#ff8399' },
   { key: 'media-aqua', group: 'media', label: 'ฟ้าอควา', use: 'เครื่องดื่ม · ส่งฟรี · ภาพรวมร้าน', value: '#85cfd1' },
+  { key: 'media-sakura', group: 'media', label: 'ชมพูซากุระ', use: 'ลิปและริมฝีปาก · ดูแลผิวหน้า · ส่วนลดและโปรโมชัน', value: '#ff8399' },
   { key: 'media-lavender', group: 'media', label: 'ม่วงลาเวนเดอร์', use: 'แต่งหน้า · น้ำหอม · ของใหม่', value: '#c1a9ee' },
   { key: 'media-blue', group: 'media', label: 'ฟ้าบลูเบลล์', use: 'ระงับกลิ่นกาย · ดูแลเส้นผม · ของใช้ในบ้าน', value: '#93baed' },
   { key: 'media-mint', group: 'media', label: 'เขียวมิ้นต์', use: 'ดูแลช่องปาก · อาบน้ำและดูแลผิวกาย', value: '#7ad6b7' },

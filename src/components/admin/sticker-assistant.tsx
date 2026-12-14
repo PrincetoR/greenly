@@ -55,6 +55,7 @@ export function StickerAssistant({ theme, canCreate = false, sample, formLink }:
   const placement = { corner, size };
   const colors = resolveTheme(theme);
   // โทนสีเลือกตามหมวดสินค้า — ชื่อหมวดอยู่ในตัวเลือกเลย ไม่ต้องไปเปิดหน้าสีเว็บไซต์ดู
+  // ลำดับตามสีสื่อโฆษณา (ฟ้าอควาก่อน) แต่ค่าเริ่มต้นเป็นชมพูซากุระ (พี่ต่อ 2026-12-14)
   const tones = MEDIA_COLOR_TOKENS.map(({ key, label, use }) => ({ value: key, label: `${label} — ${use}`, icon: <Dot colors={[colors[key]]} /> }));
   const segments = stickerSegments(text, style);
   const blocks = stickerBlocks(theme, tone, segments);
