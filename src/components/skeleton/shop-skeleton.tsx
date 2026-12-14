@@ -7,7 +7,7 @@ import { FilledGrid } from '@/components/shop/filled-grid';
 import { Section } from '@/components/shop/section';
 import { PROMO_SORT_OPTIONS, SORT_OPTIONS } from '@/components/shop/sort-options';
 import { Select } from '@/components/ui/select';
-import { CAT_COLS, PROMO_COLS, gridCell, pageFillers } from '@/lib/grid-cell';
+import { CAT_COLS, PROMO_COLS, gridCell, pageCounts, pageFillers } from '@/lib/grid-cell';
 import { Bone, BoneCard, productCards, times } from './parts';
 import { COLLECTIONS } from '@/lib/catalog/collections';
 import { slugify } from '@/lib/validation/common';
@@ -24,7 +24,7 @@ export type SkeletonCategory = { name: string; icon: CategoryIconName | null };
 /** แถวเลื่อนตัวเดียวกับหน้าจริง จุดบอกหน้าและระยะใต้แถวจึงตรงกันเองทุกจอ */
 function Rail({ label, gridClassName, cols, items }: { label: string; gridClassName: string; cols: typeof CAT_COLS; items: React.ReactNode[] }) {
   return (
-    <HScroller ariaLabel={label} gridClassName={gridClassName}>
+    <HScroller ariaLabel={label} gridClassName={gridClassName} pages={pageCounts(items.length, cols)}>
       {items.map((item, i) => (
         <div key={i} className="hs-cell h-full" style={gridCell(i, cols)}>
           {item}
@@ -68,15 +68,16 @@ function Home({ categories }: { categories: string[] }) {
       {/* Flash Sale — โครงเดียวกับ FlashSale (หัวการ์ดชมพูอ่อน + แถวเดียว 3/4/6 ช่อง) */}
       <section className="mx-auto mt-10 max-w-6xl px-4">
         <div className="rounded-card border border-line bg-surface">
-          <div className="flex items-center justify-between gap-3 rounded-t-card bg-linear-to-r from-accent-soft via-accent-soft/60 to-surface px-4 py-3 sm:px-5">
-            <div className="flex items-center gap-3">
-              <span className="flex items-center gap-2 text-xl font-bold sm:text-2xl">
-                <Bone className="size-8 rounded-full" />
-                Flash Sale
-              </span>
-              <Bone className="h-7 w-28" />
+          <div className="flex items-start justify-between gap-3 rounded-t-card bg-linear-to-r from-accent-soft via-accent-soft/60 to-surface px-4 py-3 sm:px-5">
+            <div className="flex min-w-0 items-center gap-4 sm:items-start sm:gap-2">
+              <Bone className="size-12 shrink-0 rounded-full sm:size-8" />
+              {/* มือถือสองบรรทัด สายฟ้า 48 กึ่งกลางสองบรรทัดเหมือนของจริง (flash-sale.tsx) */}
+              <div className="flex min-w-0 flex-col items-start gap-1 sm:flex-row sm:items-center sm:gap-3">
+                <span className="text-xl leading-8 font-bold sm:text-2xl">Flash Sale</span>
+                <Bone className="h-7 w-40" />
+              </div>
             </div>
-            <span className="text-sm font-semibold text-aqua-deep">ดูทั้งหมด</span>
+            <span className="text-sm leading-8 font-semibold text-aqua-deep">ดูทั้งหมด</span>
           </div>
           <div className="grid grid-cols-3 gap-3 px-4 pt-3 pb-4 sm:grid-cols-4 sm:px-5 lg:grid-cols-6">
             {times(6, (i) => (

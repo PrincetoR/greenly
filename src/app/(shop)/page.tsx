@@ -7,7 +7,7 @@ import { getHomepage } from '@/lib/db/homepage';
 import { HeroSlider } from '@/components/shop/hero-slider';
 import { HeroHeaderSync } from '@/components/shop/hero-header-sync';
 import { HScroller } from '@/components/shop/h-scroller';
-import { CAT_COLS, PROMO_COLS, gridCell, pageFillers, pageSnapClass } from '@/lib/grid-cell';
+import { CAT_COLS, PROMO_COLS, gridCell, pageCounts, pageFillers, pageSnapClass } from '@/lib/grid-cell';
 import { WelcomePopup } from '@/components/shop/welcome-popup';
 import { loadBestsellers } from '@/lib/catalog/collection-products';
 import { productsForPromotions } from '@/lib/promotions/scope-products';
@@ -85,7 +85,7 @@ export default async function HomePage({ searchParams }: PageProps<'/'>) {
        */}
       <Section title="หมวดหมู่" href="/products">
         {/* scroll container เป็น grid เอง (ไม่กำหนด grid-rows-2 — แถวที่ 2 เกิดเองเมื่อมีของ ไม่งั้นแถวว่างกินที่) */}
-        <HScroller ariaLabel="หมวดหมู่" gridClassName="grid auto-cols-[calc((100%-24px)/3)] gap-3 sm:auto-cols-[calc((100%-36px)/4)] lg:auto-cols-[calc((100%-84px)/8)]">
+        <HScroller ariaLabel="หมวดหมู่" pages={pageCounts(categories.length, CAT_COLS)} gridClassName="grid auto-cols-[calc((100%-24px)/3)] gap-3 sm:auto-cols-[calc((100%-36px)/4)] lg:auto-cols-[calc((100%-84px)/8)]">
           {categories.map((c, i) => (
             <div key={c.id} className={`hs-cell ${pageSnapClass(i, CAT_COLS)}`} style={gridCell(i, CAT_COLS)}>
               <CategoryCard c={c} index={i} />
@@ -105,7 +105,7 @@ export default async function HomePage({ searchParams }: PageProps<'/'>) {
       {live.length > 0 && (
         <Section title="โปรโมชันตอนนี้" description="ราคาโปรมีผลอัตโนมัติ ไม่ต้องทำอะไรเพิ่ม" href="/promotions">
           {/* 2 แถว เรียงซ้าย→ขวาแล้วลงแถวล่าง: จอใหญ่ 2 ใบ/แถว (4 ใบ/หน้า) · มือถือ 1 ใบ/แถว (2 ใบ/หน้า) แล้วเลื่อนข้าง — มีจุด/ขอบจาง/ปุ่มบอกว่าเลื่อนได้ (พี่ต่อสั่ง) */}
-          <HScroller ariaLabel="โปรโมชันตอนนี้" gridClassName="grid auto-cols-[100%] gap-3 sm:auto-cols-[calc((100%-12px)/2)]">
+          <HScroller ariaLabel="โปรโมชันตอนนี้" pages={pageCounts(live.length, PROMO_COLS)} gridClassName="grid auto-cols-[100%] gap-3 sm:auto-cols-[calc((100%-12px)/2)]">
             {live.map((p, i) => (
               <div key={p.id} className={`hs-cell h-full ${pageSnapClass(i, PROMO_COLS)}`} style={gridCell(i, PROMO_COLS)}>
                 <PromoCard promo={p} status="live" usage={usage[p.id]} categories={categories} products={allProducts} now={now} />

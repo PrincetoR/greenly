@@ -66,7 +66,14 @@ export function WelcomePopup({ popup, force = false }: { popup: HomePopup; force
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="presentation">
       <button type="button" aria-label="ปิดป๊อปอัป" onClick={close} className="absolute inset-0 bg-ink/60" />
-      <div role="dialog" aria-modal="true" aria-labelledby="welcome-popup-title" className="relative w-full overflow-hidden rounded-card bg-surface shadow-xl" style={{ maxWidth: `min(${popup.width}px, calc(100vw - 32px))` }}>
+      {/* รูปทรงอิสระ (PNG พื้นโปร่ง — พี่ต่อ 2026-12-14): ไม่มีกรอบขาว/มุมตัด/เงาการ์ด ให้รูปลอยบนหน้าเว็บเอง (เงามาจากในรูป) */}
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="welcome-popup-title"
+        className={popup.free ? 'relative w-full' : 'relative w-full overflow-hidden rounded-card bg-surface shadow-xl'}
+        style={{ maxWidth: `min(${popup.width}px, calc(100vw - 32px))` }}
+      >
         <button type="button" onClick={close} aria-label="ปิด" className="absolute top-2 right-2 z-10 flex size-9 items-center justify-center rounded-full bg-surface/90 text-ink shadow hover:bg-surface">
           <X className="size-5" aria-hidden />
         </button>

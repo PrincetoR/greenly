@@ -1,22 +1,6 @@
-import { formatBaht } from './money';
-import { sanitizeRichText } from './rich-text';
 import { cornerSides, STICKER_STYLES, type StickerStyle } from './sticker-styles';
 import { MEDIA_COLOR_TOKENS, mediaTone, resolveTheme, type MediaKey, type MediaTone, type ThemeColors } from './theme';
-import type { Product, StampCorner } from './types';
-
-const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
-
-function detailText(html: string): string {
-  return sanitizeRichText(html)
-    .replace(/<br>|<\/(p|div|li|h2)>/g, '\n')
-    .replace(/<[^>]*>/g, '')
-    .replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (entity, key: string) => {
-      if (!key.startsWith('#')) return ENTITIES[key.toLowerCase()] ?? entity;
-      const codePoint = Number(key.replace(/^#x/i, '0x').replace(/^#/, ''));
-      return codePoint > 0 && codePoint <= 0x10ffff ? String.fromCodePoint(codePoint) : entity;
-    })
-    .trim();
-}
+import type { StampCorner } from './types';
 
 /** รายการสีสื่อโฆษณาพร้อมหมวดที่ใช้ — ให้ AI หยิบสีตามหมวดสินค้า */
 function mediaList(colors: ReturnType<typeof resolveTheme>): string[] {
@@ -220,22 +204,4 @@ export function buildStickerPrompt(style: StickerStyle, text: string, theme: The
     ['แนวทางออกแบบ', ...STYLE_RULES.map((r) => `- ${r}`)].join('\n'),
     `บนการ์ดสินค้าในมือถือสติกเกอร์นี้จะกว้างเพียงประมาณ ${px} px ใช้คำสั้นที่สุด ตัวใหญ่เต็มพื้นที่ ส่งออกเฉพาะตัวสติกเกอร์ ไม่มีรูปสินค้า ฉากหลัง ลายน้ำ หรือคำอธิบาย`,
   ].join('\n\n');
-}
-
-export function buildAssistantPrompt(instructions: string, product: Product): string {
-  const details = detailText(product.details);
-  const facts = [
-    `ชื่อสินค้า: ${product.name}`,
-    `รหัสสินค้า: ${product.sku}`,
-    `ราคาปกติ: ${formatBaht(product.price)}`,
-    product.description.trim() && `คำอธิบายที่มีอยู่:\n${product.description.trim()}`,
-    details && `รายละเอียดเพิ่มเติม:\n${details}`,
-    product.howToUse.trim() && `วิธีใช้:\n${product.howToUse.trim()}`,
-  ].filter(Boolean);
-
-  return [
-    instructions,
-    'ใช้ภาษาไทยที่อ่านง่าย และใช้ข้อเท็จจริงจากข้อมูลสินค้าด้านล่างเท่านั้น งดแต่งสรรพคุณ วิธีใช้ หรือเงื่อนไขการขายเพิ่ม ถ้ามีรูปสินค้าแนบ ให้รักษาหน้าตาสินค้าและข้อความบนฉลากตามต้นฉบับ',
-    ['ข้อมูลสินค้า', ...facts].join('\n'),
-  ].join('\n\n').replace(/\r\n?/g, '\n');
 }

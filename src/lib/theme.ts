@@ -222,3 +222,30 @@ export function mediaTone(hex: string): MediaTone {
   const ink = fromOklch([0.5, Math.min(c + 0.03, 0.13), h]);
   return { solid, soft, ink, onSolid: contrast('#ffffff', solid) >= 1.6 ? '#ffffff' : ink };
 }
+
+/** ชุดสีของภาพโฆษณา (แบบภาพชุดปัจจุบันใน scripts/make-banners.mjs) — คิดจากสีสื่อโฆษณาตัวเดียว เฉดเดียวกันทั้งภาพ */
+export interface AdTone {
+  /** ปลายไล่ฝั่งสินค้า (พาสเทลอ่อน) */
+  bg: string;
+  /** กลางทางไล่ (เกือบขาว) */
+  mid: string;
+  /** วง คลื่น ฟอง ขอบแท่น */
+  ring: string;
+  /** คำเน้นในหัวเรื่อง · พื้นป้าย (ตัวขาว) */
+  accent: string;
+}
+
+/**
+ * ค่าความสว่างเทียบจากภาพชุดที่พี่ต่อชอบ (aqua/ชมพู/ลาเวนเดอร์/พีช — วัด OKLCH แล้ว 2026-12-14):
+ * bg L≈0.91 · mid L≈0.965 · ring = สีเดิม (สว่างอย่างน้อย 0.8) · accent L≈0.69 ฉ่ำขึ้น
+ */
+export function adTone(hex: string): AdTone {
+  const solid = normalizeHex(hex) ?? '#85cfd1';
+  const [l, c, h] = toOklch(solid);
+  return {
+    bg: fromOklch([0.915, Math.min(c * 0.5, 0.04), h]),
+    mid: fromOklch([0.966, Math.min(c * 0.2, 0.017), h]),
+    ring: fromOklch([Math.max(l, 0.8), Math.min(c, 0.12), h]),
+    accent: fromOklch([0.69, Math.min(Math.max(c * 1.25, c + 0.02), 0.15), h]),
+  };
+}

@@ -111,12 +111,21 @@ function useGhostCaps(scroller: React.RefObject<HTMLDivElement | null>, box: Rea
   }, [scroller, box, layer]);
 }
 
-export function HScroller({ children, className, gridClassName, ariaLabel, activeDot = 'bg-sea' }: { children: React.ReactNode; className?: string; /** สีจุดหน้าปัจจุบัน — การ์ดที่มีสีของตัวเอง (Flash Sale) ส่งมาเอง */ activeDot?: string; /** class ของกริดข้างใน — ตัว scroll container เป็น grid เอง (ให้ % ของคอลัมน์อิงความกว้างช่อง และ Chrome นับ padding ท้ายให้เลื่อนสุดหน้าได้) */ gridClassName: string; ariaLabel: string }) {
+/** ระยะเลื่อนต่อหน้า = ความกว้างเนื้อหา (ไม่รวม padding) + gap — ช่องในกริดคิด % จากความกว้างเนื้อหา */
+function pageStep(el: HTMLElement): number {
+  const cs = getComputedStyle(el);
+  const step = el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) + (parseFloat(cs.columnGap) || 0);
+  return step > 0 ? step : el.clientWidth || 1;
+}
+
+export function HScroller({ children, className, gridClassName, ariaLabel, activeDot = 'bg-sea', pages: hint }: { children: React.ReactNode; className?: string; /** จำนวนหน้าต่อจอที่ server รู้อยู่แล้ว (`pageCounts`) — จุดบอกหน้าขึ้นตั้งแต่ HTML แรก ไม่โผล่ทีหลังแล้วดันเนื้อหาลง */ pages?: { m: number; s: number; l: number }; /** สีจุดหน้าปัจจุบัน — การ์ดที่มีสีของตัวเอง (Flash Sale) ส่งมาเอง */ activeDot?: string; /** class ของกริดข้างใน — ตัว scroll container เป็น grid เอง (ให้ % ของคอลัมน์อิงความกว้างช่อง และ Chrome นับ padding ท้ายให้เลื่อนสุดหน้าได้) */ gridClassName: string; ariaLabel: string }) {
   const ref = useRef<HTMLDivElement>(null);
   const capBox = useRef<HTMLDivElement>(null);
   const capLayer = useRef<HTMLDivElement>(null);
   useGhostCaps(ref, capBox, capLayer);
   const [pages, setPages] = useState(1);
+  // ก่อน JS วัดครั้งแรก ใช้จำนวนหน้าจาก server (CSS เลือกตามจอ) · วัดแล้วใช้ค่าจริง
+  const [measured, setMeasured] = useState(false);
   const [page, setPage] = useState(0);
   const [atStart, setAtStart] = useState(true);
   const [atEnd, setAtEnd] = useState(true);
@@ -129,11 +138,15 @@ export function HScroller({ children, className, gridClassName, ariaLabel, activ
       raf = 0;
       const w = el.clientWidth || 1;
       const total = el.scrollWidth;
+      const step = pageStep(el);
+      // นับจากความกว้างเนื้อหา + gap ต่อหน้า (เดิมหารด้วย clientWidth ที่รวม padding — ขาดไป 4px ได้หน้าเกินมา 1 จุด พี่ต่อ 2026-12-14)
       // มีของล้นแม้ไม่ถึงหน้าเต็มก็นับเป็นอีกหน้า (4 ใบที่ 3 ใบ/หน้า = 2 หน้า)
-      const n = Math.max(1, Math.ceil((total - 1) / w));
+      // ของเต็ม P หน้า: scrollWidth = (P − 1) × step + clientWidth
+      const n = Math.max(1, Math.ceil((total - w - 1) / step) + 1);
       setPages(n);
+      setMeasured(true);
       // หน้าปัจจุบัน: เลื่อนสุดขวาแล้วถือเป็นหน้าสุดท้าย (หน้าท้ายมักไม่เต็มความกว้าง)
-      setPage(el.scrollLeft + w >= total - 1 ? n - 1 : Math.min(n - 1, Math.round(el.scrollLeft / w)));
+      setPage(el.scrollLeft + w >= total - 1 ? n - 1 : Math.min(n - 1, Math.round(el.scrollLeft / step)));
       setAtStart(el.scrollLeft <= 1);
       setAtEnd(el.scrollLeft + w >= total - 1);
     };
@@ -154,9 +167,12 @@ export function HScroller({ children, className, gridClassName, ariaLabel, activ
   const go = (dir: 1 | -1) => {
     const el = ref.current;
     if (!el) return;
-    el.scrollBy({ left: dir * el.clientWidth, behavior: 'smooth' });
+    el.scrollBy({ left: dir * pageStep(el), behavior: 'smooth' });
   };
   const scrollable = pages > 1;
+  const dotClass = (active: boolean) => cn('h-1.5 rounded-full transition-all', active ? cn('w-5', activeDot) : 'w-1.5 bg-line hover:bg-muted');
+  // ซ่อนตามจอที่มีหน้าไม่ถึง (จุดเกินจำนวนหน้า / ทั้งแถวเมื่อหน้าเดียว)
+  const hideFrom = (h: { m: number; s: number; l: number }, need: number) => cn(h.m < need && 'max-sm:hidden', h.s < need && 'sm:max-lg:hidden', h.l < need && 'lg:hidden');
 
   return (
     <div className={cn('hs-scope group/hs relative', className)}>
@@ -169,8 +185,16 @@ export function HScroller({ children, className, gridClassName, ariaLabel, activ
       <div ref={capBox} aria-hidden className="pointer-events-none absolute z-[3] [overflow-x:clip]">
         <div ref={capLayer} className="hs-ghost-layer relative h-full" />
       </div>
+      {/* จุดจาก server ก่อนวัด — ปุ่มลูกศรยังรอ JS (ลอยทับ ไม่กินที่) */}
+      {!measured && hint && Math.max(hint.m, hint.s, hint.l) > 1 && (
+        <div className={cn('mt-3 flex justify-center gap-1.5', hideFrom(hint, 2))} aria-hidden>
+          {Array.from({ length: Math.max(hint.m, hint.s, hint.l) }, (_, i) => (
+            <span key={i} className={cn(dotClass(i === 0), hideFrom(hint, i + 1))} />
+          ))}
+        </div>
+      )}
       {/* ไม่มีขอบไล่จาง — พี่ต่อ: จุดด้านล่างก็บอกอยู่แล้วว่าเลื่อนได้ ขอบให้แสดงปกติ */}
-      {scrollable && (
+      {measured && scrollable && (
         <>
           <button type="button" onClick={() => go(-1)} disabled={atStart} aria-label="เลื่อนไปซ้าย" className="absolute top-1/2 -left-3 hidden size-9 -translate-y-1/2 items-center justify-center rounded-full bg-surface text-ink opacity-0 shadow border border-line transition-opacity group-hover/hs:opacity-100 disabled:opacity-0! sm:flex">
             <ChevronLeft className="size-5" aria-hidden />
@@ -186,8 +210,8 @@ export function HScroller({ children, className, gridClassName, ariaLabel, activ
                 role="tab"
                 aria-selected={i === page}
                 aria-label={`หน้า ${i + 1}`}
-                onClick={() => ref.current?.scrollTo({ left: i * ref.current.clientWidth, behavior: 'smooth' })}
-                className={cn('h-1.5 rounded-full transition-all', i === page ? cn('w-5', activeDot) : 'w-1.5 bg-line hover:bg-muted')}
+                onClick={() => ref.current?.scrollTo({ left: i * pageStep(ref.current), behavior: 'smooth' })}
+                className={dotClass(i === page)}
               />
             ))}
           </div>

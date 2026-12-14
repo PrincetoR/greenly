@@ -3,6 +3,7 @@ import { Zap } from 'lucide-react';
 import type { FlashItem } from '@/lib/promotions/flash-sale';
 import { formatBaht } from '@/lib/money';
 import { HScroller } from './h-scroller';
+import { pageCounts } from '@/lib/grid-cell';
 import { FlashCountdown } from './flash-countdown';
 import { ProductImage } from '@/components/product-image';
 
@@ -27,22 +28,27 @@ export function FlashSale({ items, endsAt, now }: { items: FlashItem[]; endsAt: 
     <section className="mx-auto mt-10 max-w-6xl px-4" aria-labelledby="flash-sale-title">
       <div className="cap rounded-card border border-line bg-surface">
         {/* หัวการ์ดพื้นชมพูอ่อนไล่ไปขาว — สีเดียวกับตัวเลขส่วนลด (accent) */}
-        <div className="flex items-center justify-between gap-3 rounded-t-card bg-linear-to-r from-accent-soft via-accent-soft/60 to-surface px-4 py-3 sm:px-5">
-          <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
-            <h2 id="flash-sale-title" className="flex items-center gap-2 text-xl font-bold sm:text-2xl">
-              <span className="flex size-8 items-center justify-center rounded-full bg-accent text-white">
-                <Zap className="size-4.5 fill-current" aria-hidden />
-              </span>
-              Flash Sale
-            </h2>
-            <FlashCountdown to={endsAt} serverNow={now.toISOString()} />
+        {/* มือถือ (ต่ำกว่า sm) สองบรรทัดเสมอ: นับถอยหลังเริ่มตรงตัว "Flash Sale" · สายฟ้า 48 อยู่กึ่งกลางสองบรรทัด (64) ห่างข้อความ 16
+            เล็กกว่าวงกลมหมวดหมู่ (56) และไม่ตรงแนวกัน — ลองให้เท่า/ตรงแนวแล้วตาไปเทียบกับข้างบน ไม่สวย (พี่ต่อ 2026-12-14) · ดูทั้งหมดชิดบรรทัดแรก (พี่ต่อ 2026-12-14)
+            sm+ บรรทัดเดียว สายฟ้า 32 · บังคับตกบรรทัดตาม breakpoint ไม่ใช่ตามที่ว่าง ไม่งั้นขนาดไอคอนรู้ไม่ได้ว่าสองบรรทัดหรือเปล่า */}
+        <div className="flex items-start justify-between gap-3 rounded-t-card bg-linear-to-r from-accent-soft via-accent-soft/60 to-surface px-4 py-3 sm:px-5">
+          <div className="flex min-w-0 items-center gap-4 sm:items-start sm:gap-2">
+            <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-accent text-white sm:size-8" aria-hidden>
+              <Zap className="size-6 fill-current sm:size-4.5" />
+            </span>
+            <div className="flex min-w-0 flex-col items-start gap-1 sm:flex-row sm:items-center sm:gap-3">
+              <h2 id="flash-sale-title" className="text-xl leading-8 font-bold sm:text-2xl">
+                Flash Sale
+              </h2>
+              <FlashCountdown to={endsAt} serverNow={now.toISOString()} />
+            </div>
           </div>
-          <Link href="/promotions" className="shrink-0 text-sm font-semibold text-accent hover:underline">
+          <Link href="/promotions" className="shrink-0 text-sm leading-8 font-semibold text-accent hover:underline">
             ดูทั้งหมด
           </Link>
         </div>
         <div className="px-4 pt-3 pb-4 sm:px-5">
-          <HScroller ariaLabel="Flash Sale" activeDot="bg-accent" gridClassName="grid grid-flow-col auto-cols-[calc((100%-24px)/3)] gap-3 sm:auto-cols-[calc((100%-36px)/4)] lg:auto-cols-[calc((100%-60px)/6)]">
+          <HScroller ariaLabel="Flash Sale" activeDot="bg-accent" pages={pageCounts(items.length, COLS, 1)} gridClassName="grid grid-flow-col auto-cols-[calc((100%-24px)/3)] gap-3 sm:auto-cols-[calc((100%-36px)/4)] lg:auto-cols-[calc((100%-60px)/6)]">
             {items.map((it, i) => (
               <div key={it.product.id} className={snap(i)}>
                 <FlashTile item={it} />

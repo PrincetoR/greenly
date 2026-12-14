@@ -228,7 +228,7 @@ export default async function HomepageAdminPage({ searchParams }: PageProps<'/ad
           <Card id="home-editor" className="scroll-mt-[calc(65px+var(--bar-h)+16px)]">
             <CardHeader title={editingDefault ? 'แก้ไขค่าเริ่มต้น' : editingPopup ? 'แก้ไขป๊อปอัป' : editingSlide ? (editingSlide.slot === 'side' ? 'แก้ไขภาพขวา' : 'แก้ไขสไลด์') : 'เพิ่มรายการใหม่'} />
             <div className="p-5">
-              <HomepageEditor key={editorKey} kind={editorKind} slide={editingSlide} popup={home.popup} fallback={home.fallback} editingPopup={editingPopup} cancelHref={qs()} />
+              <HomepageEditor key={editorKey} kind={editorKind} slide={editingSlide} popup={home.popup} fallback={home.fallback} editingPopup={editingPopup} cancelHref={qs()} draft={sp.draft === '1'} />
             </div>
           </Card>
         )}

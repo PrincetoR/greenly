@@ -20,6 +20,12 @@ export function gridCell(i: number, cols: { m: number; s: number; l: number }): 
   return { '--r-m': m.r, '--c-m': m.col, '--r-s': s.r, '--c-s': s.col, '--r-l': l.r, '--c-l': l.col } as React.CSSProperties;
 }
 
+/** จำนวนหน้าต่อจอ (mobile / sm / lg) — ให้ HScroller วาดจุดบอกหน้าตั้งแต่เฟรมแรก ไม่ต้องรอ JS วัดแล้วดันของข้างล่างลง (พี่ต่อ 2026-12-14) */
+export function pageCounts(n: number, cols: { m: number; s: number; l: number }, rows = 2): { m: number; s: number; l: number } {
+  const pages = (c: number) => Math.max(1, Math.ceil(n / (c * rows)));
+  return { m: pages(cols.m), s: pages(cols.s), l: pages(cols.l) };
+}
+
 /** ต่อหน้า = cols × 2 แถว · snap เฉพาะช่องแรกของหน้า (ต่อ breakpoint) ให้เลื่อนทีละหน้าเต็ม ๆ ไม่ค้างครึ่งหน้า */
 export function pageSnapClass(i: number, cols: { m: number; s: number; l: number }): string {
   const first = (c: number) => i % (c * 2) === 0;

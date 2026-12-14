@@ -29,6 +29,7 @@ import { Badge } from '@/components/ui/badge';
 import { WishlistButton } from '@/components/shop/wishlist-button';
 import { ProductTabs } from '@/components/shop/product-tabs';
 import { Gift, Tag } from 'lucide-react';
+import { pageCounts } from '@/lib/grid-cell';
 
 // จำหน้านี้ไว้ทั้งวัน (เท่ากับจนกว่าจะปิดแอป/รีเฟรช — พี่ต่อ 2026-12-11) กลับมาขึ้นทันที แล้ว BackgroundRefresh ขอข้อมูลล่าสุดเงียบ ๆ ด้านหลัง
 // (action ที่ revalidatePath เช่นใส่ตะกร้าจะล้างให้เอง) — ตัวเลขต้องเขียนตรงในไฟล์ Next อ่านค่าแบบ static
@@ -178,7 +179,7 @@ export default async function ProductPage({ params }: PageProps<'/product/[slug]
       {others.length > 0 && (
         <Section title="สินค้าในหมวดเดียวกัน" href={category ? `/products/category/${category.slug}` : '/products'}>
           {/* มือถือ: เห็นทีละ 2 ใบ ปัดไปด้านข้างทีละคู่ (พี่ต่อ 2026-12-11) · จอใหญ่เป็นกริดเหมือนเดิม · ขอบ 16 ทุกความกว้างที่ต่ำกว่า md (ขอบ 4 ของ sm ทำให้หน้าเลื่อนไม่ตรงคู่ จุดบอกหน้าเกิน) */}
-          <HScroller ariaLabel="สินค้าในหมวดเดียวกัน" className="md:hidden" gridClassName="grid grid-flow-col auto-cols-[calc((100%-0.75rem)/2)] gap-3 py-1 sm:-mx-4! sm:scroll-pl-4! sm:px-4!">
+          <HScroller ariaLabel="สินค้าในหมวดเดียวกัน" className="md:hidden" pages={pageCounts(others.length, { m: 2, s: 2, l: 2 }, 1)} gridClassName="grid grid-flow-col auto-cols-[calc((100%-0.75rem)/2)] gap-3 py-1 sm:-mx-4! sm:scroll-pl-4! sm:px-4!">
             {others.map((p, i) => (
               <div key={p.id} className={cn('min-w-0', i % 2 === 0 && 'snap-start')}>
                 <PromoProductCard product={p} ctx={ctx} />

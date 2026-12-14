@@ -13,9 +13,19 @@ export async function renderSticker(style: StickerStyle, blocks: StickerBlock[],
   const family = getComputedStyle(document.body).fontFamily;
   const lines = blocks.map((b) => b.text).filter(Boolean);
   if (lines.length) await document.fonts.load(`700 84px ${family}`, lines.join('')).catch(() => undefined);
+  return stickerCanvas(style, blocks, main, corner)?.toDataURL('image/png') ?? '';
+}
+
+/**
+ * วาดสติกเกอร์ลง canvas (ฟอนต์ต้องโหลดไว้แล้ว) — ใช้ทั้งหน้าออกแบบสติ๊กเกอร์ และป้ายบนภาพโฆษณา (ad-canvas)
+ * ป้ายโฆษณาจึงหน้าตาเดียวกับสติกเกอร์ แก้รูปทรงที่นี่ที่เดียว
+ */
+export function stickerCanvas(style: StickerStyle, blocks: StickerBlock[], main: MediaTone, corner: StampCorner): HTMLCanvasElement | null {
+  const family = getComputedStyle(document.body).fontFamily;
+  const lines = blocks.map((b) => b.text).filter(Boolean);
   const canvas = document.createElement('canvas');
   const ctx = canvas.getContext('2d');
-  if (!ctx) return '';
+  if (!ctx) return null;
   const font = (px: number) => `700 ${px}px ${family}`;
   const { width, height, pad } = STICKER_STYLES[style];
   // ตั้งขนาด canvas ก่อนตั้งค่าตัวอักษร — เปลี่ยน width/height ล้าง state ของ context (textAlign กลับเป็นชิดซ้าย)
@@ -290,7 +300,7 @@ export async function renderSticker(style: StickerStyle, blocks: StickerBlock[],
       drawLines(W / 2, H / 2, W - 24, H - 20);
       break;
   }
-  return canvas.toDataURL('image/png');
+  return canvas;
 }
 
 /** สี #rrggbb ผสมขาว `t` (0–1) — กลีบจีบสีอ่อนของเหรียญรางวัล · รูปแบบอื่นคืน null */
