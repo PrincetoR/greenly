@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation';
 import { verifyPassword } from '@/lib/auth/password';
 import { createSession, destroySession } from '@/lib/auth/session';
 import { findUserByUsername } from '@/lib/db/users';
-import { isStaffRole } from '@/lib/auth/roles';
+import { adminHome, isStaffRole } from '@/lib/auth/roles';
 
 export interface LoginState {
   error?: string;
@@ -26,7 +26,8 @@ export async function login(_prev: LoginState, formData: FormData): Promise<Logi
   await createSession(user);
   // ลูกค้า → โปรไฟล์เสมอ · พนักงาน → การจัดการ (พี่ต่อสั่ง 2026-09-15) · next ใช้เฉพาะ deep link ใน /admin/* กัน open redirect
   if (!isStaffRole(user.role)) redirect('/account');
-  redirect(next.startsWith('/admin') && !next.startsWith('/admin/login') ? next : '/admin');
+  // ไม่มี deep link = เมนูแรกของการจัดการตรง ๆ — redirect จาก action ไป /admin แล้วให้ proxy เด้งต่อ URL ค้างที่ /admin (2026-12-14)
+  redirect(next.startsWith('/admin/') && !next.startsWith('/admin/login') ? next : adminHome(user.role));
 }
 
 /** ออกจากระบบ (hamburger หลังบ้าน / ปุ่มล่างโปรไฟล์ลูกค้า) → หน้าแรกเสมอ (พี่ต่อสั่ง 2026-09-15) */

@@ -7,10 +7,13 @@
 /**
  * สีสื่อโฆษณา = สีพื้นทึบโทนพาสเทล สว่างเท่าสีหลักฟ้า/ชมพูของเว็บ (OKLCH L ~0.78 · ตัวอักษรขาวบนพื้นได้แบบสติกเกอร์ 12.12)
  * พื้นอ่อนและตัวอักษรเข้มของแต่ละสีคิดจากสีนี้ด้วย `mediaTone()` — แก้สีเดียวแล้วชุดตามกันเอง
- * `use` = หมวดสินค้า Giffarine ที่ควรใช้สีนี้ (หลังบ้าน "ออกแบบ" หยิบสีตามหมวด) · ฟ้าและชมพูของเว็บอยู่ใน `SITE_MEDIA`
+ * `use` = หมวดสินค้า Giffarine ที่ควรใช้สีนี้ (หลังบ้าน "ออกแบบ" หยิบสีตามหมวด)
  * (พี่ต่อ 2026-12-14: ชุดเดิมเข้มกว่าโทนเว็บ — เปลี่ยนเป็นชุดนี้)
+ * ชมพูซากุระ/ฟ้าอควา ตั้งต้นเท่าชมพู/ฟ้าของเว็บ แต่เป็นสีของตัวเอง แก้แยกจากสีเว็บได้ (พี่ต่อ 2026-12-14)
  */
 export const MEDIA_COLOR_TOKENS = [
+  { key: 'media-sakura', group: 'media', label: 'ชมพูซากุระ', use: 'ลิปและริมฝีปาก · ดูแลผิวหน้า · ส่วนลดและโปรโมชัน', value: '#ff8399' },
+  { key: 'media-aqua', group: 'media', label: 'ฟ้าอควา', use: 'เครื่องดื่ม · ส่งฟรี · ภาพรวมร้าน', value: '#85cfd1' },
   { key: 'media-lavender', group: 'media', label: 'ม่วงลาเวนเดอร์', use: 'แต่งหน้า · น้ำหอม · ของใหม่', value: '#c1a9ee' },
   { key: 'media-blue', group: 'media', label: 'ฟ้าบลูเบลล์', use: 'ระงับกลิ่นกาย · ดูแลเส้นผม · ของใช้ในบ้าน', value: '#93baed' },
   { key: 'media-mint', group: 'media', label: 'เขียวมิ้นต์', use: 'ดูแลช่องปาก · อาบน้ำและดูแลผิวกาย', value: '#7ad6b7' },
@@ -20,32 +23,26 @@ export const MEDIA_COLOR_TOKENS = [
   { key: 'media-latte', group: 'media', label: 'น้ำตาลลาเต้', use: 'กาแฟ', value: '#cbaa8e' },
 ] as const satisfies readonly ThemeTokenDef[];
 
-/** สีของเว็บที่ใช้เป็นสีสื่อโฆษณาด้วย (แก้ที่กลุ่มสีหลัก/สีแดง) — สติกเกอร์ 12.12 ใช้คู่นี้ */
-export const SITE_MEDIA = [
-  { key: 'danger', label: 'ชมพู (สีแดงของเว็บ)', use: 'ลิปและริมฝีปาก · ดูแลผิวหน้า · ส่วนลดและโปรโมชัน' },
-  { key: 'aqua-splash', label: 'ฟ้าอควา (สีหลัก)', use: 'เครื่องดื่ม · ส่งฟรี · ภาพรวมร้าน' },
-] as const satisfies readonly { key: string; label: string; use: string }[];
-
 export type MediaKey = (typeof MEDIA_COLOR_TOKENS)[number]['key'];
 
 export const THEME_TOKENS = [
   { key: 'aqua-splash', group: 'brand', label: 'สีหลัก', use: 'แถบบนสุด ปุ่มหลัก ปุ่มใส่ตะกร้า วงกลมไอคอน เส้นใต้เมนู', value: '#85cfd1' },
   { key: 'aqua-deep', group: 'brand', label: 'สีหลักเข้ม', use: 'ลิงก์ "ดูทั้งหมด" และตัวอักษรตอนชี้', value: '#4aaeb3' },
-  { key: 'brand', group: 'brand', label: 'สีแบรนด์ตัวอักษร', use: 'ตัวอักษรเน้น ลิงก์ โลโก้ส่วนหน้า', value: '#0d747c', pair: { on: 'surface', label: 'บนพื้น card' } },
+  { key: 'brand', group: 'brand', label: 'สีหลักเข้มมาก', use: 'ตัวอักษรเน้น ลิงก์ โลโก้ส่วนหน้า', value: '#0d747c', pair: { on: 'surface', label: 'บนพื้นหลังหลัก' } },
 
-  { key: 'bg', group: 'surface', label: 'พื้นหลังหน้าเว็บ', use: 'พื้นหลังทั้งหน้า', value: '#f8fdfd' },
-  { key: 'surface', group: 'surface', label: 'พื้นหลัง card', use: 'การ์ด header ป๊อปอัป ช่องกรอก', value: '#ffffff' },
+  { key: 'surface', group: 'surface', label: 'พื้นหลังหลัก', use: 'การ์ด header ป๊อปอัป ช่องกรอก', value: '#ffffff' },
   { key: 'surface-alt', group: 'surface', label: 'พื้นหลังรอง', use: 'วงกลมไอคอนที่ไม่ได้เลือก แถวที่ชี้ในตาราง', value: '#f1fafa' },
+  { key: 'bg', group: 'surface', label: 'พื้นหลังเว็บ', use: 'พื้นหลังทั้งหน้า', value: '#f8fdfd' },
   { key: 'line', group: 'surface', label: 'เส้นขอบ', use: 'ขอบการ์ด ช่องกรอก เส้นคั่น', value: '#e3f1f2' },
 
-  { key: 'ink', group: 'text', label: 'ตัวอักษรหลัก', use: 'ข้อความทั่วไป หัวข้อ', value: '#1d3b41', pair: { on: 'bg', label: 'บนพื้นหลังหน้าเว็บ' } },
-  { key: 'muted', group: 'text', label: 'ตัวอักษรรอง', use: 'คำอธิบาย placeholder ตัวเลขจำนวน', value: '#58757a', pair: { on: 'surface', label: 'บนพื้น card' } },
+  { key: 'ink', group: 'text', label: 'ตัวอักษรหลัก', use: 'ข้อความทั่วไป หัวข้อ', value: '#1d3b41', pair: { on: 'bg', label: 'บนพื้นหลังเว็บ' } },
+  { key: 'muted', group: 'text', label: 'ตัวอักษรรอง', use: 'คำอธิบาย placeholder ตัวเลขจำนวน', value: '#58757a', pair: { on: 'surface', label: 'บนพื้นหลังหลัก' } },
 
-  { key: 'danger', group: 'danger', label: 'สีแดง', use: 'หัวใจที่กดแล้ว ตัวเลขส่วนลด ขอบปุ่มลบ', value: '#ff8399' },
+  { key: 'danger', group: 'danger', label: 'สีแดงหลัก', use: 'หัวใจที่กดแล้ว ตัวเลขส่วนลด ขอบปุ่มลบ', value: '#ff8399' },
   { key: 'danger-soft', group: 'danger', label: 'สีแดงพื้นหลัง', use: 'พื้นป้ายส่วนลด ปุ่มลบ กล่องแจ้งข้อผิดพลาด', value: '#fff4f4' },
   { key: 'danger-ink', group: 'danger', label: 'สีแดงตัวอักษร', use: 'ข้อความผิดพลาด ปุ่มลบ', value: '#c2304e', pair: { on: 'danger-soft', label: 'บนสีแดงพื้นหลัง' } },
 
-  { key: 'ok', group: 'ok', label: 'สีเขียว', use: 'ขอบปุ่มใส่ตะกร้าสำเร็จ แถบส่งฟรี', value: '#39dca8' },
+  { key: 'ok', group: 'ok', label: 'สีเขียวหลัก', use: 'ขอบปุ่มใส่ตะกร้าสำเร็จ แถบส่งฟรี', value: '#39dca8' },
   { key: 'ok-soft', group: 'ok', label: 'สีเขียวพื้นหลัง', use: 'พื้นป้าย "แสดง/เปิดขาย" กล่องแจ้งสำเร็จ', value: '#f1fcf6' },
   { key: 'ok-ink', group: 'ok', label: 'สีเขียวตัวอักษร', use: 'ข้อความสำเร็จ ป้ายสถานะเขียว', value: '#0c7a58', pair: { on: 'ok-soft', label: 'บนสีเขียวพื้นหลัง' } },
 

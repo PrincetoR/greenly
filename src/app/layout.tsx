@@ -17,7 +17,7 @@ const thai = IBM_Plex_Sans_Thai({
 });
 
 /* iPhone: ต้อง cover ถึงจะได้ค่า env(safe-area-inset-bottom) — แถบที่ติดล่างจอทุกตัวต้องบวกค่านี้ ไม่งั้นชนแถบ home */
-/* สีแถบเบราว์เซอร์มือถือ = พื้น header (พื้นหลัง card ของธีม) */
+/* สีแถบเบราว์เซอร์มือถือ = พื้น header (พื้นหลังหลักของธีม) */
 export async function generateViewport(): Promise<Viewport> {
   return { viewportFit: 'cover', themeColor: resolveTheme(await getTheme()).surface };
 }

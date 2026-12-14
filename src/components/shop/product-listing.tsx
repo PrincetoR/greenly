@@ -86,6 +86,7 @@ export async function ProductListing({
       title={title}
       count={total}
       description={description}
+      sort={sort}
       here={promoId ? listingKey(`/products?promo=${encodeURIComponent(promoId)}`) ?? undefined : undefined}
       toolbar={
         <ListingToolbar

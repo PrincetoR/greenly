@@ -16,6 +16,7 @@ export function ListingLayout({
   description,
   toolbar,
   here,
+  sort,
   kind = 'product',
   children,
 }: {
@@ -28,6 +29,8 @@ export function ListingLayout({
   toolbar: ReactNode;
   /** listingKey ของหน้านี้ (ไม่ใส่ = ของแถวที่ active ในแผง) — หน้าสินค้า ?promo= ต้องส่งเอง */
   here?: string;
+  /** การเรียงที่ใช้อยู่ — เปลี่ยนแล้วการ์ดจางเป็นลำดับใหม่แบบสลับหมวด */
+  sort?: string;
   /** ชนิดการ์ดของโครงตอนสลับหมวด */
   kind?: 'product' | 'promo';
   children: ReactNode;
@@ -59,7 +62,7 @@ export function ListingLayout({
             <span className="font-semibold">{title}</span> <span className="text-muted">· {description}</span>
           </p>
         )}
-        <ListingBody here={self} kind={kind}>
+        <ListingBody here={self} variant={sort} kind={kind}>
           {children}
         </ListingBody>
       </div>

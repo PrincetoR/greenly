@@ -10,7 +10,7 @@ import type { Session } from '@/lib/auth/session';
 import { SlowNavigation } from '@/components/skeleton/slow-navigation';
 
 const ACCOUNTING_MENU = [
-  { href: '/admin/accounting', label: 'ภาพรวม', icon: 'dashboard' },
+  { href: '/admin/accounting', label: 'ภาพรวม', icon: 'accounting' },
   { href: '/admin/accounting/in', label: 'เงินเข้า', icon: 'money-in' },
   { href: '/admin/accounting/out', label: 'เงินออก', icon: 'money-out' },
 ];
@@ -28,14 +28,15 @@ export function AdminShell({ items, session, children }: { items: AdminMenuItem[
   // ช่วงเวลาที่เลือกไว้คงอยู่ตอนสลับเฉพาะ 3 หน้าเงินเข้า-ออก · ภาพรวมเงินโชว์เฉพาะคนมีสิทธิ์การเงิน (items กรองสิทธิ์มาแล้ว)
   const accounting = isAccountingPath(pathname);
   const money = items.some((m) => m.href === '/admin/accounting');
+  // แดชบอร์ดยอดขายขึ้นก่อน แล้วภาพรวม/เงินเข้า/เงินออก แล้วคำสั่งซื้อ… (พี่ต่อ 2026-12-14)
+  const section = items.filter((m) => m.section === 'accounting').map((m) => ({ href: m.href, label: m.label, icon: m.icon as string, to: m.href, active: isAdminMenuActive(m.href, pathname) }));
   const rows = accounting
     ? [
+        ...section.filter((m) => m.href === '/admin/sales'),
         ...(money
           ? ACCOUNTING_MENU.map((m) => ({ ...m, to: period ? `${m.href}?period=${encodeURIComponent(period)}` : m.href, active: pathname === m.href }))
           : []),
-        ...items
-          .filter((m) => m.section === 'accounting')
-          .map((m) => ({ href: m.href, label: m.label, icon: m.icon as string, to: m.href, active: isAdminMenuActive(m.href, pathname) })),
+        ...section.filter((m) => m.href !== '/admin/sales'),
       ]
     : items
         .filter((m) => !m.topNav && !m.section)

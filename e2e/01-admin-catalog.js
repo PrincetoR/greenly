@@ -7,8 +7,8 @@ fs.writeFileSync(UPLOAD_TMP, png);
   const { browser, page } = await launch();
   // login flow จริง
   await login(page, 'admin');
-  ok(new URL(page.url()).pathname === '/admin', `login admin → ${page.url()}`);
-  ok(await page.locator('text=ผู้ดูแลระบบ').first().isVisible(), 'dashboard shows role');
+  ok(new URL(page.url()).pathname === '/admin/products', `login admin → ${page.url()}`);
+  ok(await page.locator('text=ผู้ดูแลระบบ').first().isVisible(), 'admin shows role');
   await shot(page, 'p2-dashboard');
 
   // wrong password

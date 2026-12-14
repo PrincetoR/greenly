@@ -14,7 +14,7 @@ import { Select } from '@/components/ui/select';
 import { buildStickerPrompt, stickerBlocks, stickerPalette, stickerSegments, type StickerTone } from '@/lib/assistant';
 import { isFullStamp, STAMP_CORNERS } from '@/lib/stamps';
 import { isStickerStyle, STICKER_STYLE_OPTIONS, STICKER_STYLES, type StickerStyle } from '@/lib/sticker-styles';
-import { MEDIA_COLOR_TOKENS, resolveTheme, SITE_MEDIA, type ThemeColors } from '@/lib/theme';
+import { MEDIA_COLOR_TOKENS, resolveTheme, type ThemeColors } from '@/lib/theme';
 
 // ปุ่มตำแหน่ง: แถบ = บน/ล่าง · แบบอื่น = 6 ช่องเสมอ ตำแหน่งที่แบบนั้นใช้ไม่ได้ปิดไว้ (ปุ่มไม่ย้ายที่เมื่อเปลี่ยนแบบ)
 const STRIP_CORNERS = STAMP_CORNERS.filter((c) => isFullStamp(c.value));
@@ -41,8 +41,11 @@ const INITIAL_PLACE = Object.fromEntries(Object.entries(STICKER_STYLES).map(([k,
 export function StickerAssistant({ theme, canCreate = false, sample, formLink }: { theme: ThemeColors; canCreate?: boolean; sample?: Product | null; formLink?: ReactNode }) {
   const router = useRouter();
   const [style, setStyle] = useState<StickerStyle>('strip');
-  const [tone, setTone] = useState<StickerTone>('site');
-  const [text, setText] = useState('');
+  const [tone, setTone] = useState<StickerTone>('media-sakura');
+  // ข้อความจำแยกต่อแบบ เริ่มจากข้อความตัวอย่างของแบบนั้น (พี่ต่อ 2026-12-14) — สลับแบบแล้วได้ตัวอย่างที่เหมาะกับแบบ ที่แก้ไว้ไม่หาย
+  const [texts, setTexts] = useState(() => Object.fromEntries(Object.entries(STICKER_STYLES).map(([k, s]) => [k, s.text])) as Record<StickerStyle, string>);
+  const text = texts[style];
+  const setText = (value: string) => setTexts((prev) => ({ ...prev, [style]: value }));
   // ตำแหน่ง/ขนาดจำแยกต่อแบบ — สลับแบบไปมาแล้วไม่หาย
   const [places, setPlaces] = useState(INITIAL_PLACE);
   const spec = STICKER_STYLES[style];
@@ -52,10 +55,7 @@ export function StickerAssistant({ theme, canCreate = false, sample, formLink }:
   const placement = { corner, size };
   const colors = resolveTheme(theme);
   // โทนสีเลือกตามหมวดสินค้า — ชื่อหมวดอยู่ในตัวเลือกเลย ไม่ต้องไปเปิดหน้าสีเว็บไซต์ดู
-  const tones = [
-    { value: 'site', label: `ชมพู — ${SITE_MEDIA[0].use}`, icon: <Dot colors={[colors.danger]} /> },
-    ...MEDIA_COLOR_TOKENS.map(({ key, label, use }) => ({ value: key, label: `${label} — ${use}`, icon: <Dot colors={[colors[key]]} /> })),
-  ];
+  const tones = MEDIA_COLOR_TOKENS.map(({ key, label, use }) => ({ value: key, label: `${label} — ${use}`, icon: <Dot colors={[colors[key]]} /> }));
   const segments = stickerSegments(text, style);
   const blocks = stickerBlocks(theme, tone, segments);
   const { main } = stickerPalette(theme, tone);
@@ -86,16 +86,16 @@ export function StickerAssistant({ theme, canCreate = false, sample, formLink }:
         <Field label="รูปแบบสติ๊กเกอร์" htmlFor="sticker-format">
           <Select id="sticker-format" grow value={style} onChange={(value) => isStickerStyle(value) && setStyle(value)} options={STICKER_STYLE_OPTIONS} />
         </Field>
-        <Field label="ข้อความบนสติ๊กเกอร์ (ถ้ามี)" htmlFor="sticker-text">
+        <Field label="ข้อความบนสติ๊กเกอร์" htmlFor="sticker-text">
           <input
             id="sticker-text"
             value={text}
             onChange={(event) => setText(event.target.value)}
             maxLength={80}
-            placeholder={spec.lines === 1 ? 'ข้อความสั้น ๆ 1 บรรทัด' : `คั่นข้อความด้วย / ได้จำนวน ${spec.lines} ${strip ? 'ช่อง' : 'บรรทัด'}`}
+            placeholder={spec.lines === 1 ? 'ข้อความสั้น ๆ 1 บรรทัด' : `คั่นข้อความด้วย / ได้จำนวน ${spec.lines} ${strip || style === 'coupon' ? 'ช่อง' : 'บรรทัด'}`}
           />
         </Field>
-        <Field label="โทนสี (เลือกตามหมวดสินค้า)" htmlFor="sticker-tone" className="sm:col-span-2">
+        <Field label="โทนสี" htmlFor="sticker-tone" className="sm:col-span-2">
           <Select id="sticker-tone" grow value={tone} onChange={(value) => setTone(value as StickerTone)} options={tones} />
         </Field>
       </div>

@@ -43,6 +43,8 @@
   --info-soft: #eaf3f9;
 
   /* สีสื่อโฆษณา — พาสเทลสว่างเท่าฟ้า/ชมพูของเว็บ (ตรงกับ MEDIA_COLOR_TOKENS ใน lib/theme.ts) */
+  --media-sakura: #ff8399;
+  --media-aqua: #85cfd1;
   --media-lavender: #c1a9ee;
   --media-blue: #93baed;
   --media-mint: #7ad6b7;

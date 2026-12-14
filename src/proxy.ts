@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { canAccessPath, isStaffRole } from '@/lib/auth/roles';
+import { adminHome, canAccessPath, isStaffRole } from '@/lib/auth/roles';
 import { decodeToken } from '@/lib/auth/token';
 import { isOpenAdmin } from '@/lib/env';
 
@@ -16,7 +16,7 @@ export function proxy(request: NextRequest) {
 
   const session = decodeToken(request.cookies.get(SESSION_COOKIE)?.value);
   if (!session) {
-    if (isOpenAdmin()) return NextResponse.next();
+    if (isOpenAdmin()) return pathname === '/admin' ? NextResponse.redirect(new URL(adminHome('admin'), request.url)) : NextResponse.next();
     const url = new URL('/admin/login', request.url);
     url.searchParams.set('next', pathname);
     return NextResponse.redirect(url);
@@ -24,6 +24,8 @@ export function proxy(request: NextRequest) {
 
   // ลูกค้าที่ login (หน้าโปรไฟล์) หลงเข้า /admin → ส่งกลับโปรไฟล์ ไม่ใช่หน้า forbidden
   if (!isStaffRole(session.role)) return NextResponse.redirect(new URL('/account', request.url));
+  // /admin ไม่มีหน้า — ไปเมนูแรกของการจัดการ
+  if (pathname === '/admin') return NextResponse.redirect(new URL(adminHome(session.role), request.url));
   if (!canAccessPath(session.role, pathname)) {
     return NextResponse.redirect(new URL('/admin/forbidden', request.url));
   }

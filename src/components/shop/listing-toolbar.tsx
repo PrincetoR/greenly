@@ -8,6 +8,7 @@ import { Search, X } from 'lucide-react';
 import { Select } from '@/components/ui/select';
 import { announceNavigation } from '@/components/skeleton/slow-navigation';
 import { SORT_OPTIONS } from './sort-options';
+import { announceResort } from './listing-body';
 
 /**
  * ช่องค้นหาเริ่มตรงขอบซ้ายของกริดสินค้า ปุ่มเรียงลำดับอยู่ขอบขวา
@@ -109,7 +110,11 @@ export function ListingToolbar({
           />
         </div>
         {/* กว้างหนึ่งช่องการ์ดทุกจอ */}
-        <Select size="bar" align="end" aria-label="เรียงลำดับ" options={[...sortOptions]} value={sort} onChange={(v) => navigate(term, v)} className="w-full min-w-0" />
+        <Select size="bar" align="end" aria-label="เรียงลำดับ" options={[...sortOptions]} value={sort} onChange={(v) => {
+            if (v === sort) return;
+            announceResort();
+            navigate(term, v);
+          }} className="w-full min-w-0" />
       </div>
     </div>
   );

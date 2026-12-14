@@ -63,7 +63,6 @@ export interface AdminMenuItem {
 }
 
 export const ADMIN_MENU: AdminMenuItem[] = [
-  { href: '/admin', label: 'แดชบอร์ด', icon: 'dashboard', permission: null },
   { href: '/admin/products', label: 'สินค้าทั้งหมด', icon: 'products', permission: 'catalog.manage' },
   { href: '/admin/categories', label: 'หมวดหมู่', icon: 'categories', permission: 'catalog.manage' },
   // สติกเกอร์ = โลโก้ PNG เล็ก ๆ ซ้อนมุมรูปสินค้า (เช่น โลโก้แบรนด์) เลือกใช้ในหน้าสินค้า หรือตั้งให้ใช้กับทุกสินค้า
@@ -78,6 +77,8 @@ export const ADMIN_MENU: AdminMenuItem[] = [
   { href: '/admin/settings', label: 'ตั้งค่าร้าน', icon: 'settings', permission: 'settings.manage' },
   // เมนู "บัญชี" บน header (พี่ต่อ 2026-12-11 ย้ายคำสั่งซื้อ · จัดส่ง · การชำระเงิน · ผู้ใช้ มาอยู่ที่นี่) — แผงข้างของบัญชีแสดงกลุ่มนี้
   { href: '/admin/accounting', label: 'บัญชี', icon: 'accounting', permission: 'payment.manage', topNav: true },
+  // แดชบอร์ดยอดขายอยู่ใต้บัญชี (พี่ต่อ 2026-12-14) — การจัดการไม่มีแดชบอร์ดแล้ว
+  { href: '/admin/sales', label: 'แดชบอร์ด', icon: 'dashboard', permission: 'order.manage', section: 'accounting' },
   { href: '/admin/orders', label: 'คำสั่งซื้อ', icon: 'orders', permission: 'order.manage', section: 'accounting' },
   // จัดส่ง = มุมมองคลัง (คิวแพ็ค · ใบปะหน้า · เลขพัสดุ · ตีกลับ) แยกจากคำสั่งซื้อที่เป็นมุมมองบริการลูกค้า/การเงิน — ข้อมูลชุดเดียวกัน
   { href: '/admin/shipping', label: 'จัดส่ง', icon: 'shipping', permission: 'order.manage', section: 'accounting' },
@@ -95,6 +96,15 @@ export function isAccountingPath(pathname: string): boolean {
 /** แดชบอร์ดคือ /admin ตรง ๆ ไม่งั้นทุกหน้าใต้ /admin จะ active พร้อมกัน */
 export function isAdminMenuActive(href: string, pathname: string): boolean {
   return href === '/admin' ? pathname === '/admin' : pathname.startsWith(href);
+}
+
+/**
+ * /admin ไม่มีหน้าของตัวเอง (พี่ต่อ 2026-12-14 เอาแดชบอร์ดการจัดการออก) — ทางเข้าจาก login และเมนู "การจัดการ"
+ * พาไปเมนูแรกของการจัดการที่ role นี้เข้าได้ · proxy เด้งให้เป็น 307 จริง (redirect ใน page ระหว่าง stream ตอบ 200 แล้วเด้งฝั่ง client)
+ */
+export function adminHome(role: Role): string {
+  const menu = visibleMenu(role);
+  return (menu.find((m) => !m.topNav && !m.section) ?? menu[0])?.href ?? '/';
 }
 
 export function visibleMenu(role: Role): AdminMenuItem[] {

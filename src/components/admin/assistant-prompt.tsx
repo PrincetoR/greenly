@@ -8,7 +8,7 @@ import type { ThemeColors } from '@/lib/theme';
 /**
  * `theme` = ต่อท้ายด้วยบริบทสีของร้าน (โฆษณา) · สติกเกอร์ใส่สีในคำสั่งเองเป็นรายช่อง ไม่ส่ง
  * ไม่แสดงข้อความคำสั่งบนจอ มีแค่ปุ่มคัดลอก (พี่ต่อ 2026-12-14) — เนื้อหาอยู่ใน `data-prompt` ให้ e2e อ่าน
- * `action` = ปุ่มของงานนั้น ๆ ชิดขวาสุดในแถวเดียวกัน (เช่น ใช้ภาพเป็นสติกเกอร์)
+ * `action` = ปุ่มของงานนั้น ๆ ยืดเต็มที่เหลือของแถวจนชนปุ่ม Gemini (พี่ต่อ 2026-12-14) · แถวแคบตกบรรทัดแล้วเต็มแถว
  */
 export function AssistantPrompt({ text, theme, action }: { text: string; theme?: ThemeColors; action?: ReactNode }) {
   const prompt = theme ? `${text}\n\n${buildDesignThemePrompt(theme)}` : text;
@@ -22,7 +22,7 @@ export function AssistantPrompt({ text, theme, action }: { text: string; theme?:
       <a href="https://gemini.google.com/" target="_blank" rel="noreferrer" className={buttonStyles({ variant: 'secondary' })}>
         Gemini <ExternalLink className="size-3.5" aria-hidden />
       </a>
-      {action && <div className="ml-auto">{action}</div>}
+      {action && <div className="flex min-w-40 flex-1 *:w-full">{action}</div>}
     </div>
   );
 }

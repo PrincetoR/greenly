@@ -1,4 +1,4 @@
-// แดชบอร์ด = KPI 4 ใบ + การ์ดยอดขายราย วัน/เดือน/ปี (การ์ดโปร/หมวด/สินค้าขายดีเอาออกแล้ว — พี่ต่อ 2026-12-11) — run-all ตั้ง fixture แบบ --history (ประวัติออเดอร์ 24 เดือนจากสินค้าจริง + ป๊อปอัปเปิด)
+// แดชบอร์ดยอดขาย (/admin/sales ใต้บัญชี — พี่ต่อ 2026-12-14) = KPI 4 ใบ + การ์ดยอดขายราย วัน/เดือน/ปี (การ์ดโปร/หมวด/สินค้าขายดีเอาออกแล้ว — พี่ต่อ 2026-12-11) — run-all ตั้ง fixture แบบ --history (ประวัติออเดอร์ 24 เดือนจากสินค้าจริง + ป๊อปอัปเปิด)
 const { BASE, launch, login, shot, ok, read } = require('./lib');
 
 (async () => {
@@ -101,8 +101,8 @@ const { BASE, launch, login, shot, ok, read } = require('./lib');
   await page.waitForURL(/saved=popup/);
 
   // รายวัน (ค่าเริ่มต้น)
-  await page.goto(`${BASE}/admin`);
-  ok((await page.locator('main h1').count()) === 0 && (await page.evaluate(() => document.querySelector('main .grid')?.children.length)) === 4, 'KPI 4 ใบ ไม่มีหัวข้อ');
+  await page.goto(`${BASE}/admin/sales`);
+  ok((await page.locator('main h1:not(.sr-only)').count()) === 0 && (await page.evaluate(() => document.querySelector('main .grid')?.children.length)) === 4, 'KPI 4 ใบ ไม่มีหัวข้อที่มองเห็น');
   ok((await page.locator('main h2').allTextContents()).map((t) => t.trim()).join('|') === 'ยอดขาย', 'การ์ดสถิติใบเดียว: ยอดขาย (พี่ต่อเอาการ์ดโปร/หมวด/สินค้าขายดีออก 2026-12-11)');
   ok((await page.locator('ul[aria-label="ยอดขายต่อช่วง"] > li').count()) === 30, 'รายวัน: กราฟ 30 แท่ง');
   ok((await page.locator('nav[aria-label="ช่วงเวลา"] a[aria-current=page]').textContent()).trim() === 'รายวัน', 'แท็บรายวัน active');
@@ -130,7 +130,7 @@ const { BASE, launch, login, shot, ok, read } = require('./lib');
 
   // มือถือไม่มี scroll ข้าง
   await page.setViewportSize({ width: 375, height: 800 });
-  await page.goto(`${BASE}/admin`);
+  await page.goto(`${BASE}/admin/sales`);
   const sw = await page.evaluate(() => document.documentElement.scrollWidth);
   ok(sw <= 375, `มือถือ: ไม่มี scroll แนวนอน (scrollWidth=${sw})`);
   await shot(page, 'p14-dashboard-mobile');

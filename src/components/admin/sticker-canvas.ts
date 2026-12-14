@@ -7,7 +7,7 @@ import type { StampCorner } from '@/lib/types';
  * วาดสติกเกอร์จากตัวอย่างในหน้าออกแบบเป็น PNG จริง (พี่ต่อ 2026-12-14: ตัวอย่างใช้ได้จริงในบางกรณี)
  * ใช้ canvas ไม่ใช่ SVG → รูป เพราะ SVG ที่เปิดเป็นรูปมองไม่เห็นฟอนต์ของหน้า ตัวไทยจะกลายเป็นฟอนต์ระบบ
  * ตัวอย่างบนจอแสดงภาพจากฟังก์ชันนี้ตรง ๆ — เห็นอะไรได้อย่างนั้น
- * แถบใช้ `blocks` (สีรายช่อง) · แบบอื่นใช้ `main` (สีเด่นของโทน) · ริบบิ้น/ป้ายติดขอบหันตาม `corner`
+ * แถบใช้ `blocks` (สีรายช่อง) · แบบอื่นใช้ `main` (สีเด่นของโทน) · ริบบิ้น/ป้ายราคา/คูปองหันตาม `corner`
  */
 export async function renderSticker(style: StickerStyle, blocks: StickerBlock[], main: MediaTone, corner: StampCorner): Promise<string> {
   const family = getComputedStyle(document.body).fontFamily;
@@ -72,6 +72,27 @@ export async function renderSticker(style: StickerStyle, blocks: StickerBlock[],
     ctx.closePath();
     ctx.fill();
   };
+  /** เจาะรูทะลุ (โปร่งใส ไม่ใช่สีขาว — เห็นรูปสินค้าผ่านรู) */
+  const punch = (shape: () => void) => {
+    ctx.save();
+    ctx.globalCompositeOperation = 'destination-out';
+    ctx.beginPath();
+    shape();
+    ctx.fill();
+    ctx.restore();
+  };
+  /** เส้นประสีตัวอักษร — ตะเข็บโปร่ง 60% / รอยปรุทึบ */
+  const dashed = (pts: [number, number][], alpha = 0.6, width = 3) => {
+    ctx.save();
+    ctx.strokeStyle = main.onSolid;
+    ctx.globalAlpha = alpha;
+    ctx.lineWidth = width;
+    ctx.setLineDash([10, 8]);
+    ctx.beginPath();
+    pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+    ctx.stroke();
+    ctx.restore();
+  };
   const [v, h] = corner.split('-');
   const right = h === 'right';
   const bottom = v === 'bottom';
@@ -96,14 +117,47 @@ export async function renderSticker(style: StickerStyle, blocks: StickerBlock[],
       });
       break;
     }
-    case 'round':
-      ctx.fillStyle = main.solid;
+    case 'rosette': {
+      // โบว์รางวัล (พี่ต่อ 2026-12-14 แบบวงเรียบไม่สวย): หางริบบิ้น 2 แฉกปลาย V อยู่หลัง · ขอบจีบผ้า
+      // ตรงกลางเป็นวงขาว + วงแหวนบางสีเด่น ตัวหนังสือสีเข้ม — แบนสีเรียบ ไม่มีเงา
+      const R = W / 2;
+      const cy = R;
+      const tail = (x0: number, x1: number) => {
+        const y0 = cy;
+        const y1 = H - 4;
+        const len = Math.hypot(x1 - x0, y1 - y0);
+        const ux = (x1 - x0) / len;
+        const uy = (y1 - y0) / len;
+        const half = W * 0.13;
+        const px = -uy * half;
+        const py = ux * half;
+        polygon([[x0 + px, y0 + py], [x0 - px, y0 - py], [x1 - px, y1 - py], [x1 - ux * half * 0.9, y1 - uy * half * 0.9], [x1 + px, y1 + py]], main.ink);
+      };
+      tail(W / 2 - 20, W * 0.25);
+      tail(W / 2 + 20, W * 0.75);
+      // ขอบจีบผ้า (พี่ต่อเลือก 2026-12-14 จาก 4 แบบ · ลองหยักมนและหยักแหลมแบบตราแล้วไม่สวย): 36 กลีบสลับสีหลัก/สีหลักผสมขาว ปลายแหลมเล็ก
+      const pleats = 36;
+      const light = mixWhite(main.solid, 0.45) ?? main.soft;
+      for (let k = 0; k < pleats; k++) {
+        const a0 = (k / pleats) * Math.PI * 2;
+        const a1 = ((k + 1) / pleats) * Math.PI * 2;
+        const am = (a0 + a1) / 2;
+        const at = (a: number, r: number): [number, number] => [W / 2 + r * Math.cos(a), cy + r * Math.sin(a)];
+        polygon([[W / 2, cy], at(a0, R * 0.93), at(am, R), at(a1, R * 0.93)], k % 2 ? main.solid : light);
+      }
+      ctx.fillStyle = '#ffffff';
       ctx.beginPath();
-      ctx.roundRect(0, 0, W, H, W * 0.22);
+      ctx.arc(W / 2, cy, R * 0.66, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = main.onSolid;
-      drawLines(W / 2, H / 2, W * 0.83, H * 0.83);
+      ctx.strokeStyle = main.solid;
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.arc(W / 2, cy, R * 0.57, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = main.ink;
+      drawLines(W / 2, cy, R * 0.86, R * 0.74);
       break;
+    }
     case 'seal': {
       // ขอบหยักเป็นคลื่น 24 ลูกรอบวง + วงแหวนเส้นบางด้านใน แบบตรารับรอง
       const pts: [number, number][] = [];
@@ -128,6 +182,8 @@ export async function renderSticker(style: StickerStyle, blocks: StickerBlock[],
       const a = 150;
       const b = 300;
       polygon([[fx(a), fy(0)], [fx(b), fy(0)], [fx(0), fy(b)], [fx(0), fy(a)]], main.solid);
+      // รอยเย็บเส้นประขนานขอบแถบทั้งสองข้าง (พี่ต่อ 2026-12-14) — เส้น x+y=c เลื่อนเข้าในแถบ 12px ตั้งฉาก
+      for (const c of [a + 12 * Math.SQRT2, b - 12 * Math.SQRT2]) dashed([[fx(c), fy(0)], [fx(0), fy(c)]]);
       const c = (a + b) / 2;
       const band = (b - a) / Math.SQRT2;
       const th = band * 0.74;
@@ -169,15 +225,20 @@ export async function renderSticker(style: StickerStyle, blocks: StickerBlock[],
       ctx.lineTo(W - inset, fy(0));
       ctx.stroke();
       ctx.restore();
-      // ดาว 5 แฉก
+      // ดาว 5 แฉก 3 ดวง (พี่ต่อ 2026-12-14) — ดวงกลางใหญ่และสูงกว่าเป็นโค้งแบบรางวัล
       const starY = 64;
-      const pts: [number, number][] = [];
-      for (let i = 0; i < 10; i++) {
-        const r = i % 2 ? 12 : 28;
-        const t = -Math.PI / 2 + (i * Math.PI) / 5;
-        pts.push([W / 2 + r * Math.cos(t), fy(starY + 2 + r * Math.sin(t))]);
-      }
-      polygon(pts, main.onSolid);
+      const star = (cx: number, cy: number, outer: number) => {
+        const pts: [number, number][] = [];
+        for (let i = 0; i < 10; i++) {
+          const r = i % 2 ? outer * 0.43 : outer;
+          const t = -Math.PI / 2 + (i * Math.PI) / 5;
+          pts.push([cx + r * Math.cos(t), fy(cy + r * Math.sin(t))]);
+        }
+        polygon(pts, main.onSolid);
+      };
+      star(W / 2 - 52, starY + 8, 19);
+      star(W / 2, starY, 26);
+      star(W / 2 + 52, starY + 8, 19);
       ctx.fillStyle = main.onSolid;
       const top = starY + 46;
       const end = H - notch - 30;
@@ -185,21 +246,60 @@ export async function renderSticker(style: StickerStyle, blocks: StickerBlock[],
       drawLines(W / 2, fy(mid), W - 2 * inset - 28, (end - top) * 0.9);
       break;
     }
-    case 'edge-tag': {
-      const tip = 72;
+    case 'price-tag': {
+      // ป้ายราคา (พี่ต่อเลือก 2026-12-14): ปลายแหลมมีรูร้อยเชือกเจาะทะลุ + ตะเข็บเส้นประรอบป้าย
+      const tip = 80;
       polygon([[fx(0), 0], [fx(W - tip), 0], [fx(W), H / 2], [fx(W - tip), H], [fx(0), H]], main.solid);
+      punch(() => ctx.arc(fx(W - tip + 10), H / 2, 13, 0, Math.PI * 2));
+      dashed([[fx(0), 14], [fx(W - tip - 6), 14], [fx(W - 20), H / 2], [fx(W - tip - 6), H - 14], [fx(0), H - 14]]);
       ctx.fillStyle = main.onSolid;
       const w = W - tip - 40;
-      fit(lines[0] ?? '', w, H - 44);
-      if (lines[0]) drawCentered(lines[0], right ? tip + 20 + w / 2 : 20 + w / 2, H / 2);
+      fit(lines[0] ?? '', w, H - 56);
+      if (lines[0]) drawCentered(lines[0], fx(20 + w / 2), H / 2);
       break;
     }
-    case 'brand':
+    case 'coupon': {
+      // คูปอง (พี่ต่อเลือก 2026-12-14): ด้านในหยักแบบกระดาษฉีก · รอยปรุแบ่ง 2 ช่อง ปลายเจาะครึ่งวงกลม
+      const teeth = 8;
+      const depth = 24;
+      const pts: [number, number][] = [[fx(0), 0], [fx(W - depth), 0]];
+      for (let i = 0; i <= teeth; i++) pts.push([fx(i % 2 ? W : W - depth), (i * H) / teeth]);
+      pts.push([fx(0), H]);
+      polygon(pts, main.solid);
+      // ช่องเล็ก (ข้อความแรก) อยู่ซ้ายเสมอ ไม่กลับด้านตามขอบ — อ่านซ้ายไปขวาได้ "ลด 50%" ทั้งติดขอบซ้ายและขวา
+      const small = W * 0.31;
+      const cut = right ? depth + small : small;
+      punch(() => ctx.arc(cut, 0, 16, 0, Math.PI * 2));
+      punch(() => ctx.arc(cut, H, 16, 0, Math.PI * 2));
+      dashed([[cut, 24], [cut, H - 24]], 1, 4);
+      ctx.fillStyle = main.onSolid;
+      const [first, second] = lines.length > 1 ? lines : [undefined, lines[0]];
+      const end = right ? W : W - depth;
+      if (first) {
+        fit(first, small - 32, (H - 40) * 0.8);
+        drawCentered(first, cut - small / 2, H / 2);
+      }
+      if (second) {
+        fit(second, end - cut - 32, H - 40);
+        drawCentered(second, (cut + end) / 2, H / 2);
+      }
+      break;
+    }
+    case 'plain':
       ctx.fillStyle = main.ink;
       drawLines(W / 2, H / 2, W - 24, H - 20);
       break;
   }
   return canvas.toDataURL('image/png');
+}
+
+/** สี #rrggbb ผสมขาว `t` (0–1) — กลีบจีบสีอ่อนของเหรียญรางวัล · รูปแบบอื่นคืน null */
+function mixWhite(hex: string, t: number): string | null {
+  const m = /^#([0-9a-f]{6})$/i.exec(hex);
+  if (!m) return null;
+  const n = parseInt(m[1], 16);
+  const ch = (shift: number) => Math.round(((n >> shift) & 255) * (1 - t) + 255 * t).toString(16).padStart(2, '0');
+  return `#${ch(16)}${ch(8)}${ch(0)}`;
 }
 
 /** ส่งร่างจากหน้าออกแบบไปหน้าเพิ่มสติกเกอร์ — เก็บในแท็บนี้เท่านั้น ยังไม่อัปโหลดจนกว่าจะกดเพิ่มสติกเกอร์ */

@@ -70,7 +70,7 @@ const GRANOLA = FX.snack.path; // สินค้าอาหารและข�
     if (/[→←]/.test(t)) bad.push(`${path}: arrow`);
   }
   await login(page, 'admin');
-  for (const path of ['/admin', '/admin/products', '/admin/promotions', '/admin/promotions/new', '/admin/orders', '/admin/categories', '/admin/users', '/admin/settings']) {
+  for (const path of ['/admin/sales', '/admin/products', '/admin/promotions', '/admin/promotions/new', '/admin/orders', '/admin/categories', '/admin/users', '/admin/settings']) {
     await page.goto(BASE + path);
     const t = await page.evaluate(() => document.body.innerText);
     if (EMOJI.test(t)) bad.push(`${path}: emoji`);

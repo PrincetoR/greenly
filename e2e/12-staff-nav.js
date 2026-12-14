@@ -18,8 +18,8 @@ const { BASE, launch, login, ok } = require('./lib');
     const tail = await page.evaluate(() => { const nav = document.querySelector('nav[aria-label="แถบสถานะ"]'); const items = [...nav.children].slice(-3); return items.map((el) => el.textContent.trim()); });
     ok(tail[1] === '|' && tail[2] === 'ออกจากระบบ' && (await page.locator('nav[aria-label="แถบสถานะ"] form button:has-text("ออกจากระบบ")').isVisible()), `${user}: แถบสถานะ ${tail.join(' ')}`);
     await page.click('header nav[aria-label="เมนูหลัก"] a[href="/admin"]');
-    await page.waitForURL(/\/admin$/);
-    ok(await page.locator('main aside nav ul a[aria-current=page][href="/admin"]').isVisible(), `${user}: กดการจัดการ → แดชบอร์ด`);
+    await page.waitForURL(/\/admin\/products$/);
+    ok(await page.locator('main aside nav ul a[aria-current=page][href="/admin/products"]').isVisible(), `${user}: กดการจัดการ → สินค้าทั้งหมด (ไม่มีแดชบอร์ดการจัดการแล้ว)`);
   }
 
   // logout แล้วเมนูหาย
@@ -34,7 +34,7 @@ const { BASE, launch, login, ok } = require('./lib');
   await page.waitForLoadState('networkidle');
   ok(!(await page.locator('button[aria-label="เปิดเมนู"]').isVisible()) && (await page.locator('header a[aria-label="การจัดการ"]').isVisible()), 'มือถือ: staff เห็นการจัดการบน header · ไม่มี hamburger หน้าร้าน');
   await page.click('header a[aria-label="การจัดการ"]');
-  await page.waitForURL(/\/admin$/);
+  await page.waitForURL(/\/admin\/products$/);
   ok((await page.locator('button[aria-label="เปิดเมนู"]').isVisible()) && (await page.locator('header a[href="/cart"]').isVisible()), 'มือถือหลังบ้าน: ตะกร้า + hamburger');
   await browser.close();
 })().catch((e) => { console.error('💥', e); process.exit(1); });

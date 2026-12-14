@@ -1,7 +1,7 @@
 import { formatBaht } from './money';
 import { sanitizeRichText } from './rich-text';
 import { cornerSides, STICKER_STYLES, type StickerStyle } from './sticker-styles';
-import { MEDIA_COLOR_TOKENS, mediaTone, resolveTheme, SITE_MEDIA, type MediaKey, type MediaTone, type ThemeColors } from './theme';
+import { MEDIA_COLOR_TOKENS, mediaTone, resolveTheme, type MediaKey, type MediaTone, type ThemeColors } from './theme';
 import type { Product, StampCorner } from './types';
 
 const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
@@ -18,12 +18,9 @@ function detailText(html: string): string {
     .trim();
 }
 
-/** รายการสีสื่อโฆษณาพร้อมหมวดที่ใช้ — ให้ AI หยิบสีตามหมวดสินค้า (ฟ้า/ชมพูของเว็บก่อน) */
+/** รายการสีสื่อโฆษณาพร้อมหมวดที่ใช้ — ให้ AI หยิบสีตามหมวดสินค้า */
 function mediaList(colors: ReturnType<typeof resolveTheme>): string[] {
-  return [
-    ...SITE_MEDIA.map(({ key, label, use }) => `- ${label} ${colors[key]}: ${use}`),
-    ...MEDIA_COLOR_TOKENS.map(({ key, label, use }) => `- ${label} ${colors[key]}: ${use}`),
-  ];
+  return MEDIA_COLOR_TOKENS.map(({ key, label, use }) => `- ${label} ${colors[key]}: ${use}`);
 }
 
 export function buildDesignThemePrompt(theme: ThemeColors): string {
@@ -41,8 +38,11 @@ export function buildDesignThemePrompt(theme: ThemeColors): string {
   ].join('\n');
 }
 
-/** โทนของสติกเกอร์: 'site' = ชมพูของเว็บ (แบบ 12.12 — ทุกโทนคู่กับฟ้าของเว็บ) · อื่น ๆ = สีสื่อโฆษณานั้นคู่กับฟ้าของเว็บ */
-export type StickerTone = 'site' | MediaKey;
+/**
+ * โทนของสติกเกอร์ = สีสื่อโฆษณาตัวหนึ่ง (ค่าเริ่มต้นชมพูซากุระ แบบ 12.12) — ทุกโทนคู่กับฟ้าอควา
+ * ยกเว้นฟ้าอควาเองคู่กับชมพูซากุระ (พี่ต่อ 2026-12-14)
+ */
+export type StickerTone = MediaKey;
 
 /** แยกข้อความเป็นช่องด้วย / (แถบ = ช่องซ้ายไปขวา · ป้าย = บรรทัด) ได้ไม่เกินจำนวนของแบบนั้น */
 export function stickerSegments(text: string, style: StickerStyle): string[] {
@@ -61,11 +61,13 @@ export interface StickerBlock {
   icon: string;
 }
 
-/** สีเด่นของโทนที่เลือก + ฟ้าของเว็บ — ทุกแบบใช้คู่นี้ (ชมพูของเว็บใช้ danger-ink เป็นตัวเข้ม) */
+/** สีเด่นของโทนที่เลือก + ฟ้าอควา — ทุกแบบใช้คู่นี้ (สีสื่อโฆษณาแก้แยกจากสีเว็บได้) */
 export function stickerPalette(theme: ThemeColors, tone: StickerTone): { main: MediaTone; aqua: MediaTone } {
   const colors = resolveTheme(theme);
-  const main: MediaTone = tone === 'site' ? { ...mediaTone(colors.danger), ink: colors['danger-ink'] } : mediaTone(colors[tone]);
-  return { main, aqua: mediaTone(colors['aqua-splash']) };
+  const main = mediaTone(colors[tone]);
+  // ฟ้าอควาเป็นสีเด่นเอง → ช่องคู่ (ช่องกลางของแถบ) เปลี่ยนเป็นชมพูซากุระ ไม่งั้นฟ้าติดกันสองช่อง
+  const pair = mediaTone(colors[tone === 'media-aqua' ? 'media-sakura' : 'media-aqua']);
+  return { main, aqua: pair };
 }
 
 /**
@@ -83,7 +85,6 @@ export function stickerBlocks(theme: ThemeColors, tone: StickerTone, segments: s
 }
 
 export function stickerToneLabel(tone: StickerTone): string {
-  if (tone === 'site') return 'ชมพู';
   return MEDIA_COLOR_TOKENS.find((t) => t.key === tone)?.label ?? tone;
 }
 
@@ -99,13 +100,17 @@ const STYLE_RULES = [
 /** ความกว้างรูปสินค้าบนการ์ดมือถือโดยประมาณ — บอก AI ว่าสติกเกอร์จะเหลือเล็กแค่ไหน */
 const MOBILE_CARD_PX = 170;
 
-/** รูปทรงของแต่ละแบบ (ไม่รวมแถบ) — ตำแหน่งที่วางมีผลกับทิศของริบบิ้น/ป้ายติดขอบ */
+/** รูปทรงของแต่ละแบบ (ไม่รวมแถบ) — ตำแหน่งที่วางมีผลกับทิศของริบบิ้น/ป้ายราคา/คูปอง */
 function stickerShape(style: Exclude<StickerStyle, 'strip'>, corner: StampCorner, main: MediaTone): string[] {
   const { v, h } = cornerSides(corner);
+  const opp = h === 'ซ้าย' ? 'ขวา' : 'ซ้าย';
   switch (style) {
-    case 'round':
+    case 'rosette':
       return [
-        `ป้ายสี่เหลี่ยมจัตุรัสมุมมนรูปทรงเดียว (มุมโค้งประมาณ 20% ของด้าน) พื้นสีเดียว ${main.solid} เต็มกรอบกลางภาพพอดี`,
+        `โบว์รางวัล (award rosette) แบบแบน: ขอบนอกเป็นผ้าจีบรอบวง 36 กลีบ แต่ละกลีบเป็นสามเหลี่ยมปลายแหลมเล็กชี้ออก สลับสี ${main.solid} กับสีเดียวกันผสมขาวราวครึ่งหนึ่ง (ไม่ไล่เฉด) เต็มความกว้างกรอบกลาง ชิดขอบบนของกรอบ`,
+        'วงจีบกว้างประมาณ 1/3 ของรัศมี ส่วนที่เหลือตรงกลางเป็นวงขาว',
+        `ตรงกลางเป็นวงกลมสีขาว #FFFFFF ขนาดประมาณ 66% ของวงนอก ด้านในมีวงแหวนเส้นบางสี ${main.solid} ห่างขอบวงขาวเล็กน้อย ข้อความสี ${main.ink} อยู่กลางวงภายในวงแหวน`,
+        `ด้านหลังวงมีริบบิ้น 2 แฉกสี ${main.ink} สีเดียว ห้อยเฉียงออกซ้ายและขวา กว้างแฉกละประมาณ 1/4 ของวง ปลายแต่ละแฉกตัดเป็นรูปตัว V ปลายแฉกถึงขอบล่างของกรอบกลาง`,
         `ภาพจะวางชิดมุม${h}${v}ของรูปสินค้า ระยะห่างจากขอบรูปมาจากขอบโปร่งใสในภาพนี้เท่านั้น`,
       ];
     case 'seal':
@@ -118,6 +123,7 @@ function stickerShape(style: Exclude<StickerStyle, 'strip'>, corner: StampCorner
       return [
         `ริบบิ้นแถบตรงพาดเฉียง 45 องศาตัดมุม${h}${v}ของภาพ: ปลายด้านหนึ่งชนขอบ${v}ของภาพ อีกด้านชนขอบ${h}ของภาพพอดี (ภาพจะวางชิดมุม${h}${v}ของรูปสินค้าไม่เว้นขอบ)`,
         `แถบหนาประมาณ 1 ใน 4 ของด้านภาพ ขอบแถบด้านในห่างจากมุมประมาณ 40% ของด้าน ขอบด้านนอกถึงประมาณ 75% ของด้าน พื้นแถบ ${main.solid} สีเดียว ไม่มีรอยพับหรือเงา`,
+        `มีรอยเย็บเส้นประสี ${main.onSolid} (โปร่งราว 60%) ขนานขอบแถบทั้งสองข้าง ห่างขอบเข้ามาเล็กน้อย ยาวตลอดแถบ`,
         'สามเหลี่ยมที่มุมด้านนอกแถบและส่วนอื่นทั้งหมดโปร่งใส',
         'ข้อความบรรทัดเดียวเรียงตามแนวแถบ (เอียง 45 องศา) กึ่งกลางแถบ อ่านจากซ้ายไปขวา',
       ];
@@ -126,28 +132,36 @@ function stickerShape(style: Exclude<StickerStyle, 'strip'>, corner: StampCorner
         `ริบบิ้นแนวตั้งแบบริบบิ้นรางวัล/ที่คั่นหนังสือ ${v === 'บน' ? 'ห้อยลงจากขอบบน' : 'ตั้งขึ้นจากขอบล่าง'}ของภาพ กว้างเต็มภาพ`,
         `ปลาย${v === 'บน' ? 'บน' : 'ล่าง'}ตัดตรงชนขอบภาพพอดี (ภาพจะวางชิดขอบ${v}ของรูปสินค้า) ปลายอีกด้านตัดเป็นรูปตัว V แบบหางริบบิ้น ลึกประมาณ 20% ของความสูง`,
         `พื้นริบบิ้น ${main.solid} สีเดียว มีตะเข็บเส้นประสี ${main.onSolid} (โปร่งราว 60%) ขนานขอบทั้งสองข้างและตามแนวหาง V ห่างขอบเข้ามาเล็กน้อย`,
-        `ดาว 5 แฉกทึบสี ${main.onSolid} ขนาดเล็ก ใกล้ปลายที่ชนขอบ แล้วข้อความเรียงเป็นบรรทัดกึ่งกลางช่วงระหว่างดาวกับหาง V`,
+        `ดาว 5 แฉกทึบสี ${main.onSolid} 3 ดวงเรียงเป็นแถวโค้ง ดวงกลางใหญ่และสูงกว่าสองดวงข้าง ใกล้ปลายที่ชนขอบ แล้วข้อความเรียงเป็นบรรทัดกึ่งกลางช่วงระหว่างดาวกับหาง V`,
       ];
-    case 'edge-tag':
+    case 'price-tag':
       return [
-        `ป้ายแนวนอนติดขอบ${h}ของภาพ: ด้าน${h}เป็นเส้นตรงชนขอบภาพพอดี (ภาพจะวางชิดขอบ${h}และขอบ${v}ของรูปสินค้า)`,
-        `ด้าน${h === 'ซ้าย' ? 'ขวา' : 'ซ้าย'}เป็นปลายแหลมแบบลูกศร/ป้ายราคา ชี้เข้ากลางรูป มุมอื่นมนเล็กน้อย เต็มความสูงภาพ`,
-        `พื้นป้าย ${main.solid} สีเดียว ข้อความบรรทัดเดียว เยื้องไปทางด้านที่ชนขอบ`,
+        `ป้ายราคาแนวนอนติดขอบ${h}ของภาพ: ด้าน${h}เป็นเส้นตรงชนขอบภาพพอดี (ภาพจะวางชิดขอบ${h}และขอบ${v}ของรูปสินค้า) เต็มความสูงภาพ`,
+        `ด้าน${opp}เป็นปลายแหลมแบบป้ายราคา ชี้เข้ากลางรูป ใกล้ปลายแหลมมีรูร้อยเชือกทรงกลมเจาะทะลุ (โปร่งใส)`,
+        `พื้นป้าย ${main.solid} สีเดียว มีตะเข็บเส้นประสี ${main.onSolid} (โปร่งราว 60%) ขนานขอบด้านในรอบป้าย ห่างขอบเข้ามาเล็กน้อย`,
+        'ข้อความบรรทัดเดียว อยู่กลางช่วงระหว่างขอบที่ชนกับรูร้อยเชือก',
       ];
-    case 'brand':
+    case 'coupon':
       return [
-        `ตราแบรนด์แบบตัวอักษรล้วน (wordmark) ไม่มีพื้น ไม่มีกรอบ ไม่มีรูปทรงรองหลัง ตัวอักษรสี ${main.ink} สีเดียว`,
-        'ถ้าเป็นชื่อแบรนด์ที่มีโลโก้จริง ให้แนบไฟล์โลโก้ไปด้วยแล้วใช้ตามต้นฉบับ ห้ามวาดโลโก้ขึ้นใหม่หรือดัดแปลง',
+        `คูปองแนวนอนติดขอบ${h}ของภาพ: ด้าน${h}เป็นเส้นตรงชนขอบภาพพอดี (ภาพจะวางชิดขอบ${h}และขอบ${v}ของรูปสินค้า) เต็มความสูงภาพ`,
+        `ด้าน${opp}เป็นขอบหยักฟันปลาแบบกระดาษฉีก 8 หยัก`,
+        `แบ่ง 2 ช่องด้วยรอยปรุเส้นประแนวตั้งสี ${main.onSolid}: ช่องซ้ายแคบประมาณ 1/3 ของความกว้าง ช่องขวากว้างกว่า ปลายรอยปรุด้านบนและล่างเจาะครึ่งวงกลมทะลุ (โปร่งใส)`,
+        `พื้นคูปอง ${main.solid} สีเดียว ช่องซ้ายใส่ข้อความแรก ช่องขวาใส่ข้อความที่สองตัวใหญ่กว่า อ่านจากซ้ายไปขวา`,
+      ];
+    case 'plain':
+      return [
+        `ตัวหนังสือล้วน ไม่มีพื้น ไม่มีกรอบ ไม่มีรูปทรงรองหลัง ตัวอักษรสี ${main.ink} สีเดียว`,
         'ตัวอักษรเต็มความกว้างกรอบกลางภาพ จัดกึ่งกลาง พื้นโปร่งใส',
+        `ภาพจะวางชิดมุม${h}${v}ของรูปสินค้า ระยะห่างจากขอบรูปมาจากขอบโปร่งใสในภาพนี้เท่านั้น`,
       ];
   }
 }
 
 /**
  * คำสั่งสำหรับ AI ให้ได้สติกเกอร์ที่เข้ากับเว็บ — แบนสีเรียบแบบ 12.12 ใช้เฉพาะสีที่ระบุ
- * `corner`/`size` = ตำแหน่งและขนาดที่เลือกในหน้าออกแบบ (ริบบิ้น/ป้ายติดขอบหันตามตำแหน่ง · บอกขนาดจริงบนมือถือ)
+ * `corner`/`size` = ตำแหน่งและขนาดที่เลือกในหน้าออกแบบ (ริบบิ้น/ป้ายราคา/คูปองหันตามตำแหน่ง · บอกขนาดจริงบนมือถือ)
  */
-export function buildStickerPrompt(style: StickerStyle, text: string, theme: ThemeColors = {}, tone: StickerTone = 'site', corner?: StampCorner, size?: number): string {
+export function buildStickerPrompt(style: StickerStyle, text: string, theme: ThemeColors = {}, tone: StickerTone = 'media-sakura', corner?: StampCorner, size?: number): string {
   const spec = STICKER_STYLES[style];
   const { width, height } = spec;
   const segments = stickerSegments(text, style);
@@ -191,10 +205,11 @@ export function buildStickerPrompt(style: StickerStyle, text: string, theme: The
     : ['- ไม่มีขอบโปร่งใสด้านที่ชนขอบภาพ ตัวสติกเกอร์ต้องแตะขอบภาพพอดีตามรูปทรงด้านล่าง'];
   const place = corner && spec.corners.includes(corner) ? corner : spec.corner;
   const px = Math.round((MOBILE_CARD_PX * (size ?? spec.size)) / 100);
-  const fg = style === 'brand' ? main.ink : main.onSolid;
+  // ข้อความล้วนและเหรียญรางวัล (ตัวหนังสือบนวงขาว) ใช้สีเข้ม · แบบอื่นตัวหนังสือบนพื้นทึบ
+  const fg = style === 'plain' || style === 'rosette' ? main.ink : main.onSolid;
   const lines = segments.length
     ? segments.length > 1
-      ? [`ข้อความ ${segments.length} บรรทัด: ${segments.map(quote).join(' / ')} บรรทัดแรกใหญ่กว่า`]
+      ? [style === 'coupon' ? `ข้อความ 2 ช่อง: ช่องซ้าย ${quote(segments[0])} · ช่องขวา ${quote(segments[1])} (ตัวใหญ่กว่า)` : `ข้อความ ${segments.length} บรรทัด: ${segments.map(quote).join(' / ')} บรรทัดแรกใหญ่กว่า`]
       : [`ข้อความ: ${quote(segments[0])}`]
     : ['ยังไม่มีข้อความ: เว้นที่ไว้ใส่ข้อความภายหลัง'];
   return [

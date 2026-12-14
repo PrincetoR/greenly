@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation';
 import { getSession } from '@/lib/auth/session';
+import { adminHome, isStaffRole } from '@/lib/auth/roles';
 import { getSettings } from '@/lib/db/settings';
 import { LoginForm } from '@/components/admin/login-form';
 import { isDemo } from '@/lib/env';
@@ -8,7 +9,8 @@ import { Leaf } from 'lucide-react';
 export const metadata = { title: 'เข้าสู่ระบบหลังบ้าน' };
 
 export default async function LoginPage({ searchParams }: PageProps<'/admin/login'>) {
-  if (await getSession()) redirect('/admin');
+  const session = await getSession();
+  if (session) redirect(isStaffRole(session.role) ? adminHome(session.role) : '/account');
   const { next } = await searchParams;
   const { storeName } = await getSettings();
 

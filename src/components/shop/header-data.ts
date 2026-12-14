@@ -31,8 +31,8 @@ export async function loadShopHeaderProps() {
       previewAdmin: !session && isDemo(),
       // เมนูบัญชีรวม เงินเข้า-ออก · คำสั่งซื้อ · จัดส่ง · การชำระเงิน · ผู้ใช้ (พี่ต่อ 2026-12-11) → เห็นเมื่อเข้าได้สักหน้า · โหมดพัฒนา guest เห็นเมนูครบเหมือนการจัดการ
       showAccounting: session ? (['payment.manage', 'order.manage', 'user.manage'] as const).some((p) => roleCan(session.role, p)) : isDemo(),
-      // ไม่มีสิทธิ์การเงิน (staff) → กดบัญชีแล้วไปคำสั่งซื้อ ไม่ใช่หน้าที่เข้าไม่ได้
-      accountingHref: !session || roleCan(session.role, 'payment.manage') ? '/admin/accounting' : '/admin/orders',
+      // กดบัญชี = แดชบอร์ดยอดขาย (พี่ต่อ 2026-12-14) · ไม่มีสิทธิ์ออเดอร์แต่มีสิทธิ์การเงิน → ภาพรวมเงิน · เหลือแค่ผู้ใช้ → หน้าผู้ใช้
+      accountingHref: !session || roleCan(session.role, 'order.manage') ? '/admin/sales' : roleCan(session.role, 'payment.manage') ? '/admin/accounting' : '/admin/users',
       // ชื่อที่แสดง (เช่น ผู้ดูแลระบบ) ไม่ใช่ username · ไม่ได้ login = null → แถบสถานะโชว์ "เข้าสู่ระบบ" (พี่ต่อสั่ง 2026-09-15)
       userName: session?.user.name ?? null,
     },

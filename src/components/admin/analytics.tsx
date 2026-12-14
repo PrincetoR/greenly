@@ -14,7 +14,7 @@ export function RangeTabs({ range }: { range: Range }) {
       {RANGES.map((r) => (
         <Link
           key={r.value}
-          href={r.value === 'day' ? '/admin' : `/admin?range=${r.value}`}
+          href={r.value === 'day' ? '/admin/sales' : `/admin/sales?range=${r.value}`}
           aria-current={r.value === range ? 'page' : undefined}
           title={r.hint}
           className={cn('rounded-md px-3 py-1 text-sm font-medium transition-colors', r.value === range ? 'bg-surface text-brand shadow-sm' : 'text-muted hover:text-ink')}

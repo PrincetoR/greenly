@@ -3,7 +3,7 @@ const { BASE, launch, login, ok, SHOT, FX } = require('./lib');
 const fs = require('fs');
 
 const SHOP = ['/', '/products', `/products?q=${encodeURIComponent(FX.drink.name.split(' ').pop())}`, `/products/category/${encodeURIComponent(FX.categories.snacks.slug)}`, FX.gallery.path, '/promotions', '/cart', '/nope-404'];
-const ADMIN = ['/admin', '/admin/products', '/admin/products/new', `/admin/products/${FX.plain.id}`, '/admin/categories', '/admin/promotions', '/admin/promotions/new', '/admin/promotions/promo-save100', '/admin/homepage', '/admin/orders', '/admin/shipping', '/admin/shipping?tab=settings', '/admin/payments', '/admin/payments?tab=settings', '/admin/users', '/admin/settings', '/admin/login'];
+const ADMIN = ['/admin/sales', '/admin/products', '/admin/products/new', `/admin/products/${FX.plain.id}`, '/admin/categories', '/admin/promotions', '/admin/promotions/new', '/admin/promotions/promo-save100', '/admin/homepage', '/admin/orders', '/admin/shipping', '/admin/shipping?tab=settings', '/admin/payments', '/admin/payments?tab=settings', '/admin/users', '/admin/settings', '/admin/login'];
 
 (async () => {
   const { browser, page } = await launch();
@@ -24,10 +24,9 @@ const ADMIN = ['/admin', '/admin/products', '/admin/products/new', `/admin/produ
     for (const path of ADMIN) {
       await page.goto(BASE + path);
       const sw = await page.evaluate(() => document.documentElement.scrollWidth);
-      // แดชบอร์ดไม่มี h1 (พี่ต่อเอาออก) — ใช้ card KPI เป็นสัญญาณว่าหน้าโหลด · /admin/login ตอน login แล้วจะเด้งมาแดชบอร์ด
-      const isDash = page.url().replace(/\/$/, '').endsWith('/admin');
-      const h1 = isDash ? await page.locator('main .grid a, main .grid div[class*="rounded-card"]').count() : await page.locator('h1').count();
-      ok(sw <= vp && h1 >= 1, `${vp}px ${path} (sw=${sw}, ${isDash ? 'kpi' : 'h1'}=${h1})`);
+      // /admin/login ตอน login แล้วเด้งไปหน้าแรกของการจัดการ · ทุกหน้ามี h1 (บางหน้าเป็น sr-only)
+      const h1 = await page.locator('h1').count();
+      ok(sw <= vp && h1 >= 1, `${vp}px ${path} (sw=${sw}, h1=${h1})`);
       if (vp === 375) await page.screenshot({ path: `${SHOT}/p8-${vp}${path.replace(/[^a-z0-9]+/gi, '_')}.png`, fullPage: true, caret: 'initial' });
     }
   }

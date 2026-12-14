@@ -100,6 +100,7 @@ export default async function PromotionsPage({ searchParams }: PageProps<'/promo
       links={links}
       title={title}
       count={shown.length}
+      sort={sort}
       kind="promo"
       toolbar={
         <ListingToolbar

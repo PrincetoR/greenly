@@ -92,11 +92,12 @@ async function placeOrder(page, path, qty, phone, coupon) {
   await page.goto(`${BASE}/admin/promotions`);
   ok((await page.locator('li', { hasText: 'ซื้อ 2 แถม 1' }).textContent()).includes('ใช้ไป 0'), 'bogo usage back to 0 after cancel');
   ok((await page.locator('li', { hasText: 'SAVE100' }).textContent()).includes('1/50'), 'coupon usage 1/50');
-  await page.goto(`${BASE}/admin`);
+  await page.goto(`${BASE}/admin/sales`);
   const kpi = await page.locator('.grid > a, .grid > div').allTextContents();
   ok(kpi.some((t) => t.includes('ยอดขายวันนี้') && t.includes('฿520') && t.includes('1 ออเดอร์')), `dashboard revenue today ฿520 (1 order, cancelled excluded)`);
   ok(kpi.some((t) => t.includes('รอยืนยัน') && /0/.test(t)), 'dashboard pending 0');
-  ok(kpi.some((t) => t.includes('โปรที่กำลังใช้งาน') && t.includes('4')), 'dashboard live promos 4');
+  // แดชบอร์ดยอดขายไม่มี KPI สินค้าใกล้หมด/โปรที่ใช้งานแล้ว (ไม่ใช่ยอดขาย — พี่ต่อ 2026-12-14)
+  ok(kpi.some((t) => t.includes('รอจัดส่ง')) && kpi.some((t) => t.includes('ตีกลับ')), 'dashboard: KPI รอจัดส่ง + ตีกลับ');
   // แดชบอร์ดไม่มีรายการออเดอร์ล่าสุดแล้ว (เป็นสถิติแทน) — ออเดอร์วันนี้ 2 ใบ (1 ยกเลิก) อยู่ในกราฟรายวัน
   ok((await page.locator('h2:has-text("ออเดอร์ล่าสุด")').count()) === 0 && (await page.locator('ul[aria-label="ยอดขายต่อช่วง"] > li').last().getAttribute('title')).includes('฿520'), 'dashboard: กราฟรายวัน แท่งวันนี้ = ฿520');
   await shot(page, 'p7-dashboard');
@@ -137,7 +138,7 @@ async function placeOrder(page, path, qty, phone, coupon) {
   await page.waitForLoadState('networkidle');
   await page.context().clearCookies();
   await login(page, 'staff2', 'newpass123');
-  ok(new URL(page.url()).pathname === '/admin', 'login with reset password works');
+  ok(new URL(page.url()).pathname === '/admin/products', 'login with reset password works');
 
   // settings
   await page.context().clearCookies();
@@ -162,7 +163,7 @@ async function placeOrder(page, path, qty, phone, coupon) {
 
   // mobile
   await page.setViewportSize({ width: 375, height: 800 });
-  for (const path of ['/admin', '/admin/orders', `/admin/orders/${A.id}`, '/admin/users', '/admin/settings']) {
+  for (const path of ['/admin/sales', '/admin/orders', `/admin/orders/${A.id}`, '/admin/users', '/admin/settings']) {
     await page.goto(BASE + path);
     const sw = await page.evaluate(() => document.documentElement.scrollWidth);
     ok(sw <= 375, `mobile no h-scroll ${path} (${sw})`);

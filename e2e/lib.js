@@ -36,7 +36,11 @@ async function login(page, user = 'admin', pass = 'admin1234') {
   await page.fill('#username', user);
   await page.fill('#password', pass);
   await page.click('button[type=submit]');
-  await page.waitForURL((u) => u.pathname === '/admin' || (u.pathname.startsWith('/admin/') && !u.pathname.startsWith('/admin/login')));
+  await page.waitForURL((u) => u.pathname.startsWith('/admin/') && !u.pathname.startsWith('/admin/login'));
+  // login พาไปตารางสินค้า (มีรูปย่อ /_next/image) — รอรูปในจอโหลดครบก่อนให้เทสต์ goto ต่อ
+  // ตัดรูปที่กำลังย่อกลางคันบน next dev แล้ว image optimizer ค้างทั้งเซิร์ฟเวอร์ หน้าถัด ๆ ไปโหลดไม่จบ (2026-12-14)
+  // เฉพาะรูปที่อยู่ในจอ — รูป lazy นอกจอไม่โหลดเลย complete เป็น false ตลอด
+  await page.waitForFunction(() => [...document.querySelectorAll('main img')].filter((i) => { const r = i.getBoundingClientRect(); return i.offsetParent && r.top < innerHeight && r.bottom > 0; }).every((i) => i.complete), null, { timeout: 30000 });
 }
 
 /** เลือกค่าใน dropdown `Select` ของเรา (ไม่ใช่ <select>): กดปุ่ม (combobox) แล้วกดตัวเลือกตามข้อความ */

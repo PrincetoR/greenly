@@ -17,7 +17,7 @@ import type { SkeletonCategory } from './shop-skeleton';
  */
 const SLOW_MS = { shop: 60, admin: 800 } as const;
 /** สลับหมวดในหน้ารายการเดิม — ดูเหตุผลที่จุดใช้ */
-const LISTING_SLOW_MS = 1000;
+export const LISTING_SLOW_MS = 1000;
 
 /** ให้การเปลี่ยนหน้าที่ไม่ใช่การกดลิงก์ (dropdown หมวด) บอกปลายทางได้ */
 export const announceNavigation = (href: string) => window.dispatchEvent(new CustomEvent('nav:start', { detail: href }));
