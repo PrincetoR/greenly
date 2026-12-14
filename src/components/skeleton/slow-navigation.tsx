@@ -18,6 +18,12 @@ import type { SkeletonCategory } from './shop-skeleton';
 const SLOW_MS = { shop: 60, admin: 800 } as const;
 /** สลับหมวดในหน้ารายการเดิม — ดูเหตุผลที่จุดใช้ */
 export const LISTING_SLOW_MS = 1000;
+/**
+ * กดการ์ดเข้าหน้าสินค้า: รอนานกว่าเมนู — โครงที่ 60ms ขึ้นแค่ ~3 เฟรมก่อนหน้าจริงมา เห็นเป็นวาบ (จอเด้งขึ้นบนเป็นโครงเทาแล้วกลายเป็นหน้า)
+ * (พี่ต่อ 2026-12-14 "เลื่อนสินค้าแล้วเข้าหน้ารายละเอียดมันวาบ") · กฎ 60ms มีไว้ให้เมนู header ที่เส้นใต้ย้ายไปก่อน การ์ดไม่มีเส้นใต้ย้าย
+ * ระหว่างรอ TopLine วิ่งบอกว่ากำลังไปอยู่แล้ว · เน็ตช้าจริงค่อยขึ้นโครง
+ */
+const PRODUCT_SLOW_MS = 400;
 
 /** ให้การเปลี่ยนหน้าที่ไม่ใช่การกดลิงก์ (dropdown หมวด) บอกปลายทางได้ */
 export const announceNavigation = (href: string) => window.dispatchEvent(new CustomEvent('nav:start', { detail: href }));
@@ -124,7 +130,7 @@ export function SlowNavigation({
       // หน้ารายการคนละชนิด (สินค้า ↔ โปรโมชัน) ใช้แผงหมวด/ช่องค้นหา/dropdown ตำแหน่งเดียวกัน — ไม่บังทั้งหน้าด้วยโครง
       // ให้หน้าเดิมอยู่จนหน้าใหม่มา (แถบโหลด/เส้นใต้เมนูบอกว่ากำลังไป) ขึ้นโครงเฉพาะเน็ตช้าจริง (พี่ต่อ 2026-12-13: ครั้งแรกแผงหมวด ช่องค้นหา filter กระพริบหมด)
       const sameShell = scope === 'shop' && listingKey(location.href) !== null && listingKey(url.href) !== null;
-      const delay = showing.current || to === '/search' ? 0 : sameShell ? LISTING_SLOW_MS : SLOW_MS[scope];
+      const delay = showing.current || to === '/search' ? 0 : sameShell ? LISTING_SLOW_MS : scope === 'shop' && to.startsWith('/product/') ? PRODUCT_SLOW_MS : SLOW_MS[scope];
       timer.current = window.setTimeout(() => {
         setSlow({ to, from: current.current });
         // เผื่อเปลี่ยนหน้าไม่สำเร็จ คืนหน้าเดิม · 60 วิ เท่ากันค้างของ TopLine (เดิม 20 วิ — 2G หน้ายังไม่มาโครงก็หายกลับหน้าเดิม)

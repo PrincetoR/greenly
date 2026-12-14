@@ -3,6 +3,7 @@
 import { useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/cn';
+import { sizedImageUrl } from '@/lib/image-url';
 import { ProductImage } from '@/components/product-image';
 import { StampOverlay } from './stamp-overlay';
 import type { ShownStamp } from '@/lib/sticker-art';
@@ -35,7 +36,14 @@ export function Gallery({ images, alt, stamps = [] }: { images: string[]; alt: s
       <div ref={ref} onScroll={onScroll} className="flex snap-x snap-mandatory overflow-x-auto scrollbar-none md:rounded-card md:border md:border-line" aria-roledescription="carousel" aria-label="รูปสินค้า">
         {list.map((src, i) => (
           // img-wrap + wrap-img: ตราซ่อนจนรูปขึ้น (ไม่ลอยบนพื้น skeleton ตอนเน็ตช้า — พี่ต่อ 2026-12-11)
-          <div key={src ?? i} className="img-wrap relative w-full shrink-0 snap-start" role="group" aria-label={`รูปที่ ${i + 1} จาก ${list.length}`}>
+          // รูปแรกรองด้วยรูปขนาดการ์ด (มาจากหน้ารายการ อยู่ในแคชแล้ว) — ไฟล์เต็มยังไม่มาก็ไม่เห็นกรอบว่าง (พี่ต่อ 2026-12-14 เข้าหน้าสินค้าแล้ววาบ)
+          <div
+            key={src ?? i}
+            className={cn('img-wrap relative w-full shrink-0 snap-start', i === 0 && src && 'img-ph')}
+            style={i === 0 && src ? { backgroundImage: `url("${sizedImageUrl(src, 'card')}")` } : undefined}
+            role="group"
+            aria-label={`รูปที่ ${i + 1} จาก ${list.length}`}
+          >
             <ProductImage src={src} alt={i === 0 ? alt : `${alt} (${i + 1})`} priority={i === 0} className="wrap-img w-full" />
             <StampOverlay stamps={stamps} />
           </div>

@@ -391,7 +391,7 @@ img.img-bone:not([data-loaded]) {
    และซ่อนตรา/ป้ายโปร/สินค้าหมด ให้ขึ้นพร้อมรูป (พี่ต่อ 2026-12-11) · มีผลหลัง ImageLoadMarker พร้อม (html.img-ready) · ไม่มีรูป (ไอคอนแทน) ไม่เข้าเงื่อนไข */
 /* สี skeleton ขึ้นหลังรอ 0.15 วิ — รูปที่มาเร็ว (สลับหมวดบ่อย) ไม่วูบเป็นกล่องเทาก่อน (พี่ต่อ 2026-12-13 สลับหมวดแล้วกะพริบ)
    หลังโครงเน็ตช้า การ์ดจางขึ้นทีละใบอยู่แล้ว (reveal 240ms) ช่วง 0.15 วิ นี้จึงไม่เห็นเป็นช่องขาว */
-html.img-ready .img-wrap:has(> img.wrap-img:not([data-loaded])) {
+html.img-ready .img-wrap:not(.img-ph):has(> img.wrap-img:not([data-loaded])) {
   animation: img-bone-still 0s linear 0.15s forwards;
 }
 /* รูปที่ยังโหลดไม่ครบไม่วาดครึ่ง ๆ (เบราว์เซอร์วาดทีละแถวจากบนลงล่างตอนเน็ตช้า — พี่ต่อเห็นรูปไม่เต็มการ์ด 2026-12-11) ครบแล้วค่อยจางขึ้น
@@ -408,12 +408,20 @@ html.img-ready .img-wrap > img.wrap-img[data-instant] {
 html.img-ready .img-wrap > img.wrap-img:not([data-loaded]) {
   opacity: 0;
 }
+/* รูปแรกของแกลเลอรีมีรูปขนาดการ์ด (จากแคช) รองอยู่ (.img-ph — gallery.tsx): ไม่ต้องเป็นกล่อง skeleton ไม่ซ่อนตรา
+   และไฟล์เต็มมาแล้วสลับทันทีไม่จาง (รูปเดียวกันแค่คมขึ้น) — พี่ต่อ 2026-12-14 เข้าหน้าสินค้าแล้ววาบ */
+.img-ph {
+  background: center / cover no-repeat;
+}
+html.img-ready .img-wrap.img-ph > img.wrap-img {
+  transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
 /* ตราเป็น <img> เหมือนกัน — รูปหลักจึงมี class wrap-img แยกออกมา */
-html.img-ready .img-wrap:has(> img.wrap-img:not([data-loaded])) > :not(.wrap-img) {
+html.img-ready .img-wrap:not(.img-ph):has(> img.wrap-img:not([data-loaded])) > :not(.wrap-img) {
   visibility: hidden;
 }
 @media (prefers-reduced-motion: no-preference) {
-  html.img-ready .img-wrap:has(> img.wrap-img:not([data-loaded])) {
+  html.img-ready .img-wrap:not(.img-ph):has(> img.wrap-img:not([data-loaded])) {
     animation:
       img-bone-still 0s linear 0.15s forwards,
       img-bone 1.4s ease-in-out 0.8s infinite;
