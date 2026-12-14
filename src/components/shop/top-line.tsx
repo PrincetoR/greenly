@@ -171,10 +171,10 @@ export function TopLine() {
   }, [start, finish]);
 
   return (
-    <div className="pointer-events-none fixed inset-x-0 top-0 z-[60] h-[3px] overflow-hidden bg-sea-bar" aria-hidden data-loading={phase === 'loading' || undefined}>
+    <div className="pointer-events-none fixed inset-x-0 top-0 z-60 h-0.75 overflow-hidden bg-sea-bar" aria-hidden data-loading={phase === 'loading' || undefined}>
       {phase !== 'idle' && (
         <div
-          className="top-line-sweep h-full w-1/3 bg-gradient-to-r from-transparent via-white/90 to-transparent"
+          className="top-line-sweep h-full w-1/3 bg-linear-to-r from-transparent via-white/90 to-transparent"
           // จบรอบ = แถบพ้นขอบขวาพอดี → ถ้ากำลังจบให้หายตรงนี้ (ไม่ตัดกลางทาง) · ยังโหลดอยู่ก็วิ่งรอบต่อไป
           onAnimationIteration={() => phase === 'finishing' && setPhase('idle')}
         />
