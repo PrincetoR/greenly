@@ -1,5 +1,5 @@
 import type { Category, Product, Promotion } from '@/lib/types';
-import { describePromotion, describePromotionParts, shortDiscount } from '@/lib/promotions/describe';
+import { describePromotionParts, shortDiscount } from '@/lib/promotions/describe';
 import { clockCountdown } from '@/lib/datetime';
 import { formatBaht } from '@/lib/money';
 import type { PromoCardData } from './promo-card-view';
@@ -60,8 +60,7 @@ export function buildPromoCardData({
     id: promo.id,
     type: promo.type,
     name: promo.name,
-    description: describePromotion(promo, names),
-    summary: parts.what,
+    summary: parts.deal,
     discount: shortDiscount(promo),
     live,
     startsAt: promo.startsAt,

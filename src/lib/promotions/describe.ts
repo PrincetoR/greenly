@@ -22,15 +22,22 @@ export function shortDiscount(promo: Pick<Promotion, 'type' | 'discount' | 'coup
  * ประโยคสรุปโปรโมชันแยก 3 ส่วน — การ์ดหน้าร้านโชว์ `what` บรรทัดเดียว และ `period · limits` เป็นบรรทัดเงื่อนไข (พี่ต่อสั่ง)
  * what   "ลด 20% สินค้าในหมวด เครื่องดื่มสุขภาพ" · period "11 ก.ย. – 26 ก.ย. 69" (null ถ้าวันที่ยังไม่ครบ) · limits "จำกัด 5 ชิ้น/สินค้า"
  */
-export function describePromotionParts(promo: PromoLike, names: { categories: Map<string, string>; products: Map<string, string> }): { what: string; period: string | null; limits: string } {
+export function describePromotionParts(promo: PromoLike, names: { categories: Map<string, string>; products: Map<string, string> }): { what: string; deal: string; period: string | null; limits: string } {
   const scope = describeScope(promo.scope, names);
-  let what = '';
-  if (promo.type === 'discount') what = `${shortDiscount(promo)} ${scope}${promo.discount?.minPrice ? ` ราคาตั้งแต่ ${formatBaht(promo.discount.minPrice)}` : ''}`;
-  if (promo.type === 'bogo' && promo.bogo) what = `ซื้อ ${promo.bogo.buyQty} แถม ${promo.bogo.getQty} ${scope}`;
-  if (promo.type === 'coupon' && promo.coupon) {
-    const deal = [promo.discount ? shortDiscount({ ...promo, coupon: null }) : null, promo.coupon.freeShipping ? 'ส่งฟรี' : null].filter(Boolean).join(' + ') || 'คูปอง';
-    what = `โค้ด ${promo.coupon.code || '…'} ${deal} ${scope}${promo.coupon.minSubtotal ? ` เมื่อซื้อครบ ${formatBaht(promo.coupon.minSubtotal)}` : ''}`;
+  // deal = ได้อะไร กับสินค้าไหน (ไม่มีเงื่อนไขขั้นต่ำ) — คำอธิบายย่อบนการ์ด/ป๊อปอัปโปร หน้าร้าน (เงื่อนไขอยู่ในหัวข้อ "เงื่อนไข" ของป๊อปอัป)
+  let deal = '';
+  let condition = '';
+  if (promo.type === 'discount') {
+    deal = `${shortDiscount(promo)} ${scope}`;
+    if (promo.discount?.minPrice) condition = ` ราคาตั้งแต่ ${formatBaht(promo.discount.minPrice)}`;
   }
+  if (promo.type === 'bogo' && promo.bogo) deal = `ซื้อ ${promo.bogo.buyQty} แถม ${promo.bogo.getQty} ${scope}`;
+  if (promo.type === 'coupon' && promo.coupon) {
+    const get = [promo.discount ? shortDiscount({ ...promo, coupon: null }) : null, promo.coupon.freeShipping ? 'ส่งฟรี' : null].filter(Boolean).join(' + ') || 'คูปอง';
+    deal = `โค้ด ${promo.coupon.code || '…'} ${get} ${scope}`;
+    if (promo.coupon.minSubtotal) condition = ` เมื่อซื้อครบ ${formatBaht(promo.coupon.minSubtotal)}`;
+  }
+  const what = deal + condition;
 
   const start = new Date(promo.startsAt).getTime();
   const end = new Date(promo.endsAt).getTime();
@@ -41,7 +48,7 @@ export function describePromotionParts(promo: PromoLike, names: { categories: Ma
   if (promo.limits.perProductQty !== null) limits.push(`${promo.limits.perProductQty} ชิ้น/สินค้า`);
   if (promo.limits.perCustomer !== null) limits.push(`${promo.limits.perCustomer} ครั้ง/ลูกค้า`);
 
-  return { what, period, limits: limits.length ? `จำกัด ${limits.join(', ')}` : 'ไม่จำกัดจำนวน' };
+  return { what, deal, period, limits: limits.length ? `จำกัด ${limits.join(', ')}` : 'ไม่จำกัดจำนวน' };
 }
 
 /**

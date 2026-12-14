@@ -19,7 +19,7 @@ const writePromos = (p) => write('promotions', p);
   const nowrap = (el) => getComputedStyle(el).textOverflow === 'ellipsis' && getComputedStyle(el).whiteSpace === 'nowrap';
   const desc = card.locator(':scope > p');
   ok((await card.locator('h3').evaluate(nowrap)) && (await desc.count()) === 1 && (await desc.evaluate(nowrap)), 'card: ชื่อ 1 บรรทัด · คำอธิบาย 1 บรรทัดตัด …');
-  ok((await card.locator('h3 ~ div').textContent()) === 'กำลังใช้งาน' && (await desc.textContent()) === 'โค้ด SAVE100 ลด ฿100 สินค้าทั้งร้าน เมื่อซื้อครบ ฿500' && !(await card.textContent()).includes('จำกัด 50 สิทธิ์'), 'card: สถานะใต้ชื่อ · คำอธิบายทำอะไร · ไม่มีช่วงเวลา/เงื่อนไขบนการ์ด');
+  ok((await card.locator('h3 ~ div').textContent()) === 'กำลังใช้งาน' && (await desc.textContent()) === 'โค้ด SAVE100 ลด ฿100 สินค้าทั้งร้าน' && !(await card.textContent()).includes('จำกัด 50 สิทธิ์'), 'card: สถานะใต้ชื่อ · คำอธิบายทำอะไร · ไม่มีช่วงเวลา/เงื่อนไขบนการ์ด');
   // ไอคอนการ์ด 52 ใหญ่กว่าบล็อกชื่อ+สถานะนิดหน่อย (กริดสูงตามไอคอน แถวยืดตาม บล็อกจริง ~50) (พี่ต่อ: ไม่ให้ข้อความดูล้น) · คำอธิบายเต็มความกว้าง ชิดซ้ายเท่าไอคอน เหมือนป๊อปอัป
   const ic = await card.locator('h3').evaluate((h) => { const icon = h.parentElement.firstElementChild.getBoundingClientRect(); /* ไอคอน ชื่อ ป้ายส่วนลด สถานะ อยู่ในกริดเดียวกัน */ const hr = h.getBoundingClientRect(); const pe = h.closest('article').querySelector(':scope > p'); const p = pe.getBoundingClientRect(); /* .truncate เว้นซ้าย 2px ให้หัวสระ — วัดจุดเริ่มตัวอักษร */ return { icon: icon.height, block: h.parentElement.querySelector(':scope > div').getBoundingClientRect().bottom - hr.top, descLeft: p.left + parseFloat(getComputedStyle(pe).paddingLeft) - icon.left, descGap: p.top - icon.bottom }; });
   ok(ic.icon === 52 && ic.block < ic.icon && ic.descLeft === 0 && ic.descGap === 12, `card: ไอคอน ${ic.icon} > ชื่อ+สถานะ ${ic.block} · คำอธิบายชิดซ้าย (${ic.descLeft}) ห่างไอคอน ${ic.descGap}`);
@@ -32,6 +32,8 @@ const writePromos = (p) => write('promotions', p);
   await card.click();
   await page.waitForSelector('[role=dialog]');
   ok((await page.locator('[role=dialog] code:has-text("SAVE100")').count()) === 1 && (await page.locator('[role=dialog] dt:has-text("ช่วงเวลา")').count()) === 1 && (await page.locator('[role=dialog] li:has-text("ยอดสั่งซื้อขั้นต่ำ")').count()) === 1, 'กดการ์ด → ป๊อปอัปรายละเอียดเต็ม (โค้ด ช่วงเวลา เงื่อนไข)');
+  // คำอธิบายย่อใต้หัวป๊อปอัปไม่ซ้ำช่วงเวลา/เงื่อนไขที่มีหัวข้อของตัวเองแล้ว (พี่ต่อ 2026-12-14)
+  ok((await page.locator('[role=dialog] h2').evaluate((h) => h.closest('[role=dialog]').querySelector('p.mt-4').textContent)) === 'โค้ด SAVE100 ลด ฿100 สินค้าทั้งร้าน', 'ป๊อปอัป: คำอธิบายย่อไม่มีช่วงเวลา/เงื่อนไข');
   // หัวป๊อปอัป: ไอคอนสูงเท่าบล็อก 2 บรรทัด (ชื่อ + ส่วนลด/สถานะ) · ส่วนลดมาก่อนสถานะ · ปุ่มชิดขวา "ดูสินค้าในโปร" ขวาสุด (พี่ต่อสั่ง 2026-09-15)
   const head = await page.locator('[role=dialog] h2').evaluate((h) => {
     const icon = h.parentElement.previousElementSibling.getBoundingClientRect();

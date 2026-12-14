@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Check, Copy, X } from 'lucide-react';
 import type { PromotionType, PromotionScope } from '@/lib/types';
 import { formatDateTime } from '@/lib/datetime';
@@ -15,9 +16,10 @@ export interface PromoCardData {
   id: string;
   type: PromotionType;
   name: string;
-  /** ประโยคเต็ม (what · ช่วงเวลา · จำกัด) — ใช้ในป๊อปอัป */
-  description: string;
-  /** เฉพาะส่วน "ทำอะไร" — บรรทัดคำอธิบายบนการ์ด */
+  /**
+   * คำอธิบายย่อ = ได้อะไร กับสินค้าไหน — บรรทัดใต้ชื่อบนการ์ด + ย่อหน้าแรกของป๊อปอัป
+   * ไม่มีช่วงเวลา/เงื่อนไข เพราะป๊อปอัปมีหัวข้อ "ช่วงเวลา" และ "เงื่อนไข" อยู่แล้ว (พี่ต่อ 2026-12-14)
+   */
   summary: string;
   discount: string;
   live: boolean;
@@ -121,8 +123,15 @@ function PromoDialog({ data: d, onClose }: { data: PromoCardData; onClose: () =>
     }
   };
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="presentation">
+  // portal ไป body — ถ้าอยู่ในการ์ด (opacity / ท่า reveal / แถวเลื่อนข้างหน้าแรก) fixed ถูกขังในกรอบการ์ด ม่านมืดไม่เต็มจอ (พี่ต่อ 2026-12-14)
+  // z-70 ทับเส้น TopLine (z-60) และแถบล่างมือถือด้วย
+  return createPortal(
+    // event ใน portal ยังวิ่งขึ้นตาม React tree ถึง onClick/onKeyDown ของการ์ด — ไม่กันไว้ กดปิดแล้วการ์ดเปิดป๊อปอัปใหม่ทันที
+    <div className="fixed inset-0 z-70 flex items-center justify-center p-4" role="presentation" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => {
+        // กันแล้ว Esc ไม่ถึงตัวฟังที่ document (ตอนโฟกัสอยู่ในป๊อปอัป) — ปิดที่นี่แทน
+        e.stopPropagation();
+        if (e.key === 'Escape') onClose();
+      }}>
       <button type="button" aria-label="ปิด" onClick={onClose} className="absolute inset-0 bg-ink/60" />
       <div role="dialog" aria-modal="true" aria-labelledby={`promo-dialog-${d.id}`} className="relative flex max-h-[calc(100dvh-32px)] w-full max-w-lg flex-col overflow-hidden rounded-card bg-surface shadow-xl">
         <button type="button" onClick={onClose} aria-label="ปิด" className="absolute top-3 right-3 z-10 flex size-9 items-center justify-center rounded-full bg-surface-alt text-ink hover:bg-line">
@@ -145,7 +154,7 @@ function PromoDialog({ data: d, onClose }: { data: PromoCardData; onClose: () =>
             </div>
           </div>
 
-          <p className="mt-4 text-sm leading-6">{d.description}</p>
+          <p className="mt-4 text-sm leading-6">{d.summary}</p>
 
           {d.couponCode && (
             <div className="mt-4 flex flex-wrap items-center gap-2 rounded-lg bg-accent-soft/50 px-3 py-2 text-sm border border-dashed border-accent">
@@ -218,6 +227,7 @@ function PromoDialog({ data: d, onClose }: { data: PromoCardData; onClose: () =>
           </Link>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
