@@ -254,7 +254,7 @@ export function AdProducts({ categories, selected, onChange, max }: { categories
                 <p className="px-5 py-4 text-sm text-muted">{pending ? 'กำลังค้นหา…' : 'ไม่พบสินค้าที่มีรูป หรือเลือกไว้ครบแล้ว'}</p>
               ) : (
                 // 5 แถวพอดี (แถวละ 65 รวมเส้นคั่น · พี่ต่อ 2026-12-14) เลื่อนดูต่อในกล่อง · ไม่มีบรรทัดนับจำนวนท้ายการ์ด (การ์ดใหญ่สูง 700 พอดี)
-                <ul ref={listRef} aria-label="ผลค้นหาสินค้า" aria-busy={pending || loadingMore} className={cn('max-h-[325px] divide-y divide-line overflow-y-auto', pending && 'opacity-60')}>
+                <ul ref={listRef} aria-label="ผลค้นหาสินค้า" aria-busy={pending || loadingMore} className={cn('max-h-81.25 divide-y divide-line overflow-y-auto', pending && 'opacity-60')}>
                   {shown.map((p) => (
                     <li key={p.id} className="flex items-center gap-3 px-5 py-3">
                       <Info p={p} />
