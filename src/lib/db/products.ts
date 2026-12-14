@@ -156,10 +156,19 @@ export async function listProductsWithStamp(stampId: string): Promise<Product[]>
   return rows.map(toProduct).sort((a, b) => a.name.localeCompare(b.name, 'th'));
 }
 
+/** ตัวกรองของการ์ด "เพิ่มสินค้า": หมวด หรือกลุ่ม (แนะนำ = featured · ขายดี/ใหม่ = รายการ id ที่ฝั่ง action คิดมาแล้ว) */
+export interface StampProductFilter {
+  categoryId?: string;
+  featured?: boolean;
+  ids?: string[];
+}
+
 /** เงื่อนไขชุดเดียวของการ์ด "เพิ่มสินค้า" — ค้นทีละหน้า กับ "เพิ่มทั้งหมด" ต้องได้ชุดเดียวกัน */
-function withoutStampWhere(stampId: string, q: string, exclude: string[], categoryId: string): SQL {
+function withoutStampWhere(stampId: string, q: string, exclude: string[], filter: StampProductFilter): SQL {
   const where: SQL[] = [sql`not (${products.stampIds} ? ${stampId})`];
-  if (categoryId) where.push(eq(products.categoryId, categoryId));
+  if (filter.categoryId) where.push(eq(products.categoryId, filter.categoryId));
+  if (filter.featured) where.push(eq(products.featured, true));
+  if (filter.ids) where.push(filter.ids.length ? inArray(products.id, filter.ids) : sql`false`);
   // หน้าเพิ่มสติกเกอร์ยังไม่มี id — ตัวที่เลือกไว้ในหน้า (ยังไม่บันทึก) ส่งมาให้ตัดออก
   if (exclude.length) where.push(notInArray(products.id, exclude));
   const text = q.trim();
@@ -171,15 +180,15 @@ function withoutStampWhere(stampId: string, q: string, exclude: string[], catego
 }
 
 /** สินค้าที่ยังไม่ได้ติ๊กสติกเกอร์นี้ (การ์ด "เพิ่มสินค้า" ในหน้าแก้ไขสติกเกอร์) — ใหม่สุดก่อน ทีละ `limit` · total = ทั้งชุดที่ตรงเงื่อนไข */
-export async function searchProductsWithoutStamp(stampId: string, q: string, limit: number, exclude: string[] = [], categoryId = ''): Promise<{ items: Product[]; more: boolean; total: number }> {
-  const where = withoutStampWhere(stampId, q, exclude, categoryId);
+export async function searchProductsWithoutStamp(stampId: string, q: string, limit: number, exclude: string[] = [], filter: StampProductFilter = {}): Promise<{ items: Product[]; more: boolean; total: number }> {
+  const where = withoutStampWhere(stampId, q, exclude, filter);
   const [rows, [{ n }]] = await Promise.all([db().select().from(products).where(where).orderBy(sql`${products.createdAt} desc`).limit(limit + 1), db().select({ n: count() }).from(products).where(where)]);
   return { items: rows.slice(0, limit).map(toProduct), more: rows.length > limit, total: n };
 }
 
 /** ทั้งชุดที่ตรงเงื่อนไข (ปุ่ม "เพิ่มทั้งหมด") — ใหม่สุดก่อน ไม่เกิน `cap` ตัว */
-export async function listProductsWithoutStamp(stampId: string, q: string, exclude: string[] = [], categoryId = '', cap = 5000): Promise<Product[]> {
-  const rows = await db().select().from(products).where(withoutStampWhere(stampId, q, exclude, categoryId)).orderBy(sql`${products.createdAt} desc`).limit(cap);
+export async function listProductsWithoutStamp(stampId: string, q: string, exclude: string[] = [], filter: StampProductFilter = {}, cap = 5000): Promise<Product[]> {
+  const rows = await db().select().from(products).where(withoutStampWhere(stampId, q, exclude, filter)).orderBy(sql`${products.createdAt} desc`).limit(cap);
   return rows.map(toProduct);
 }
 

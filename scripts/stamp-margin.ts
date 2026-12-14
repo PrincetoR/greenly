@@ -19,7 +19,7 @@ async function main() {
       await db().update(stamps).set(plan).where(eq(stamps.id, s.id));
       console.log(`stamp-margin: ${s.name} ${s.image} ${s.size}% → ${plan.image} ${plan.size}%`);
       changed++;
-    } else if (!isFullStamp(s.corner) && !padded.has(s.image) && !s.image.startsWith('/seed/stamp-promo')) {
+    } else if (s.image && !isFullStamp(s.corner) && !padded.has(s.image) && !s.image.startsWith('/seed/stamp-promo')) {
       console.log(`stamp-margin: ! ${s.name} — วางชิดขอบรูปแล้ว ถ้าภาพไม่มีขอบโปร่งใสจะชนมุม ตรวจที่ /admin/stamps`);
     }
   }

@@ -5,7 +5,11 @@ import { parseStampDraft, STAMP_DRAFT_KEY, type StampDraft } from '@/components/
 import Link from 'next/link';
 import { saveStamp } from '@/lib/actions/stamps';
 import { type FormState } from '@/lib/validation/common';
-import type { Stamp, StampCorner } from '@/lib/types';
+import type { Stamp, StampCorner, StickerDesign } from '@/lib/types';
+import { isStickerStyle, STICKER_STYLES } from '@/lib/sticker-styles';
+import { stickerArt } from '@/lib/sticker-art';
+import type { ThemeColors } from '@/lib/theme';
+import { StickerSvg } from '@/components/sticker-svg';
 import { STAMP_CORNERS, STAMP_IMAGE_SIZES, STAMP_SIZES, isFullStamp, stampStyle } from '@/lib/stamps';
 import { Button, buttonStyles } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
@@ -18,23 +22,37 @@ import { ProductImage } from '@/components/product-image';
 const noSubscribe = () => () => {};
 
 /**
- * `draft` = มาจากหน้าออกแบบ: เติมชื่อ/รูป/ตำแหน่งจากร่าง (ยังไม่บันทึกจนกดเพิ่ม) · ยกเลิกกลับหน้าออกแบบ
+ * `draft` = มาจากหน้าออกแบบ: เติมชื่อ/แบบ/ตำแหน่งจากร่าง (ยังไม่บันทึกจนกดบันทึก) · ยกเลิกกลับหน้าออกแบบ
  * ร่างอยู่ใน sessionStorage อ่านได้หลัง hydrate → key เปลี่ยน ฟอร์มเริ่มใหม่ด้วยค่าจากร่าง
+ * หน้าแก้ไขรับเฉพาะร่างที่ทำให้สติกเกอร์ตัวนี้ (`stampId`) · หน้าเพิ่มรับเฉพาะร่างที่ไม่ผูกตัวไหน
  */
-export function StampForm(props: { stamp?: Stamp; sampleImage?: string | null; draft?: boolean }) {
-  const raw = useSyncExternalStore(noSubscribe, () => (props.draft && !props.stamp ? sessionStorage.getItem(STAMP_DRAFT_KEY) : null), () => null);
-  const fromDraft = useMemo(() => parseStampDraft(raw), [raw]);
+export function StampForm(props: { stamp?: Stamp; sampleImage?: string | null; draft?: boolean; theme: ThemeColors }) {
+  const raw = useSyncExternalStore(noSubscribe, () => (props.draft ? sessionStorage.getItem(STAMP_DRAFT_KEY) : null), () => null);
+  const fromDraft = useMemo(() => {
+    const d = parseStampDraft(raw);
+    return d && (d.stampId ?? null) === (props.stamp?.id ?? null) ? d : null;
+  }, [raw, props.stamp?.id]);
   return <StampFormBody key={fromDraft ? 'draft' : 'form'} {...props} fromDraft={fromDraft} />;
 }
 
-function StampFormBody({ stamp, sampleImage, draft = false, fromDraft }: { stamp?: Stamp; sampleImage?: string | null; draft?: boolean; fromDraft: StampDraft | null }) {
+function StampFormBody({ stamp, sampleImage, draft = false, fromDraft, theme }: { stamp?: Stamp; sampleImage?: string | null; draft?: boolean; fromDraft: StampDraft | null; theme: ThemeColors }) {
   const [state, action, pending] = useActionState<FormState, FormData>(saveStamp, {});
   const errors = state.errors ?? {};
   const v = state.values ?? {};
   const [image, setImage] = useState<string | null>(stamp?.image ?? fromDraft?.image ?? null);
-  const [corner, setCorner] = useState<StampCorner>((v.corner as StampCorner) ?? stamp?.corner ?? fromDraft?.corner ?? 'bottom-right');
-  const [size, setSize] = useState<number>(Number(v.size ?? stamp?.size ?? fromDraft?.size ?? 14));
+  const [corner, setCorner] = useState<StampCorner>((v.corner as StampCorner) ?? fromDraft?.corner ?? stamp?.corner ?? 'bottom-right');
+  const [size, setSize] = useState<number>(Number(v.size ?? fromDraft?.size ?? stamp?.size ?? 14));
   const [applyAll, setApplyAll] = useState(state.values ? v.applyAll === 'on' : (stamp?.applyAll ?? false));
+  // สติกเกอร์ที่ออกแบบในระบบ (วาดสดตามสีเว็บ) — รูปทรง/ข้อความ/โทนสีตั้งที่หน้าออกแบบที่เดียว ฟอร์มนี้แค่แสดง+ส่งต่อ (พี่ต่อ 2026-12-14)
+  const design: StickerDesign | null = state.values
+    ? v.kind === 'design' && isStickerStyle(v.designStyle ?? '') ? { style: v.designStyle as StickerDesign['style'], text: v.designText ?? '', tone: v.designTone ?? '' } : null
+    : (fromDraft?.design ?? stamp?.design ?? null);
+  const designed = Boolean(design);
+  const spec = design ? STICKER_STYLES[design.style] : null;
+  // ตัวอย่างอันดับ = 1 (ของจริงได้อันดับของสินค้าแต่ละตัว)
+  const art = design ? stickerArt(design, theme, 1) : null;
+  const designHref = stamp ? `/admin/assistant?task=sticker&stamp=${stamp.id}` : '/admin/assistant?task=sticker';
+  const full = design ? design.style === 'strip' : isFullStamp(corner);
   // ตัวอย่าง 4:3 เท่ารูปบนการ์ดสินค้าเสมอ · จอ xl สูงพอดีถึงขอบล่างคอลัมน์ซ้าย (dropdown ขนาด) → กว้างขยายไปทางซ้ายเอง (พี่ต่อ 2026-12-12)
   // จอ lg (1024–1279) คงกว้าง 300 — ขยายแล้วคอลัมน์ตำแหน่งแคบจนปุ่ม 4 ช่องอ่านไม่ออก
   // ความสูงของคอลัมน์ซ้ายขึ้นกับฟอนต์/ข้อความ error/ช่องขนาดที่ซ่อนตอนเลือกแถบ จึงวัดจริงแทนเลขตายตัว
@@ -66,8 +84,24 @@ function StampFormBody({ stamp, sampleImage, draft = false, fromDraft }: { stamp
           <input id="stamp-name" name="name" defaultValue={v.name ?? stamp?.name ?? fromDraft?.name ?? ''} aria-invalid={Boolean(errors.name)} required />
         </Field>
 
-        {/* รูปตรา | [ตำแหน่ง → ขนาด] ต่อกันในคอลัมน์ขวา (พี่ต่อ 2026-12-12 · ลำดับจัดด้วยการลากในหน้ารายการ) */}
+        {/* รูปตรา | [ตำแหน่ง → ขนาด] ต่อกันในคอลัมน์ขวา (พี่ต่อ 2026-12-12 · ลำดับจัดด้วยการลากในหน้ารายการ) · ออกแบบในระบบ = ภาพแบบในช่องเดียวกัน ไม่มีช่องตั้งค่าแบบ (อยู่หน้าออกแบบ) */}
         <div className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-4">
+          {design && art ? (
+            // ช่องเดียวกับรูปอัปโหลด (กรอบ 8rem) — แก้แบบที่หน้าออกแบบ แล้วกลับมาบันทึกที่นี่
+            <div className="flex w-32 flex-col gap-1.5">
+              <p className="text-sm font-medium text-ink">รูปสติกเกอร์</p>
+              <input type="hidden" name="kind" value="design" />
+              <input type="hidden" name="designStyle" value={design.style} />
+              <input type="hidden" name="designText" value={design.text} />
+              <input type="hidden" name="designTone" value={design.tone} />
+              <div className="grid size-32 place-items-center rounded-card border border-line bg-surface-alt p-3">
+                <StickerSvg art={art} corner={corner} className="h-auto max-h-full w-full" />
+              </div>
+              <p className="mt-0.5 text-xs text-muted">ออกแบบในระบบ</p>
+              <Link href={designHref} className="text-xs text-aqua-deep hover:underline">แก้แบบในหน้าออกแบบ</Link>
+              {(errors.designStyle || errors.designText || errors.designTone) && <p className="text-xs text-danger-ink">{errors.designStyle ?? errors.designText ?? errors.designTone}</p>}
+            </div>
+          ) : (
           <div className="flex flex-col gap-1.5">
             <p className="text-sm font-medium text-ink">
               <span className="mr-0.5 text-danger-ink">*</span>รูปสติกเกอร์
@@ -82,20 +116,23 @@ function StampFormBody({ stamp, sampleImage, draft = false, fromDraft }: { stamp
               } onChange={(imgs) => setImage(imgs[0] ?? null)} />
             {errors.image && <p className="text-xs text-danger-ink">{errors.image}</p>}
           </div>
+          )}
           <div className="flex flex-col gap-5">
             <fieldset className="flex flex-col gap-1.5">
               <legend className="mb-1.5 text-sm font-medium text-ink">ตำแหน่ง</legend>
               <input type="hidden" name="corner" value={corner} />
               <div className="grid grid-cols-4 gap-1.5 xl:gap-2" role="radiogroup" aria-label="ตำแหน่งที่แสดง">
-                {/* จอแคบกว่า xl ปุ่มเหลือ ~56px — ตัว 13px ให้ "กลางล่าง" อยู่บรรทัดเดียว */}
+                {/* จอแคบกว่า xl ปุ่มเหลือ ~56px — ตัว 13px ให้ "กลางล่าง" อยู่บรรทัดเดียว · ออกแบบในระบบ: ตำแหน่งที่รูปทรงนั้นใช้ไม่ได้ปิดไว้ (ไม่ซ่อน ปุ่มอยู่ที่เดิม) */}
               {STAMP_CORNERS.map((c) => (
                   <button
                     key={c.value}
                     type="button"
                     role="radio"
                     aria-checked={corner === c.value}
+                    disabled={spec ? !spec.corners.includes(c.value) : false}
+                    // ปิดใช้ = จางแค่ตัวหนังสือ เส้นขอบปุ่มคงเดิม (พี่ต่อ 2026-12-14)
                     onClick={() => setCorner(c.value)}
-                    className={cn('h-10 rounded-lg border px-0.5 text-[13px] whitespace-nowrap transition-colors xl:text-sm', corner === c.value ? 'border-aqua bg-sea text-white' : 'border-line text-muted hover:bg-surface-alt hover:text-ink')}
+                    className={cn('h-10 rounded-lg border px-0.5 text-[13px] whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:text-muted/40 xl:text-sm', corner === c.value ? 'border-aqua bg-sea text-white' : 'border-line text-muted enabled:hover:bg-surface-alt enabled:hover:text-ink')}
                   >
                     {c.label}
                   </button>
@@ -103,12 +140,18 @@ function StampFormBody({ stamp, sampleImage, draft = false, fromDraft }: { stamp
               </div>
               {errors.corner && <p className="text-xs text-danger-ink">{errors.corner}</p>}
             </fieldset>
-            {/* แถบบน/ล่างกว้างเท่ารูปเสมอ ไม่มีขนาดให้เลือก (ยังส่งค่าเดิมไปกับฟอร์ม) */}
-            {isFullStamp(corner) ? (
+            {/* แถบบน/ล่างกว้างเท่ารูปเสมอ ไม่มีขนาดให้เลือก (ยังส่งค่าเดิมไปกับฟอร์ม) · ออกแบบในระบบ = 3 ระดับของรูปทรงนั้น */}
+            {full ? (
               <input type="hidden" name="size" value={size} />
             ) : (
               <Field label="ขนาด" htmlFor="stamp-size" error={errors.size}>
-                <Select id="stamp-size" name="size" value={String(size)} onChange={(val) => setSize(Number(val))} options={STAMP_SIZES.map((s) => ({ value: String(s.value), label: s.label }))} />
+                <Select
+                  id="stamp-size"
+                  name="size"
+                  value={String(size)}
+                  onChange={(val) => setSize(Number(val))}
+                  options={spec ? spec.sizes.map((n, i) => ({ value: String(n), label: ['เล็ก', 'กลาง', 'ใหญ่'][i] })) : STAMP_SIZES.map((s) => ({ value: String(s.value), label: s.label }))}
+                />
               </Field>
             )}
           </div>
@@ -119,9 +162,11 @@ function StampFormBody({ stamp, sampleImage, draft = false, fromDraft }: { stamp
         <div className="flex flex-col gap-1.5">
           <p className="text-sm font-medium text-ink">ตัวอย่าง</p>
           {/* เหมือนรูปบนการ์ดสินค้า: พื้นขาว + รูปสินค้าจริงแบบ contain แล้วสติกเกอร์ซ้อน (พี่ต่อ 2026-12-12) */}
-          <div ref={previewRef} className="relative aspect-[4/3] overflow-hidden rounded-card border border-line bg-surface lg:w-[300px]" style={previewH ? { width: (previewH * 4) / 3, height: previewH } : undefined}>
+          <div ref={previewRef} className="relative aspect-4/3 overflow-hidden rounded-card border border-line bg-surface lg:w-75" style={previewH ? { width: (previewH * 4) / 3, height: previewH } : undefined}>
             <ProductImage src={sampleImage} alt="" size="card" ratio="landscape" fit="contain" className="absolute inset-0 size-full" />
-            {image ? (
+            {art ? (
+              <StickerSvg art={art} corner={corner} className="pointer-events-none absolute h-auto" style={stampStyle({ corner, size })} />
+            ) : designed ? null : image ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={image} alt="" className="pointer-events-none absolute h-auto object-contain" style={stampStyle({ corner, size })} />
             ) : (
@@ -143,7 +188,7 @@ function StampFormBody({ stamp, sampleImage, draft = false, fromDraft }: { stamp
           </label>
         </div>
         <div className="ml-auto flex gap-2">
-          <Link href={draft && !stamp ? '/admin/assistant' : '/admin/stamps'} className={buttonStyles({ variant: 'secondary' })}>
+          <Link href={fromDraft ? designHref : draft && !stamp ? '/admin/assistant' : '/admin/stamps'} className={buttonStyles({ variant: 'secondary' })}>
             ยกเลิก
           </Link>
           <Button type="submit" disabled={pending}>

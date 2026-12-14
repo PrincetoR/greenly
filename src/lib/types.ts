@@ -172,6 +172,27 @@ export interface Stamp {
   applyAll: boolean;
   active: boolean;
   sortOrder: number;
+  /** ออกแบบในระบบ (วาดสดเป็น SVG ตามโทนสีเว็บ) — มีค่า = ไม่ใช้ `image` (เก็บ '') */
+  design: StickerDesign | null;
+  /** ผูกทั้งกลุ่ม (พี่ต่อ 2026-12-14): สินค้าที่อยู่ในหมวด/กลุ่มเหล่านี้ได้สติกเกอร์เอง สินค้าที่เข้า/ออกกลุ่มทีหลังตามเอง */
+  groups: StampGroups;
+}
+
+/** รูปทรงสติกเกอร์ — รายละเอียดแต่ละแบบอยู่ `lib/sticker-styles.ts` */
+export type StickerStyle = 'strip' | 'rosette' | 'seal' | 'corner-ribbon' | 'hang-ribbon' | 'price-tag' | 'coupon' | 'plain' | 'thumb';
+
+export interface StickerDesign {
+  style: StickerStyle;
+  /** คั่นช่อง/บรรทัดด้วย / · `{อันดับ}` = อันดับสินค้าขายดี (สินค้าที่ไม่ติดอันดับไม่แสดง) */
+  text: string;
+  /** สีสื่อโฆษณา (`media-*` ใน theme) */
+  tone: string;
+}
+
+export type StampCollection = 'featured' | 'bestsellers' | 'new';
+export interface StampGroups {
+  categoryIds: string[];
+  collections: StampCollection[];
 }
 
 export type PromotionType = 'discount' | 'coupon' | 'bogo';

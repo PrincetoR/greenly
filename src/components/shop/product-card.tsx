@@ -15,7 +15,6 @@ export function ProductCard({
   priority,
   priceSlot,
   badge,
-  tag,
   stamps,
   wishlisted = false,
 }: {
@@ -24,8 +23,6 @@ export function ProductCard({
   priceSlot?: React.ReactNode;
   /** ป้ายโปรโมชัน มุมขวาบนของรูป */
   badge?: React.ReactNode;
-  /** ป้ายอื่นที่ไม่ใช่โปร (อันดับขายดี) มุมซ้ายบน */
-  tag?: React.ReactNode;
   /** สติกเกอร์ (ProductStamps จากฝั่ง server — ไม่ import ตรงที่นี่ เพราะไฟล์นี้ถูก client component ดึงไปใช้ด้วย) */
   stamps?: React.ReactNode;
   wishlisted?: boolean;
@@ -49,8 +46,7 @@ export function ProductCard({
             size="card"
             className="wrap-img w-full transition-transform duration-300 group-hover:scale-[1.03]"
           />
-          {/* ป้ายขายดี/โปรอยู่บนสุดเสมอ ทับสติกเกอร์ที่มุมเดียวกัน (พี่ต่อ 2026-12-11) — z-[2] เหนือสติกเกอร์และชั้นสินค้าหมด */}
-          <div className="absolute top-2 left-2 z-[2] flex">{tag}</div>
+          {/* ป้ายโปรอยู่บนสุดเสมอ ทับสติกเกอร์ที่มุมเดียวกัน (พี่ต่อ 2026-12-11) — z-[2] เหนือสติกเกอร์และชั้นสินค้าหมด */}
           <div className="absolute top-2 right-2 z-[2] flex flex-col items-end gap-1">{badge}</div>
           {soldOut && (
             <div className="absolute inset-0 flex items-center justify-center bg-surface/70">

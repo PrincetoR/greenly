@@ -5,7 +5,7 @@ import { ProductGrid } from './product-card';
 import { productCards } from '@/components/skeleton/parts';
 import { promoCards } from '@/components/skeleton/shop-skeleton';
 import { revealInOrder } from '@/components/skeleton/reveal';
-import { setListingPending, useListingPending } from './nav-progress';
+import { setListingPending, setListingReveal, useListingPending } from './nav-progress';
 import { LISTING_SLOW_MS } from '@/components/skeleton/slow-navigation';
 
 /** เปลี่ยนการเรียงลำดับ — ListingToolbar ส่งก่อนขอหน้าใหม่ ให้ ListingBody เก็บสำเนาการ์ดเดิมไว้ */
@@ -59,9 +59,12 @@ export function ListingBody({ here, variant = '', kind, children }: { here: stri
   };
 
   // การ์ดใหม่จางขึ้นทีละใบ โดยมีสำเนาการ์ดเดิม (หรือโครง) รองอยู่ข้างใต้
-  const play = (snap: HTMLElement | null) => {
+  // `announce` = สลับหมวด: บอกชื่อหน้าว่าการ์ดชุดแรกขึ้นครบเมื่อไร (จำนวนรายการเริ่มนับตอนนั้น)
+  const play = (snap: HTMLElement | null, announce = false) => {
     const n = Math.min(BATCH_UNDER, box.current?.querySelectorAll('[data-reveal]').length ?? 0);
-    if (n === 0 || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const still = n === 0 || matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (announce) setListingReveal({ key: here, doneAt: performance.now() + (still ? 0 : (n - 1) * STEP_MS + FADE_MS) });
+    if (still) return;
     revealInOrder(box.current, { step: STEP_MS, duration: FADE_MS, rise: 0 });
     // ต้องรู้จำนวนการ์ดจาก DOM และวางของรองก่อนจอวาด จึงเรียกจาก layout effect
     setUnder(snap ? { snap } : { bones: n });
@@ -89,7 +92,7 @@ export function ListingBody({ here, variant = '', kind, children }: { here: stri
     const snap = snapshot?.key === here && coveredKey !== here ? snapshot.node : null;
     // ไม่ล้าง snapshot/coveredKey ที่นี่ — dev (StrictMode) รัน effect ซ้ำ รอบสองจะหาสำเนาไม่เจอ · กดหมวดถัดไปเขียนทับเอง
     setListingPending(null);
-    play(snap);
+    play(snap, true);
   }, [pending, here]);
 
   // เลือกการเรียงใหม่: เก็บการ์ดเดิมไว้รอง · เกิน 1 วิยังไม่มา (เน็ตช้า) ขึ้นโครงแทนการ์ด
@@ -122,16 +125,16 @@ export function ListingBody({ here, variant = '', kind, children }: { here: stri
     // eslint-disable-next-line react-hooks/exhaustive-deps -- เล่นเฉพาะตอน variant เปลี่ยน
   }, [variant]);
 
-  // วางสำเนาการ์ดเดิมลงกล่องรอง · การ์ดเดิมที่เกินจำนวนการ์ดใหม่ (ไม่มีใบใหม่มาทับ) ค่อย ๆ จางออกตามลำดับเดียวกัน
+  // วางสำเนาการ์ดเดิมลงกล่องรอง · การ์ดเดิมที่เกินจำนวนการ์ดใหม่ (ไม่มีใบใหม่มาทับ) หายทันที
+  // (พี่ต่อ 2026-12-14: หน้า 3 ใบ → 1 ใบ อีก 2 ใบค้างแล้วค่อย ๆ จาง เหมือนยังเป็นของหน้านี้ — เดิมจางออกทีละใบ)
   useLayoutEffect(() => {
     const el = snapBox.current;
     if (!el || !under || !('snap' in under)) return;
-    el.replaceChildren(under.snap);
     const fresh = box.current?.querySelectorAll('[data-reveal]').length ?? 0;
-    Array.from(under.snap.children).forEach((card, i) => {
-      if (i < fresh) return;
-      (card as HTMLElement).animate([{ opacity: 1 }, { opacity: 0 }], { duration: FADE_MS, delay: Math.min(i, BATCH_UNDER) * STEP_MS, easing: 'ease-out', fill: 'forwards' });
-    });
+    Array.from(under.snap.children)
+      .slice(fresh)
+      .forEach((card) => card.remove());
+    el.replaceChildren(under.snap);
   }, [under]);
 
   // ถอดของรองเมื่อการ์ดจริงทยอยขึ้นครบแล้ว (12 ใบ × 30ms + 200ms ≈ 0.56 วิ)

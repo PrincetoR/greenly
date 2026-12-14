@@ -11,8 +11,7 @@ import { formatBaht } from '@/lib/money';
 import { clockCountdown } from '@/lib/datetime';
 import { decodeSlug } from '@/lib/validation/common';
 import { Gallery } from '@/components/shop/gallery';
-import { loadStamps } from '@/lib/db/stamps';
-import { stampsForProduct } from '@/lib/stamps';
+import { shownStampsFor } from '@/lib/stamp-context';
 import { BackButton } from '@/components/shop/back-button';
 import { BuyNow } from '@/components/shop/buy-now';
 import { readCart } from '@/lib/cart/storage';
@@ -74,7 +73,7 @@ export default async function ProductPage({ params }: PageProps<'/product/[slug]
         <div className="grid gap-4 md:grid-cols-2 md:gap-10">
           {/* ไม่มีปุ่มย้อนกลับบนรูปแล้ว (พี่ต่อสั่ง 2026-12-08) — มือถือใช้ปุ่มในแถบล่าง */}
           <div className="relative">
-            <Gallery images={product.images} alt={product.name} stamps={stampsForProduct(product, await loadStamps())} />
+            <Gallery images={product.images} alt={product.name} stamps={await shownStampsFor(product)} />
           </div>
 
           {/* ไม่มี sticky บนหน้าสินค้ามือถือ (พี่ต่อ 2026-12-11 ลองชื่อ/แท็บ/หัวข้อติดจอแล้วให้เอาออกทั้งหมด — จอมือถือมีหลายขนาด) */}

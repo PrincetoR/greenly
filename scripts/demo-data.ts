@@ -40,13 +40,19 @@ const ids = (x: { id: string } | null) => (x ? [x.id] : []);
  * `-2.png` = เว้นขอบโปร่งใส 1/8 ของภาพในตัว (2026-12-14 สติกเกอร์วางชิดขอบรูป ระยะห่างมาจากภาพ) — ขนาด 30 = โลโก้ 22.5% ห่างขอบ 3.75%
  * เครื่องหมายการค้าเป็นของ Giffarine · ลูกค้าส่งไฟล์ของจริงมาแล้ว เปลี่ยนรูปที่หน้า /admin/stamps */
 // ตัวเลือกเพิ่ม 3 แบบ (ไม่ใช้กับทุกสินค้า — เลือกรายสินค้า): ขาวล้วน · พื้นน้ำเงิน Giffarine ตัวหนังสือขาว · พื้นขาวตัวหนังสือน้ำเงิน
+const plainStamp = { design: null, groups: { categoryIds: [], collections: [] } } satisfies Pick<Stamp, 'design' | 'groups'>;
 export const stamps: Stamp[] = [
-  { id: 's-giffarine', name: 'โลโก้ Giffarine', image: '/seed/stamp-giffarine-blue-2.png', corner: 'bottom-right', size: 30, applyAll: true, active: true, sortOrder: 10 },
-  { id: 's-giffarine-white', name: 'โลโก้ Giffarine (สีขาว)', image: '/seed/stamp-giffarine-white-2.png', corner: 'bottom-right', size: 30, applyAll: false, active: true, sortOrder: 11 },
-  { id: 's-giffarine-on-blue', name: 'โลโก้ Giffarine (พื้นน้ำเงิน ตัวหนังสือขาว)', image: '/seed/stamp-giffarine-on-blue-2.png', corner: 'bottom-right', size: 30, applyAll: false, active: true, sortOrder: 12 },
-  { id: 's-giffarine-on-white', name: 'โลโก้ Giffarine (พื้นขาว ตัวหนังสือน้ำเงิน)', image: '/seed/stamp-giffarine-on-white-2.png', corner: 'bottom-right', size: 30, applyAll: false, active: true, sortOrder: 13 },
+  { id: 's-giffarine', name: 'โลโก้ Giffarine', image: '/seed/stamp-giffarine-blue-2.png', corner: 'bottom-right', size: 30, applyAll: true, active: true, sortOrder: 10, ...plainStamp },
+  { id: 's-giffarine-white', name: 'โลโก้ Giffarine (สีขาว)', image: '/seed/stamp-giffarine-white-2.png', corner: 'bottom-right', size: 30, applyAll: false, active: true, sortOrder: 11, ...plainStamp },
+  { id: 's-giffarine-on-blue', name: 'โลโก้ Giffarine (พื้นน้ำเงิน ตัวหนังสือขาว)', image: '/seed/stamp-giffarine-on-blue-2.png', corner: 'bottom-right', size: 30, applyAll: false, active: true, sortOrder: 12, ...plainStamp },
+  { id: 's-giffarine-on-white', name: 'โลโก้ Giffarine (พื้นขาว ตัวหนังสือน้ำเงิน)', image: '/seed/stamp-giffarine-on-white-2.png', corner: 'bottom-right', size: 30, applyAll: false, active: true, sortOrder: 13, ...plainStamp },
   // ตัวอย่างแถบโปรแบบ Shopee (12.12 · ส่งฟรี · ส่วนลด) เต็มแถวล่างของรูป — ให้ลูกค้าเห็นว่าใช้ทำแถบแคมเปญได้ (พี่ต่อ 2026-12-11)
-  { id: 's-promo-1212', name: 'แถบโปร 12.12 ส่งฟรี ส่วนลด (ตัวอย่าง)', image: '/seed/stamp-promo-1212.png', corner: 'bottom-full', size: 24, applyAll: false, active: true, sortOrder: 50 },
+  { id: 's-promo-1212', name: 'แถบโปร 12.12 ส่งฟรี ส่วนลด (ตัวอย่าง)', image: '/seed/stamp-promo-1212.png', corner: 'bottom-full', size: 24, applyAll: false, active: true, sortOrder: 50, ...plainStamp },
+  // ป้ายขายดี/สินค้าใหม่บนการ์ด = สติกเกอร์ออกแบบในระบบ ผูกทั้งกลุ่ม (ตรงกับ migration 0006/0007 ที่ใส่ให้ DB ที่ deploy แล้ว)
+  { id: 's-bestseller', name: 'สินค้าขายดี', image: '', corner: 'top-right', size: 18, applyAll: false, active: true, sortOrder: 60, design: { style: 'hang-ribbon', text: '{อันดับ}', tone: 'media-sakura' }, groups: { categoryIds: [], collections: ['bestsellers'] } },
+  // สินค้าแนะนำ = ตรามือยกนิ้วโป้ง มุมซ้ายล่าง (ตรงกับ migration 0007)
+  { id: 's-featured', name: 'สินค้าแนะนำ', image: '', corner: 'bottom-left', size: 24, applyAll: false, active: true, sortOrder: 80, design: { style: 'thumb', text: 'แนะนำ', tone: 'media-aqua' }, groups: { categoryIds: [], collections: ['featured'] } },
+  { id: 's-new', name: 'สินค้าใหม่', image: '', corner: 'top-right', size: 30, applyAll: false, active: true, sortOrder: 70, design: { style: 'corner-ribbon', text: 'ใหม่', tone: 'media-lavender' }, groups: { categoryIds: [], collections: ['new'] } },
 ];
 
 

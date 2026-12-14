@@ -1,12 +1,14 @@
 import type { StickerBlock } from '@/lib/assistant';
 import type { MediaTone } from '@/lib/theme';
-import { STICKER_STYLES, type StickerStyle } from '@/lib/sticker-styles';
-import type { StampCorner } from '@/lib/types';
+import { isStickerStyle, STICKER_STYLES, type StickerStyle } from '@/lib/sticker-styles';
+import type { StampCorner, StickerDesign } from '@/lib/types';
+import { mixWhite, THUMB_GLYPH, thumbLayout } from '@/lib/sticker-art';
 
 /**
  * วาดสติกเกอร์จากตัวอย่างในหน้าออกแบบเป็น PNG จริง (พี่ต่อ 2026-12-14: ตัวอย่างใช้ได้จริงในบางกรณี)
  * ใช้ canvas ไม่ใช่ SVG → รูป เพราะ SVG ที่เปิดเป็นรูปมองไม่เห็นฟอนต์ของหน้า ตัวไทยจะกลายเป็นฟอนต์ระบบ
  * ตัวอย่างบนจอแสดงภาพจากฟังก์ชันนี้ตรง ๆ — เห็นอะไรได้อย่างนั้น
+ * รูปทรงชุดเดียวกับ `components/sticker-svg.tsx` (สติกเกอร์ออกแบบในระบบ) — แก้รูปทรงต้องแก้ทั้งสองที่
  * แถบใช้ `blocks` (สีรายช่อง) · แบบอื่นใช้ `main` (สีเด่นของโทน) · ริบบิ้น/ป้ายราคา/คูปองหันตาม `corner`
  */
 export async function renderSticker(style: StickerStyle, blocks: StickerBlock[], main: MediaTone, corner: StampCorner): Promise<string> {
@@ -27,13 +29,14 @@ export function stickerCanvas(style: StickerStyle, blocks: StickerBlock[], main:
   const ctx = canvas.getContext('2d');
   if (!ctx) return null;
   const font = (px: number) => `700 ${px}px ${family}`;
-  const { width, height, pad } = STICKER_STYLES[style];
+  const { width, height, pad, side = 0 } = STICKER_STYLES[style];
   // ตั้งขนาด canvas ก่อนตั้งค่าตัวอักษร — เปลี่ยน width/height ล้าง state ของ context (textAlign กลับเป็นชิดซ้าย)
   canvas.width = width;
   canvas.height = height;
   // ขอบโปร่งใสรอบตัวป้าย = ระยะห่างจากขอบรูปสินค้า (สติกเกอร์วางชิดขอบเสมอ) · วาดตัวป้ายในกรอบ W × H ข้างใน
-  ctx.translate(pad, pad);
-  const W = width - 2 * pad;
+  // `side` = ขอบโปร่งใสซ้ายขวาเพิ่ม (ริบบิ้นห้อยไม่ชิดขอบข้าง)
+  ctx.translate(pad + side, pad);
+  const W = width - 2 * (pad + side);
   const H = height - 2 * pad;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'alphabetic';
@@ -295,21 +298,29 @@ export function stickerCanvas(style: StickerStyle, blocks: StickerBlock[], main:
       }
       break;
     }
+    case 'thumb': {
+      // มือยกนิ้วทึบสีเด่น ไม่มีวงกลม (พี่ต่อ 2026-12-14) + ข้อความสีเข้มใต้มือ — รูปทรงตรงกับ sticker-svg.tsx
+      const t = thumbLayout(W, H);
+      ctx.save();
+      ctx.translate(t.gx, t.gy);
+      ctx.scale(t.scale, t.scale);
+      ctx.fillStyle = main.solid;
+      ctx.fill(new Path2D(THUMB_GLYPH.hand));
+      ctx.fill(new Path2D(THUMB_GLYPH.cuff));
+      ctx.restore();
+      ctx.fillStyle = main.ink;
+      if (lines[0]) {
+        fit(lines[0], t.textW, t.textH);
+        drawCentered(lines[0], W / 2, t.textY);
+      }
+      break;
+    }
     case 'plain':
       ctx.fillStyle = main.ink;
       drawLines(W / 2, H / 2, W - 24, H - 20);
       break;
   }
   return canvas;
-}
-
-/** สี #rrggbb ผสมขาว `t` (0–1) — กลีบจีบสีอ่อนของเหรียญรางวัล · รูปแบบอื่นคืน null */
-function mixWhite(hex: string, t: number): string | null {
-  const m = /^#([0-9a-f]{6})$/i.exec(hex);
-  if (!m) return null;
-  const n = parseInt(m[1], 16);
-  const ch = (shift: number) => Math.round(((n >> shift) & 255) * (1 - t) + 255 * t).toString(16).padStart(2, '0');
-  return `#${ch(16)}${ch(8)}${ch(0)}`;
 }
 
 /** ส่งร่างจากหน้าออกแบบไปหน้าเพิ่มสติกเกอร์ — เก็บในแท็บนี้เท่านั้น ยังไม่อัปโหลดจนกว่าจะกดเพิ่มสติกเกอร์ */
@@ -319,6 +330,10 @@ export interface StampDraft {
   corner: StampCorner;
   /** % ความกว้างรูป (ป้ายติดมุม) — ตรงกับตัวอย่างบนการ์ดในหน้าออกแบบ */
   size: number;
+  /** แบบที่ออกแบบ — ฟอร์มบันทึกเป็นสติกเกอร์วาดสด (ไม่อัปโหลด `image`) · ตั้งค่าแบบอยู่ที่หน้าออกแบบที่เดียว (พี่ต่อ 2026-12-14) */
+  design?: StickerDesign;
+  /** แก้แบบของสติกเกอร์ที่มีอยู่ (เปิดหน้าออกแบบจากหน้าแก้ไข) — ร่างใช้ได้กับสติกเกอร์ตัวนี้เท่านั้น */
+  stampId?: string;
 }
 
 export const STAMP_DRAFT_KEY = 'stamp-draft';
@@ -327,9 +342,14 @@ export function parseStampDraft(raw: string | null): StampDraft | null {
   try {
     const d = JSON.parse(raw ?? 'null') as Partial<StampDraft> | null;
     return d && typeof d.name === 'string' && typeof d.image === 'string' && d.image.startsWith('data:image/png;base64,') && typeof d.corner === 'string'
-      ? { ...(d as StampDraft), size: typeof d.size === 'number' ? d.size : 24 }
+      ? { ...(d as StampDraft), size: typeof d.size === 'number' ? d.size : 24, design: isDraftDesign(d.design) ? d.design : undefined, stampId: typeof d.stampId === 'string' ? d.stampId : undefined }
       : null;
   } catch {
     return null;
   }
 }
+
+const isDraftDesign = (d: unknown): d is StickerDesign => {
+  const x = d as Partial<StickerDesign> | null | undefined;
+  return Boolean(x && typeof x.style === 'string' && isStickerStyle(x.style) && typeof x.text === 'string' && typeof x.tone === 'string');
+};

@@ -3,6 +3,11 @@ import { Plus, Stamp as StampIcon } from 'lucide-react';
 import { requirePermission } from '@/lib/auth/session';
 import { listStamps } from '@/lib/db/stamps';
 import { listProducts } from '@/lib/db/products';
+import { listCategories } from '@/lib/db/categories';
+import { getTheme } from '@/lib/db/theme';
+import { COLLECTIONS } from '@/lib/catalog/collections';
+import { StampThumb } from '@/components/admin/stamp-thumb';
+import { STICKER_STYLES } from '@/lib/sticker-styles';
 import { deleteStamp, reorderStamps } from '@/lib/actions/stamps';
 import { DragHandle, SortNumber, Sortable } from '@/components/admin/sortable';
 import { STAMP_CORNERS, STAMP_SIZES, isFullStamp } from '@/lib/stamps';
@@ -25,10 +30,17 @@ export default async function StampsPage({ searchParams }: PageProps<'/admin/sta
   await requirePermission('catalog.manage');
   const sp = await searchParams;
   const q = typeof sp.q === 'string' ? sp.q.trim() : '';
-  const [all, products] = await Promise.all([listStamps(), listProducts()]);
+  const [all, products, categories, theme] = await Promise.all([listStamps(), listProducts(), listCategories(), getTheme()]);
   // ค้นแบบเดียวกับหน้าหมวดหมู่ (พี่ต่อ 2026-12-10) — ลากจัดลำดับตอนกรองอยู่ได้ mergeOrder คงลำดับของตราที่ซ่อนไว้
   const stamps = q ? all.filter((s) => s.name.toLowerCase().includes(q.toLowerCase())) : all;
   const usedBy = (id: string, all: boolean) => (all ? products.length : products.filter((p) => p.stampIds.includes(id)).length);
+  // ผูกทั้งกลุ่ม: ชื่อกลุ่ม/หมวด (หลายกลุ่มนับรวม) — ต่อด้วยจำนวนสินค้าที่เลือกรายตัว
+  const groupText = (s: (typeof all)[number]) => {
+    const names = [...s.groups.collections.map((k) => COLLECTIONS.find((c) => c.key === k)?.label ?? k), ...s.groups.categoryIds.map((id) => `หมวด ${categories.find((c) => c.id === id)?.name ?? '?'}`)];
+    return names.length === 0 ? '' : names.length === 1 ? names[0] : `${names.length} กลุ่ม`;
+  };
+  // ขนาดของแบบออกแบบในระบบเรียกตามระดับของรูปทรงนั้น (เหมือนในฟอร์ม)
+  const sizeLabel = (s: (typeof all)[number]) => (s.design ? (['เล็ก', 'กลาง', 'ใหญ่'][STICKER_STYLES[s.design.style]?.sizes.indexOf(s.size) ?? -1] ?? `${s.size}%`) : (STAMP_SIZES.find((z) => z.value === s.size)?.label ?? s.size));
 
   return (
     <div>
@@ -94,8 +106,7 @@ export default async function StampsPage({ searchParams }: PageProps<'/admin/sta
                   <Td className="max-w-0 pl-6 font-medium">
                     <span className="flex items-center gap-3">
                       <span className="flex size-10 shrink-0 items-center justify-center rounded-md border border-line bg-surface-alt" aria-hidden>
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={s.image} alt="" className="max-h-8 max-w-8 object-contain" />
+                        <StampThumb stamp={s} theme={theme} px={32} />
                       </span>
                       {/* แถวสูงเท่าหน้าหมวดหมู่: ชื่อบรรทัดเดียว ย่อ … ชี้ดูชื่อเต็ม */}
                       <span className="truncate leading-6" title={s.name}>
@@ -105,9 +116,9 @@ export default async function StampsPage({ searchParams }: PageProps<'/admin/sta
                   </Td>
                   <Td className="hidden lg:pl-10 whitespace-nowrap lg:table-cell">
                     {cornerLabel(s.corner)}
-                    {!isFullStamp(s.corner) && <> · {STAMP_SIZES.find((z) => z.value === s.size)?.label ?? s.size}</>}
+                    {!isFullStamp(s.corner) && <> · {sizeLabel(s)}</>}
                   </Td>
-                  <Td className="pl-6 whitespace-nowrap lg:pl-10">{s.applyAll ? <Badge tone="brand">ทุกสินค้า</Badge> : <Link href={`/admin/stamps/${s.id}?show=products#stamp-products`} className="text-sm underline-offset-2 hover:text-aqua-deep hover:underline" title="ดูสินค้าที่ใช้ / ถอดออก">{usedBy(s.id, false)} สินค้า</Link>}</Td>
+                  <Td className="pl-6 whitespace-nowrap lg:pl-10">{s.applyAll ? <Badge tone="brand">ทุกสินค้า</Badge> : <Link href={`/admin/stamps/${s.id}?show=products#stamp-products`} className="text-sm underline-offset-2 hover:text-aqua-deep hover:underline" title="ดูสินค้าที่ใช้ / ถอดออก">{groupText(s) ? (usedBy(s.id, false) ? `${groupText(s)} + ${usedBy(s.id, false)} สินค้า` : groupText(s)) : `${usedBy(s.id, false)} สินค้า`}</Link>}</Td>
                   <Td className={STATUS_TD}>
                     <span className={STATUS_BOX}>{s.active ? <Badge tone="ok">เปิด</Badge> : <Badge>ปิด</Badge>}</span>
                   </Td>
@@ -133,3 +144,4 @@ export default async function StampsPage({ searchParams }: PageProps<'/admin/sta
     </div>
   );
 }
+

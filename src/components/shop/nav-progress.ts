@@ -57,3 +57,27 @@ export function useListingPending() {
     () => null,
   );
 }
+
+/**
+ * การ์ดชุดแรกของหน้ารายการที่เพิ่งสลับหมวดมาจะทยอยขึ้นครบเมื่อไร (performance.now) — ListingBody ตั้ง
+ * ชื่อหน้าใช้เริ่มนับจำนวนรายการหลังการ์ดขึ้นครบ (พี่ต่อ 2026-12-14)
+ */
+export type ListingReveal = { key: string; doneAt: number } | null;
+let reveal: ListingReveal = null;
+const revealListeners = new Set<() => void>();
+
+export function setListingReveal(next: ListingReveal) {
+  reveal = next;
+  revealListeners.forEach((l) => l());
+}
+
+export function useListingReveal() {
+  return useSyncExternalStore(
+    (l) => {
+      revealListeners.add(l);
+      return () => revealListeners.delete(l);
+    },
+    () => reveal,
+    () => null,
+  );
+}

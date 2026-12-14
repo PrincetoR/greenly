@@ -92,7 +92,9 @@ const writePromos = (p) => write('promotions', p);
   await page.waitForURL(/\/category\//);
   await loadAll(page);
   const drinksN = inCat(C.drinks.id);
-  ok((await page.locator('main a[href^="/product/"]:not([inert] *)').count()) === drinksN && (await page.locator('main .group:not([inert] *)').locator('text=-20%').count()) === drinksN, `promo link → category with ${drinksN} discounted`);
+  // การ์ดที่มีสติกเกอร์มุมขวาบน (ขายดี/ใหม่) ไม่แสดง chip โปร (พี่ต่อ 2026-12-14) — ทุกใบต้องมีอย่างใดอย่างหนึ่ง
+  const promoOrRibbon = await page.locator('main .group:has(h3):not([inert] *)').evaluateAll((cards) => cards.filter((c) => c.textContent.includes('-20%') || [...c.querySelectorAll('span.sr-only')].some((x) => /^สินค้า(ขายดี|ใหม่)/.test(x.textContent))).length);
+  ok((await page.locator('main a[href^="/product/"]:not([inert] *)').count()) === drinksN && promoOrRibbon === drinksN, `promo link → category with ${drinksN} discounted (${promoOrRibbon})`);
 
   // ?promo= filter for bogo (category scope single → category page too); test products?promo for coupon-less all-scope by using upcoming promo id
   await page.goto(`${BASE}/products?promo=promo-snack-b2g1`);

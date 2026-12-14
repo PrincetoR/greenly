@@ -279,10 +279,3 @@
 @media (prefers-reduced-motion: reduce) {
   .lens-guy * { animation: none !important; }
 }
-
-/* ชื่อหมวดบนมือถือ/iPad ตอนสลับหมวด = ตัวหนังสือโผล่จากซ้ายไปขวาแบบสโลแกนแถบบน (พี่ต่อ 2026-12-13 · listing-heading.tsx)
-   ตัวหนังสือล้วน — ลองไอคอนพาวิ่งและเส้นความเร็วแล้วพี่ต่อเอาออก · จำนวนรายการโผล่หลังชื่อวิ่งเสร็จ */
-.title-run-text { animation-name: title-run-reveal; animation-timing-function: cubic-bezier(0.45, 0, 0.25, 1); animation-fill-mode: both; }
-.title-run-count { animation: title-run-count 0.2s ease-out both; }
-@keyframes title-run-reveal { from { clip-path: inset(-10px 100% -10px -10px); } to { clip-path: inset(-10px 0 -10px -10px); } }
-@keyframes title-run-count { from { opacity: 0; transform: translateX(-6px); } to { opacity: 1; transform: none; } }

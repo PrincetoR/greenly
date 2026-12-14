@@ -1,9 +1,8 @@
 import type { Product } from '@/lib/types';
-import { loadStamps } from '@/lib/db/stamps';
-import { stampsForProduct } from '@/lib/stamps';
+import { shownStampsFor } from '@/lib/stamp-context';
 import { StampOverlay } from './stamp-overlay';
 
-/** ตราของสินค้า (server) — การ์ดสินค้าเรียกใช้ตรง ๆ ไม่ต้องส่ง stamps ผ่านทุกหน้า */
+/** ตราของสินค้า (server) — ที่ที่ไม่ได้คิดสติกเกอร์ไว้ก่อน เรียกใช้ตรง ๆ ได้ */
 export async function ProductStamps({ product }: { product: Product }) {
-  return <StampOverlay stamps={stampsForProduct(product, await loadStamps())} />;
+  return <StampOverlay stamps={await shownStampsFor(product)} />;
 }

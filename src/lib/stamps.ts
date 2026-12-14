@@ -1,4 +1,4 @@
-import type { Product, Stamp, StampCorner } from '@/lib/types';
+import type { Product, Stamp, StampCollection, StampCorner, StampGroups } from '@/lib/types';
 
 /**
  * สติกเกอร์ — pure (ใช้ได้ทั้ง server และ client)
@@ -25,7 +25,8 @@ export const STAMP_IMAGE_SIZES = {
 } as const;
 
 export const STAMP_SIZES: { value: number; label: string }[] = [
-  { value: 10, label: 'เล็กมาก' },
+  { value: 10, label: 'จิ๋ว' },
+  { value: 12, label: 'เล็กมาก' },
   { value: 14, label: 'เล็ก' },
   { value: 18, label: 'กลาง' },
   { value: 24, label: 'ใหญ่' },
@@ -47,7 +48,63 @@ export function stampStyle(s: Pick<Stamp, 'corner' | 'size'>): React.CSSProperti
   return h === 'center' ? { width: `${s.size}%`, [v]: 0, left: '50%', transform: 'translateX(-50%)' } : { width: `${s.size}%`, [v]: 0, [h]: 0 };
 }
 
-/** ตราที่ต้องขึ้นบนสินค้านี้ (เฉพาะตราที่เปิดใช้) */
-export function stampsForProduct(product: Pick<Product, 'stampIds'>, all: Stamp[]): Stamp[] {
-  return all.filter((s) => s.active && (s.applyAll || product.stampIds.includes(s.id)));
+/** สมาชิกของกลุ่มสินค้าที่เปลี่ยนตามยอดขาย/เวลา — ฝั่ง server คิดครั้งเดียวต่อคำขอ (ดู `lib/stamp-context.ts`) */
+export interface StampGroupMembers {
+  /** id สินค้า → อันดับขายดี (เริ่ม 1) */
+  bestsellerRank: Map<string, number>;
+  newIds: Set<string>;
 }
+
+export const NO_GROUP_MEMBERS: StampGroupMembers = { bestsellerRank: new Map(), newIds: new Set() };
+
+type StampProduct = Pick<Product, 'id' | 'stampIds' | 'categoryId' | 'featured'>;
+
+/** สินค้าอยู่ในหมวด/กลุ่มที่สติกเกอร์ผูกไว้ไหม (ผูกทั้งกลุ่ม — สินค้าที่เข้า/ออกกลุ่มทีหลังตามเอง) */
+export function inStampGroups(product: StampProduct, s: Pick<Stamp, 'groups'>, members: StampGroupMembers): boolean {
+  const g = s.groups;
+  if (g.categoryIds.includes(product.categoryId)) return true;
+  return g.collections.some((c) => (c === 'featured' ? product.featured : c === 'bestsellers' ? members.bestsellerRank.has(product.id) : members.newIds.has(product.id)));
+}
+
+/** ตราที่ต้องขึ้นบนสินค้านี้ (เฉพาะตราที่เปิดใช้): ใช้กับทุกสินค้า · ติ๊กรายสินค้า · อยู่ในหมวด/กลุ่มที่ผูกไว้ */
+export function stampsForProduct(product: StampProduct, all: Stamp[], members: StampGroupMembers = NO_GROUP_MEMBERS): Stamp[] {
+  return all.filter((s) => s.active && (s.applyAll || product.stampIds.includes(s.id) || inStampGroups(product, s, members)));
+}
+
+/** สติกเกอร์บางตัวผูกกลุ่มขายดี/ใหม่ หรือใช้ `{อันดับ}` — ต้องรู้สมาชิกกลุ่มก่อน (ไม่มีก็ไม่ต้องคิด) */
+export function needsGroupMembers(all: Stamp[]): { bestsellers: boolean; fresh: boolean } {
+  const live = all.filter((s) => s.active);
+  return {
+    bestsellers: live.some((s) => s.groups.collections.includes('bestsellers') || Boolean(s.design?.text.includes('{อันดับ}'))),
+    fresh: live.some((s) => s.groups.collections.includes('new')),
+  };
+}
+
+/**
+ * กลุ่มที่ผูกได้ เขียนเป็นคีย์ข้อความเดียว (ค่าใน dropdown/ฟอร์ม/action): `cat:<id หมวด>` · `col:featured|bestsellers|new`
+ * ไม่มีคำนำหน้า = id หมวด (ค่าเดิมของ dropdown หมวด)
+ */
+export type StampGroupRef = { kind: 'cat'; id: string } | { kind: 'col'; key: StampCollection };
+export const STAMP_COLLECTIONS: StampCollection[] = ['featured', 'bestsellers', 'new'];
+
+export function parseGroupKey(v: unknown): StampGroupRef | null {
+  if (typeof v !== 'string' || !v || v.length > 80) return null;
+  if (v.startsWith('col:')) {
+    const key = v.slice(4) as StampCollection;
+    return STAMP_COLLECTIONS.includes(key) ? { kind: 'col', key } : null;
+  }
+  const id = v.startsWith('cat:') ? v.slice(4) : v;
+  return id ? { kind: 'cat', id } : null;
+}
+
+export const groupKey = (r: StampGroupRef) => (r.kind === 'cat' ? `cat:${r.id}` : `col:${r.key}`);
+
+export const groupKeys = (g: StampGroups): string[] => [...g.collections.map((key) => groupKey({ kind: 'col', key })), ...g.categoryIds.map((id) => groupKey({ kind: 'cat', id }))];
+
+export function withGroup(g: StampGroups, r: StampGroupRef, on: boolean): StampGroups {
+  if (r.kind === 'cat') return { ...g, categoryIds: on ? [...new Set([...g.categoryIds, r.id])] : g.categoryIds.filter((x) => x !== r.id) };
+  return { ...g, collections: on ? STAMP_COLLECTIONS.filter((c) => c === r.key || g.collections.includes(c)) : g.collections.filter((x) => x !== r.key) };
+}
+
+export const EMPTY_GROUPS: StampGroups = { categoryIds: [], collections: [] };
+export const hasGroups = (g: StampGroups) => g.categoryIds.length + g.collections.length > 0;

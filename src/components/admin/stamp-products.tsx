@@ -4,7 +4,10 @@ import Link from 'next/link';
 import { useEffect, useRef, useState, useTransition } from 'react';
 import { flushSync, useFormStatus } from 'react-dom';
 import { ChevronRight } from 'lucide-react';
-import { attachStampToMatching, attachStampToProduct, detachStampFromProducts, listStampCandidatesAll, searchStampCandidates, type StampCandidate } from '@/lib/actions/stamps';
+import { attachStampToMatching, attachStampToProduct, detachStampFromProducts, listStampCandidatesAll, searchStampCandidates, setStampGroup, type StampCandidate } from '@/lib/actions/stamps';
+import { COLLECTIONS } from '@/lib/catalog/collections';
+import { parseGroupKey } from '@/lib/stamps';
+import { SideIcon } from '@/components/side-icons';
 import { ProductImage } from '@/components/product-image';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader } from '@/components/ui/card';
@@ -64,19 +67,37 @@ function Row({ image, name, sku, active, href, eager, children }: { image?: stri
 }
 
 /** สินค้าที่ใช้อยู่ — ค้นหาในเครื่อง (ได้มาครบแล้ว) เกิน 8 ตัวมีช่องค้นหา · ปุ่มถอดต่างกันระหว่างหน้าแก้ไข (server) กับหน้าเพิ่ม (ในหน้า) */
-function UsedList({ items, remove }: { items: StampCandidate[]; remove: (item: StampCandidate) => React.ReactNode }) {
+function UsedList({ items, remove, groups, removeGroup }: { items: StampCandidate[]; remove: (item: StampCandidate) => React.ReactNode; groups: GroupInfo[]; removeGroup: (g: GroupInfo) => React.ReactNode }) {
   const [q, setQ] = useState('');
   const needle = q.trim().toLowerCase();
   const shown = needle ? items.filter((p) => p.name.toLowerCase().includes(needle) || p.sku.toLowerCase().includes(needle)) : items;
-  if (items.length === 0) return <p className="px-5 py-4 text-sm text-muted">ยังไม่มีสินค้าที่ใช้ — เพิ่มได้จากการ์ด &quot;เพิ่มสินค้า&quot; ด้านล่าง</p>;
+  if (items.length === 0 && groups.length === 0) return <p className="px-5 py-4 text-sm text-muted">ยังไม่มีสินค้าที่ใช้ — เพิ่มได้จากการ์ด &quot;เพิ่มสินค้า&quot; ด้านล่าง</p>;
   return (
     <div className="flex flex-col">
+      {/* ผูกทั้งกลุ่มอยู่บนสุด — สินค้าในกลุ่มเปลี่ยนเองตามหมวด/ยอดขาย/ของใหม่ ไม่ได้ล็อกที่ตัวสินค้า (พี่ต่อ 2026-12-14) */}
+      {groups.length > 0 && (
+        <ul className="divide-y divide-line border-b border-line">
+          {groups.map((g) => (
+            <li key={g.key} className="flex items-center gap-3 px-5 py-3">
+              <span className="flex size-10 min-w-10 shrink-0 items-center justify-center rounded-md border border-line bg-surface-alt text-muted" aria-hidden>
+                <span className="flex [&_svg]:size-5"><SideIcon name={g.icon} /></span>
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="truncate leading-6 font-medium">{g.label}</p>
+                <p className="truncate text-xs text-muted">ทั้งหมวด · สินค้าที่เข้าหมวดทีหลังได้สติกเกอร์ด้วย</p>
+              </div>
+              <div className="shrink-0">{removeGroup(g)}</div>
+            </li>
+          ))}
+        </ul>
+      )}
+      {items.length === 0 && <p className="px-5 py-4 text-sm text-muted">ยังไม่มีสินค้าที่เลือกเป็นรายตัว</p>}
       {items.length > 8 && (
         <div className="border-b border-line px-5 py-3">
           <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="ค้นหาสินค้า หรือรหัสสินค้า" aria-label="ค้นหาสินค้าที่ใช้สติกเกอร์นี้" className="h-10" />
         </div>
       )}
-      {shown.length === 0 ? (
+      {items.length === 0 ? null : shown.length === 0 ? (
         <p className="px-5 py-4 text-sm text-muted">ไม่พบสินค้า</p>
       ) : (
         <ul className="divide-y divide-line">
@@ -92,6 +113,8 @@ function UsedList({ items, remove }: { items: StampCandidate[]; remove: (item: S
 }
 
 type Candidates = { items: StampCandidate[]; more: boolean; total: number };
+/** หมวด/กลุ่มที่ผูกทั้งกลุ่ม — ป้ายและไอคอนสำหรับแสดง */
+type GroupInfo = { key: string; label: string; icon: CategoryIconName };
 type Filter = { q: string; cat: string };
 export type StampCategory = { id: string; name: string; icon?: CategoryIconName | null };
 
@@ -110,7 +133,10 @@ function AddList({
   onTotal,
   search,
   onAdd,
+  bound,
 }: {
+  /** ตัวกรองตอนนี้ (หมวด/กลุ่ม) ผูกทั้งกลุ่มไว้แล้ว — ไม่ต้องเพิ่มทีละตัว */
+  bound: boolean;
   initial: Candidates;
   categories: StampCategory[];
   filter: Filter;
@@ -179,10 +205,17 @@ function AddList({
           onChange={(v) => setFilter({ q, cat: v })}
           aria-label="กรองหมวดหมู่"
           className="w-40 shrink-0 sm:w-56"
-          options={[{ value: '', label: 'ทุกหมวดหมู่', icon: categoryOptionIcon() }, ...categories.map((c) => ({ value: c.id, label: c.name, icon: categoryOptionIcon(c.icon) }))]}
+          options={[
+            { value: '', label: 'ทุกหมวดหมู่', icon: categoryOptionIcon() },
+            // กลุ่มพิเศษแบบแผงข้างหน้าร้าน — เลือกแล้ว "เพิ่มทั้งหมด" = ผูกทั้งกลุ่ม (พี่ต่อ 2026-12-14)
+            ...COLLECTIONS.map((c) => ({ value: `col:${c.key}`, label: c.label, icon: categoryOptionIcon(c.icon) })),
+            ...categories.map((c) => ({ value: `cat:${c.id}`, label: c.name, icon: categoryOptionIcon(c.icon) })),
+          ]}
         />
       </div>
-      {result.items.length === 0 ? (
+      {bound && !q.trim() ? (
+        <p className="px-5 py-4 text-sm text-muted">ทั้งหมวดนี้ใช้สติกเกอร์นี้อยู่แล้ว — ดู/ถอดได้ในการ์ด &quot;สินค้าที่ใช้&quot;</p>
+      ) : result.items.length === 0 ? (
         <p className="px-5 py-4 text-sm text-muted">{loading ? 'กำลังค้นหา…' : q.trim() || cat ? 'ไม่พบสินค้าที่ยังไม่มีสติกเกอร์นี้' : 'สินค้าทุกตัวมีสติกเกอร์นี้แล้ว'}</p>
       ) : (
         <ul className={cn('divide-y divide-line transition-opacity', loading && 'opacity-60')} aria-busy={loading}>
@@ -212,7 +245,10 @@ export function StampProducts({
   total = 0,
   initialOpen = null,
   categories = [],
+  groups,
 }: {
+  /** หมวด/กลุ่มที่ผูกไว้ (หน้าแก้ไข) — หน้าเพิ่มเก็บในหน้าแล้วส่งไปกับฟอร์ม */
+  groups?: string[];
   /** ไม่มี = หน้าเพิ่มสติกเกอร์: เลือกเก็บไว้ในหน้า ส่งไปพร้อมฟอร์ม (input name=productIds form={formId}) แล้วผูกตอนบันทึก */
   stampId?: string;
   formId?: string;
@@ -226,8 +262,24 @@ export function StampProducts({
   const [open, setOpen] = useState<Panel>(initialOpen);
   // หน้าเพิ่ม: สินค้าที่เลือกไว้ (ยังไม่บันทึก)
   const [picked, setPicked] = useState<StampCandidate[]>([]);
+  const [pickedGroups, setPickedGroups] = useState<string[]>([]);
   const isNew = !stampId;
   const used = isNew ? picked : products;
+  const groupList = (isNew ? pickedGroups : (groups ?? [])).flatMap((key): GroupInfo[] => {
+    const ref = parseGroupKey(key);
+    if (!ref) return [];
+    if (ref.kind === 'col') {
+      const c = COLLECTIONS.find((x) => x.key === ref.key)!;
+      return [{ key, label: c.label, icon: c.icon }];
+    }
+    const cat = categories.find((c) => c.id === ref.id);
+    return [{ key, label: cat ? `หมวด ${cat.name}` : 'หมวดที่ถูกลบไปแล้ว', icon: cat?.icon ?? 'shopping-bag' }];
+  });
+  // หัวการ์ดบอกตามที่ผูกจริง (พี่ต่อ 2026-12-14): "(1 หมวดหมู่)" · "(3 สินค้า)" · ผูกทั้งสองแบบต่อกันด้วย ·
+  // สินค้าแนะนำ/ขายดี/ใหม่ก็นับเป็นหมวดหมู่ (เลือกจาก dropdown หมวดหมู่เดียวกัน — พี่ต่อไม่เอาคำว่า "กลุ่ม")
+  const usedParts = [groupList.length && `${groupList.length} หมวดหมู่`, used.length && `${used.length.toLocaleString('th-TH')} สินค้า`].filter(Boolean);
+  const usedTitle = `สินค้าที่ใช้ (${usedParts.length ? usedParts.join(' · ') : '0 สินค้า'})`;
+  const removeGroupLocal = (key: string) => setPickedGroups((cur) => cur.filter((x) => x !== key));
   const search = (q: string, categoryId = '') => searchStampCandidates(stampId ?? '', q, isNew ? picked.map((p) => p.id) : [], categoryId);
   const onAdd = isNew ? (item: StampCandidate) => setPicked((cur) => [item, ...cur]) : (item: StampCandidate) => attachStampToProduct(stampId, item.id);
   // ใบที่กำลังหุบ — ยังต้องวาดเนื้อหาไว้จนหุบเสร็จ
@@ -241,6 +293,9 @@ export function StampProducts({
   const [addingAll, setAddingAll] = useState(false);
   const [note, setNote] = useState('');
   const filtered = Boolean(filter.q.trim() || filter.cat);
+  // เลือกหมวด/กลุ่มโดยไม่มีคำค้น = "เพิ่มทั้งหมด" ผูกทั้งกลุ่ม (ไม่ผูกทีละสินค้า)
+  const wholeGroup = Boolean(filter.cat && !filter.q.trim());
+  const bound = wholeGroup && groupList.some((g) => g.key === filter.cat);
 
   /**
    * เพิ่มทั้งหมด (พี่ต่อ 2026-12-11): กรองอยู่ = ทั้งชุดที่กรอง (ไม่ใช่แค่ 20 ตัวที่เห็น)
@@ -257,6 +312,19 @@ export function StampProducts({
       setNote('ติ๊ก "ใช้กับทุกสินค้า" ให้แล้ว — กดบันทึกเพื่อใช้กับสินค้าทุกตัว');
       return;
     }
+    if (wholeGroup) {
+      // ผูกทั้งกลุ่มทันที ไม่มีป๊อปอัปยืนยัน (พี่ต่อ 2026-12-14) — ถอดได้จากแถวกลุ่มในสินค้าที่ใช้
+      const label = groupLabel(filter.cat);
+      setAddingAll(true);
+      try {
+        if (isNew) setPickedGroups((cur) => (cur.includes(filter.cat) ? cur : [...cur, filter.cat]));
+        else await setStampGroup(stampId, filter.cat, true);
+        setNote(`ผูก "${label}" ทั้งหมวดแล้ว${isNew ? ' — กดเพิ่มสติกเกอร์เพื่อบันทึก' : ''}`);
+      } finally {
+        setAddingAll(false);
+      }
+      return;
+    }
     if (!isNew && !window.confirm(`เพิ่มสติกเกอร์นี้ให้สินค้าที่กรองอยู่ทั้ง ${matchCount.toLocaleString('th-TH')} ตัว?`)) return;
     setAddingAll(true);
     try {
@@ -270,6 +338,12 @@ export function StampProducts({
     } finally {
       setAddingAll(false);
     }
+  };
+
+  const groupLabel = (key: string) => {
+    const ref = parseGroupKey(key);
+    if (!ref) return '';
+    return ref.kind === 'col' ? COLLECTIONS.find((c) => c.key === ref.key)!.label : `หมวด ${categories.find((c) => c.id === ref.id)?.name ?? ''}`;
   };
 
   /**
@@ -372,20 +446,29 @@ export function StampProducts({
     <>
       <Card id="stamp-products" className="scroll-mt-[calc(65px+var(--bar-h)+16px)]">
         <PanelHeader
-          title={`สินค้าที่ใช้ (${used.length.toLocaleString('th-TH')})`}
+          title={usedTitle}
           open={open === 'used'}
           showing={open === 'used' || closing === 'used'}
           onToggle={() => toggle('used')}
           controls="stamp-used-body"
           action={
-            used.length < 2 ? undefined : isNew ? (
-              <Button type="button" variant="danger" size="sm" className={DANGER} onClick={() => setPicked([])}>
+            used.length + groupList.length < 2 ? undefined : isNew ? (
+              <Button
+                type="button"
+                variant="danger"
+                size="sm"
+                className={DANGER}
+                onClick={() => {
+                  setPicked([]);
+                  setPickedGroups([]);
+                }}
+              >
                 ถอดทั้งหมด
               </Button>
             ) : (
               <form action={detachStampFromProducts}>
                 <input type="hidden" name="stampId" value={stampId} />
-                <ConfirmButton variant="danger" size="sm" className={DANGER} message={`ถอดสติกเกอร์นี้ออกจากสินค้าทั้ง ${used.length} ตัว?`}>
+                <ConfirmButton variant="danger" size="sm" className={DANGER} message={groupList.length ? `ถอดสติกเกอร์นี้ออกจากสินค้าทั้ง ${used.length} ตัว และ ${groupList.length} หมวดหมู่?` : `ถอดสติกเกอร์นี้ออกจากสินค้าทั้ง ${used.length} ตัว?`}>
                   ถอดทั้งหมด
                 </ConfirmButton>
               </form>
@@ -396,6 +479,18 @@ export function StampProducts({
           {(open === 'used' || closing === 'used') && (
             <UsedList
               items={used}
+              groups={groupList}
+              removeGroup={(g) =>
+                isNew ? (
+                  <Button type="button" variant="danger" size="sm" className={DANGER} onClick={() => removeGroupLocal(g.key)}>
+                    ถอด
+                  </Button>
+                ) : (
+                  <form action={setStampGroup.bind(null, stampId, g.key, false)}>
+                    <DetachButton />
+                  </form>
+                )
+              }
               remove={(p) =>
                 isNew ? (
                   <Button type="button" variant="danger" size="sm" className={DANGER} onClick={() => setPicked((cur) => cur.filter((x) => x.id !== p.id))}>
@@ -422,7 +517,7 @@ export function StampProducts({
           onToggle={() => toggle('add')}
           controls="stamp-add-body"
           action={
-            !filtered || matchCount > 0 ? (
+            bound ? undefined : !filtered || wholeGroup || matchCount > 0 ? (
               <Button type="button" variant="ok" size="sm" disabled={addingAll} onClick={addAll}>
                 {addingAll ? 'กำลังเพิ่ม…' : 'เพิ่มทั้งหมด'}
               </Button>
@@ -435,11 +530,12 @@ export function StampProducts({
           </p>
         )}
         <div id="stamp-add-body" hidden={open !== 'add' && closing !== 'add'}>
-          {(open === 'add' || closing === 'add') && addInitial && <AddList initial={addInitial} categories={categories} filter={filter} setFilter={setFilter} reload={reload} onTotal={setMatchCount} search={search} onAdd={onAdd} />}
+          {(open === 'add' || closing === 'add') && addInitial && <AddList initial={addInitial} categories={categories} filter={filter} setFilter={setFilter} reload={reload} onTotal={setMatchCount} search={search} onAdd={onAdd} bound={bound} />}
         </div>
       </Card>
       {/* หน้าเพิ่ม: ส่งตัวที่เลือกไปกับฟอร์มสติกเกอร์ (การ์ดนี้อยู่นอก <form>) */}
       {isNew && picked.map((p) => <input key={p.id} type="hidden" name="productIds" value={p.id} form={formId} />)}
+      {isNew && pickedGroups.map((g) => <input key={g} type="hidden" name="groups" value={g} form={formId} />)}
     </>
   );
 }

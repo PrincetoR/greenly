@@ -5,13 +5,13 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { ProductImage } from '@/components/product-image';
 import { StampOverlay } from './stamp-overlay';
-import type { Stamp } from '@/lib/types';
+import type { ShownStamp } from '@/lib/sticker-art';
 
 /**
  * แกลเลอรีสินค้าแบบ Shopee (พี่ต่อสั่ง 2026-09-15): รูปหลักเป็นแถวเลื่อนข้าง snap ทีละรูป ปัดดูได้ทั้งมือถือ/จอใหญ่
  * มือถือ = เต็มความกว้างจอ ไม่มีขอบ/มุมมน + ตัวนับ "1/3" มุมล่างขวา · จอใหญ่ = การ์ดมีขอบ + รูปย่อด้านล่าง + ปุ่มซ้ายขวาตอน hover
  */
-export function Gallery({ images, alt, stamps = [] }: { images: string[]; alt: string; /** สติกเกอร์ — ขึ้นทุกรูปในแกลเลอรี */ stamps?: Stamp[] }) {
+export function Gallery({ images, alt, stamps = [] }: { images: string[]; alt: string; /** สติกเกอร์ — ขึ้นทุกรูปในแกลเลอรี */ stamps?: ShownStamp[] }) {
   const list = images.length ? images : [null];
   const ref = useRef<HTMLDivElement>(null);
   const [index, setIndex] = useState(0);

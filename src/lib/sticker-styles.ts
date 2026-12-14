@@ -1,11 +1,12 @@
-import type { StampCorner } from './types';
+import type { StampCorner, StickerStyle } from './types';
+
+export type { StickerStyle };
 
 /**
  * แบบสติกเกอร์ในหน้าออกแบบ (พี่ต่อ 2026-12-14: ป้ายติดมุมอยากได้หลายแนว ไม่ใช่เว้นขอบเสมอ — ริบบิ้นติดขอบ ตรา แบรนด์)
  * อยู่ในช่อง "รูปแบบสติ๊กเกอร์" ช่องเดียว ฟอร์มจึงไม่ขยับเมื่อเปลี่ยนแบบ
  * ใช้ร่วมกัน: ตัวเลือก/ตำแหน่ง/ขนาดในหน้าออกแบบ · ภาพตัวอย่าง (canvas) · คำสั่ง AI · ค่าที่ส่งไปฟอร์มเพิ่มสติกเกอร์ — แก้ที่เดียว
  */
-export type StickerStyle = 'strip' | 'rosette' | 'seal' | 'corner-ribbon' | 'hang-ribbon' | 'price-tag' | 'coupon' | 'plain';
 
 export interface StickerStyleSpec {
   label: string;
@@ -24,6 +25,8 @@ export interface StickerStyleSpec {
    * ป้าย/ตรา/ข้อความ = 1/8 ของความกว้างภาพทุกด้าน (ขนาด 24% → ห่างขอบรูปสินค้า 3%) · ริบบิ้น/ป้ายราคา/คูปอง/แถบ = 0 ชนขอบ
    */
   pad: number;
+  /** ขอบโปร่งใสซ้าย-ขวาเพิ่มจาก `pad` (px) — ริบบิ้นห้อยยังชนขอบบน/ล่าง แต่ไม่ชิดขอบข้าง (พี่ต่อ 2026-12-14) */
+  side?: number;
   /** ขนาด 3 ระดับ (% ความกว้างรูป ต้องอยู่ใน STAMP_SIZES) · `size` = ค่าเริ่มต้น */
   sizes: [number, number, number];
   size: number;
@@ -40,11 +43,14 @@ export const STICKER_STYLES: Record<StickerStyle, StickerStyleSpec> = {
   seal: { label: 'ตรารับรองวงกลม', width: 480, height: 480, pad: 60, text: 'ของแท้ / 100%', lines: 2, corners: ALL, corner: 'top-right', sizes: [18, 24, 30], size: 24 },
   // แถบเฉียงต้องชนสองขอบของมุม — มุมกลางไม่มี · ตัวหนังสือบนแถบเล็ก จึงเริ่มที่ใหญ่
   'corner-ribbon': { label: 'ริบบิ้นเฉียงมุม', width: 400, height: 400, pad: 0, text: 'ใหม่', lines: 1, corners: CORNERS4, corner: 'top-left', sizes: [24, 30, 40], size: 30 },
-  // ห้อยจากขอบบน (หรือตั้งจากขอบล่าง) แบบริบบิ้นรางวัล/ที่คั่นหนังสือ
-  'hang-ribbon': { label: 'ริบบิ้นห้อย 3 ดาว', width: 240, height: 400, pad: 0, text: 'ขายดี / No.1', lines: 2, corners: ALL, corner: 'top-right', sizes: [14, 18, 24], size: 18 },
+  // ห้อยจากขอบบน (หรือตั้งจากขอบล่าง) แบบริบบิ้นรางวัล/ที่คั่นหนังสือ · ตัวริบบิ้นกว้าง 240 เว้นขอบโปร่งใสข้างละ 50 ไม่ชิดขอบข้างของรูป
+  // (พี่ต่อ 2026-12-14) ขนาดรวมขอบแล้ว — 18% = ตัวริบบิ้น ~12.7% ห่างขอบข้าง ~2.6%
+  'hang-ribbon': { label: 'ริบบิ้นห้อย 3 ดาว', width: 340, height: 400, pad: 0, side: 50, text: 'ขายดี / No.1', lines: 2, corners: ALL, corner: 'top-right', sizes: [18, 24, 30], size: 24 },
   // ติดขอบซ้ายหรือขวา (พี่ต่อ 2026-12-14 ป้ายติดขอบแบบลูกศรเปล่าธรรมดาไป → แยกเป็น 2 แบบ) — มุมกลางไม่มี
   'price-tag': { label: 'ป้ายราคา', width: 480, height: 160, pad: 0, text: 'ลด 50%', lines: 1, corners: CORNERS4, corner: 'top-left', sizes: [18, 24, 30], size: 24 },
   coupon: { label: 'คูปอง', width: 480, height: 160, pad: 0, text: 'ลด / 50%', lines: 2, corners: CORNERS4, corner: 'top-left', sizes: [18, 24, 30], size: 24 },
+  // มือยกนิ้วโป้ง + ข้อความใต้มือ ไม่มีวงกลม (พี่ต่อ 2026-12-14 ป้ายสินค้าแนะนำ) — มือสื่อความหมายเองแม้ตัวหนังสือเล็กบนมือถือ
+  thumb: { label: 'ยกนิ้วโป้ง', width: 480, height: 480, pad: 60, text: 'แนะนำ', lines: 1, corners: ALL, corner: 'bottom-left', sizes: [18, 24, 30], size: 24 },
   // ตัวหนังสือล้วนไม่มีพื้น (พี่ต่อ 2026-12-14 เปลี่ยนจากตราแบรนด์)
   plain: { label: 'ข้อความ', width: 640, height: 460, pad: 80, text: 'ส่งฟรี / ทั่วประเทศ', lines: 2, corners: ALL, corner: 'bottom-right', sizes: [24, 30, 40], size: 30 },
 };

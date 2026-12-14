@@ -66,7 +66,8 @@ async function main() {
   if (emptyCats.length) warns.push(`หมวดเปิดอยู่แต่ไม่มีสินค้า: ${emptyCats.map((c) => c.name).join(', ')}`);
 
   // สติกเกอร์
-  for (const s of stampRows) await checkImage(`สติกเกอร์ ${s.name}`, s.image);
+  // แบบออกแบบในระบบไม่มีรูป (วาดสดเป็น SVG)
+  for (const s of stampRows) if (!s.design) await checkImage(`สติกเกอร์ ${s.name}`, s.image);
   if (!stampRows.some((s) => s.active)) warns.push('ไม่มีสติกเกอร์ที่เปิดใช้ (โลโก้บนรูปสินค้าไม่ขึ้น)');
 
   // โปรโมชัน — ชี้หมวด/สินค้าที่ไม่มี = การ์ดขึ้น "?" และโปรไม่ลดให้ใคร

@@ -1,5 +1,5 @@
 // หลังบ้านใช้ header หน้าร้าน + คอลัมน์เมนูกว้างเท่าคอลัมน์หมวดหน้าร้าน
-const { BASE, launch, login, shot, ok, pick, read } = require('./lib');
+const { BASE, FX, launch, login, shot, ok, pick, read } = require('./lib');
 
 const box = (page, sel) => page.locator(sel).first().boundingBox();
 const near = (a, b) => Math.abs(a - b) < 0.5;
@@ -99,7 +99,7 @@ const near = (a, b) => Math.abs(a - b) < 0.5;
   await useSketch.click();
   await page.waitForURL((u) => u.pathname === '/admin/stamps/new');
   await page.waitForFunction(() => document.querySelector('#stamp-name')?.value === '12.12 / ส่งฟรี / ส่วนลด');
-  ok((await page.getAttribute('[role=radio][aria-checked=true]', 'aria-checked')) && (await page.textContent('[role=radio][aria-checked=true]')) === 'แถบล่าง' && (await page.getAttribute('input[name=image]', 'value')).startsWith('data:image/png'), 'ใช้ภาพตัวอย่าง → ฟอร์มเพิ่มสติกเกอร์มีชื่อ รูป และตำแหน่งแถบล่างให้แล้ว');
+  ok((await page.textContent('[aria-label="ตำแหน่งที่แสดง"] [role=radio][aria-checked=true]')) === 'แถบล่าง' && (await page.getAttribute('input[name=designText]', 'value')) === '12.12 / ส่งฟรี / ส่วนลด' && (await page.locator('input[name=designStyle]').getAttribute('value')) === 'strip' && (await page.locator('input[name=image]').count()) === 0, 'ใช้ภาพตัวอย่าง → ฟอร์มเพิ่มสติกเกอร์มีชื่อ แบบ (ไม่มีช่องอัปโหลด/ตั้งค่าแบบ) และตำแหน่งแถบล่างให้แล้ว');
   await page.getByRole('link', { name: 'ยกเลิก' }).click();
   await page.waitForURL((u) => u.pathname === '/admin/assistant');
   ok(read('stamps').length === stampCount, 'กดยกเลิก → กลับหน้าออกแบบ ไม่บันทึกสติกเกอร์');
@@ -110,7 +110,56 @@ const near = (a, b) => Math.abs(a - b) < 0.5;
   await page.getByRole('button', { name: 'เพิ่มสติกเกอร์' }).click();
   await page.waitForURL((u) => u.pathname === '/admin/stamps');
   const made = read('stamps').find((x) => x.name === '12.12 / ส่งฟรี / ส่วนลด');
-  ok(read('stamps').length === stampCount + 1 && made?.corner === 'bottom-full' && made.image.startsWith('/uploads/'), `กดเพิ่ม → บันทึกสติกเกอร์พร้อมรูปที่อัปโหลดจริง (${made?.image})`);
+  ok(read('stamps').length === stampCount + 1 && made?.corner === 'bottom-full' && made.image === '' && made.design?.style === 'strip' && made.design.text === '12.12 / ส่งฟรี / ส่วนลด', `กดเพิ่ม → บันทึกเป็นสติกเกอร์ออกแบบในระบบ (วาดสด ไม่อัปโหลดรูป)`);
+
+  // สติกเกอร์ออกแบบในระบบ + ผูกทั้งหมวด (พี่ต่อ 2026-12-14): "เพิ่มทั้งหมด" ตอนเลือกหมวดไม่มีคำค้น = ผูกหมวด ไม่ใช่ทีละสินค้า
+  // ตั้งค่าแบบอยู่หน้าออกแบบที่เดียว (พี่ต่อ 2026-12-14) — ฟอร์มสติกเกอร์ไม่มีช่องรูปแบบ/ข้อความ/โทนสี
+  await page.goto(`${BASE}/admin/assistant?task=sticker`);
+  await pick(page, '#sticker-format', 'ริบบิ้นห้อย 3 ดาว');
+  await page.waitForFunction(() => document.querySelector('#sticker-text')?.value === 'ขายดี / No.1');
+  await page.waitForFunction(() => document.querySelector('img[alt="ตัวอย่างสติกเกอร์"]')?.getAttribute('src')?.startsWith('data:image/png'));
+  await useSketch.click();
+  await page.waitForURL((u) => u.pathname === '/admin/stamps/new');
+  await page.waitForFunction(() => document.querySelector('input[name=designStyle]')?.value === 'hang-ribbon');
+  await page.fill('#stamp-name', 'ทดสอบสติกเกอร์ออกแบบ');
+  ok((await page.locator('#stamp-style, #stamp-text, #stamp-tone').count()) === 0 && (await page.locator('aside[aria-label="ตัวอย่าง"] svg[viewBox]').count()) === 1, 'ฟอร์มสติกเกอร์ไม่มีช่องตั้งค่าแบบ · ตัวอย่างวาดเป็น SVG');
+  ok(await page.getByRole('radio', { name: 'แถบบน' }).isDisabled(), 'ริบบิ้นห้อยใช้ตำแหน่งแถบไม่ได้ (ปุ่มปิด)');
+  await page.locator('#stamp-add button[aria-expanded]').click();
+  await pick(page, '[aria-label="กรองหมวดหมู่"]', FX.drink.categoryName);
+  await page.getByRole('button', { name: 'เพิ่มทั้งหมด' }).click();
+  await page.locator('[role=status]:has-text("ทั้งหมวดแล้ว")').waitFor();
+  ok((await page.locator('#stamp-add').getByText('ทั้งหมวดนี้ใช้สติกเกอร์นี้อยู่แล้ว').count()) === 1, 'ผูกหมวดแล้ว การ์ดเพิ่มสินค้าบอกว่าทั้งกลุ่มใช้อยู่แล้ว');
+  ok((await page.getByText('สินค้าที่ใช้ (1 หมวดหมู่)', { exact: true }).count()) === 1, 'หัวการ์ดบอก "สินค้าที่ใช้ (1 หมวดหมู่)"');
+  await page.locator('form#stamp-form button[type=submit]').click();
+  await page.waitForURL((u) => u.pathname === '/admin/stamps');
+  const designed = read('stamps').find((x) => x.name === 'ทดสอบสติกเกอร์ออกแบบ');
+  ok(designed?.design?.style === 'hang-ribbon' && designed.image === '' && JSON.stringify(designed.groups.categoryIds) === JSON.stringify([FX.drink.categoryId]), `บันทึกแบบออกแบบในระบบ ผูกหมวด ${FX.drink.categoryName} ทั้งหมวด`);
+  ok(!read('products').some((p) => p.stampIds.includes(designed?.id)), 'ไม่ผูกทีละสินค้า');
+  // แก้แบบ: หน้าแก้ไข → หน้าออกแบบ (เปิดพร้อมแบบเดิม) → ใช้แบบนี้ → กลับหน้าแก้ไขตัวเดิม ยังไม่บันทึกจนกดบันทึก
+  await page.goto(`${BASE}/admin/stamps/${designed.id}`);
+  await page.getByRole('link', { name: 'แก้แบบในหน้าออกแบบ' }).click();
+  await page.waitForFunction(() => document.querySelector('#sticker-text')?.value === 'ขายดี / No.1');
+  await page.fill('#sticker-text', 'ขายดี / ประจำร้าน');
+  await page.waitForFunction(() => document.querySelector('img[alt="ตัวอย่างสติกเกอร์"]')?.getAttribute('src')?.startsWith('data:image/png'));
+  await page.getByRole('button', { name: 'ใช้แบบนี้กับสติกเกอร์' }).click();
+  await page.waitForURL((u) => u.pathname === `/admin/stamps/${designed.id}`);
+  await page.waitForFunction(() => document.querySelector('input[name=designText]')?.value === 'ขายดี / ประจำร้าน');
+  ok((await page.inputValue('#stamp-name')) === 'ทดสอบสติกเกอร์ออกแบบ' && read('stamps').find((x) => x.id === designed.id)?.design?.text === 'ขายดี / No.1', 'กลับมาหน้าแก้ไขตัวเดิม ชื่อเดิม แบบใหม่ยังไม่บันทึก');
+  await page.locator('form#stamp-form button[type=submit]').click();
+  await page.waitForURL((u) => u.pathname === '/admin/stamps');
+  ok(read('stamps').find((x) => x.id === designed.id)?.design?.text === 'ขายดี / ประจำร้าน', 'กดบันทึก → แบบใหม่ถูกบันทึก');
+  await page.goto(`${BASE}/admin/stamps/${designed.id}`);
+  await page.getByRole('link', { name: 'แก้แบบในหน้าออกแบบ' }).click();
+  await page.fill('#sticker-text', 'ขายดี / No.1');
+  await page.waitForFunction(() => document.querySelector('img[alt="ตัวอย่างสติกเกอร์"]')?.getAttribute('src')?.startsWith('data:image/png'));
+  await page.getByRole('button', { name: 'ใช้แบบนี้กับสติกเกอร์' }).click();
+  await page.waitForFunction(() => document.querySelector('input[name=designText]')?.value === 'ขายดี / No.1');
+  await page.locator('form#stamp-form button[type=submit]').click();
+  await page.waitForURL((u) => u.pathname === '/admin/stamps');
+  await page.goto(`${BASE}${FX.drink.path}`);
+  ok((await page.locator('span.sr-only:text-is("ทดสอบสติกเกอร์ออกแบบ ขายดี No.1")').count()) >= 1, 'สินค้าในหมวดได้สติกเกอร์บนแกลเลอรี');
+  await page.goto(`${BASE}${FX.snack.path}`);
+  ok((await page.locator('span.sr-only:text-is("ทดสอบสติกเกอร์ออกแบบ ขายดี No.1")').count()) === 0, 'สินค้าหมวดอื่นไม่ได้');
   await page.goto(`${BASE}/admin/assistant`);
   // หน้าอื่นไม่มีหัวข้อ: แถวเครื่องมือบรรทัดแรกขอบบนตรงแผงเมนู
   await page.goto(`${BASE}/admin/orders`);

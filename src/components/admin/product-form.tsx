@@ -9,6 +9,8 @@ import { satangToInput } from '@/lib/money';
 import { type FormState } from '@/lib/validation/common';
 import type { Category, Product, Stamp } from '@/lib/types';
 import { STAMP_CORNERS } from '@/lib/stamps';
+import type { ThemeColors } from '@/lib/theme';
+import { StampThumb } from '@/components/admin/stamp-thumb';
 import { Button, buttonStyles } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
 import { Select } from '@/components/ui/select';
@@ -19,7 +21,7 @@ import { syncGiffarine } from '@/lib/actions/giffarine';
 import { RichTextEditor } from './rich-text-editor';
 import { ImageUploader } from './image-uploader';
 
-export function ProductForm({ product, categories, stamps }: { product?: Product; categories: Category[]; stamps: Stamp[] }) {
+export function ProductForm({ product, categories, stamps, theme }: { product?: Product; categories: Category[]; stamps: Stamp[]; theme: ThemeColors }) {
   const [state, action, pending] = useActionState<FormState, FormData>(saveProduct, {});
   const [name, setName] = useState(product?.name ?? '');
   const [stampQ, setStampQ] = useState('');
@@ -139,14 +141,13 @@ export function ProductForm({ product, categories, stamps }: { product?: Product
                   {/* ตราที่ใช้กับทุกสินค้า: ติ๊กไว้แก้ไม่ได้ (checkbox ที่ disabled ไม่ถูกส่งกับฟอร์ม — ฝั่ง server ก็ไม่เก็บตราพวกนี้ผูกรายสินค้า) */}
                   <input type="checkbox" name="stampIds" value={s.id} defaultChecked={s.applyAll || product?.stampIds.includes(s.id)} disabled={s.applyAll} className="size-4 shrink-0" />
                   <span className="flex size-9 shrink-0 items-center justify-center rounded-md border border-line bg-surface-alt" aria-hidden>
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={s.image} alt="" className="max-h-7 max-w-7 object-contain" />
+                    <StampThumb stamp={s} theme={theme} px={28} />
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-medium">{s.name}</span>
                     <span className="block text-xs text-muted">
                       {STAMP_CORNERS.find((c) => c.value === s.corner)?.label}
-                      {s.applyAll ? ' · ใช้กับทุกสินค้า (แก้ในหน้านี้ไม่ได้)' : ''}
+                      {s.applyAll ? ' · ใช้กับทุกสินค้า (แก้ในหน้านี้ไม่ได้)' : s.groups.categoryIds.length + s.groups.collections.length ? ' · ผูกกับหมวด/กลุ่มสินค้าด้วย' : ''}
                     </span>
                   </span>
                 </label>

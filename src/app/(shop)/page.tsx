@@ -133,8 +133,8 @@ export default async function HomePage({ searchParams }: PageProps<'/'>) {
         <Section title="สินค้าขายดี" description={bestsellersHint} href="/products/bestsellers">
           <FilledGrid
             rows={2}
-            items={bestsellers.map((p, i) => (
-              <PromoProductCard key={p.id} product={p} ctx={ctx} rank={i + 1} />
+            items={bestsellers.map((p) => (
+              <PromoProductCard key={p.id} product={p} ctx={ctx} />
             ))}
           />
         </Section>

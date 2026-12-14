@@ -12,6 +12,7 @@ import { cn } from '@/lib/cn';
 import { listCategories } from '@/lib/db/categories';
 import { listProductCards } from '@/lib/db/products';
 import { getTheme } from '@/lib/db/theme';
+import { findStamp } from '@/lib/db/stamps';
 import { isUploadedImage } from '@/lib/validation/common';
 
 export const metadata = { title: 'ออกแบบ' };
@@ -38,7 +39,7 @@ const TASKS = [
 ] as const;
 
 export default async function AdminAssistantPage({ searchParams }: PageProps<'/admin/assistant'>) {
-  const [{ role }, { task }] = await Promise.all([requireSession(), searchParams]);
+  const [{ role }, { task, stamp: stampId }] = await Promise.all([requireSession(), searchParams]);
   const selected = TASKS.find(({ id }) => id === task) ?? TASKS[0];
   const sticker = selected.id === 'sticker';
   // สินค้าจริงตั้งต้น — แนะนำที่ยังมีของและมีรูปก่อน (สติกเกอร์ใช้ 1 ตัวบนการ์ดตัวอย่าง · โฆษณาใช้ 4 ตัวแรกในภาพ)
@@ -51,6 +52,9 @@ export default async function AdminAssistantPage({ searchParams }: PageProps<'/a
   const usable = [...featured, ...latest].filter((p, i, all) => p.stock > 0 && p.images.some(isUploadedImage) && all.findIndex((x) => x.id === p.id) === i);
   const sample = usable[0] ?? null;
   const initialAds = sticker ? null : await adSamples(categories, usable.map(toCandidate));
+  // ?stamp=<id> = แก้แบบของสติกเกอร์ที่ออกแบบไว้ (ลิงก์จากหน้าแก้ไขสติกเกอร์) — เฉพาะคนแก้สติกเกอร์ได้
+  const stamp = sticker && typeof stampId === 'string' && canAccessPath(role, '/admin/stamps/new') ? await findStamp(stampId) : undefined;
+  const editing = stamp?.design ? { id: stamp.id, name: stamp.name, design: stamp.design, corner: stamp.corner, size: stamp.size } : undefined;
   // ปุ่มเปิดฟอร์มของงาน — ชิดขวาในแถวปุ่ม AI Prompt (พี่ต่อ 2026-12-14)
   const formLink = canAccessPath(role, selected.href) ? (
     <Link href={selected.href} className={buttonStyles({ variant: 'secondary' })}>{selected.action}</Link>
@@ -86,9 +90,10 @@ export default async function AdminAssistantPage({ searchParams }: PageProps<'/a
 
           <section aria-labelledby="assistant-task-title" className="min-w-0 border-t border-line p-5 lg:border-t-0 lg:border-l xl:flex xl:min-h-0 xl:flex-col">
             <h2 id="assistant-task-title" className="text-lg font-semibold text-ink">{selected.title}</h2>
-            <p className="mt-1 max-w-prose text-sm text-muted">{selected.description}</p>
+            {/* แก้แบบของสติกเกอร์เดิม = บอกแทนคำอธิบาย (การ์ดสูงคงที่ 700 ไม่ให้เพิ่มบรรทัด) */}
+            <p className="mt-1 max-w-prose text-sm text-muted">{editing ? <>กำลังแก้แบบของสติกเกอร์ &ldquo;<span className="text-ink">{editing.name}</span>&rdquo;</> : selected.description}</p>
             {sticker || !initialAds ? (
-              <StickerAssistant theme={theme} canCreate={canAccessPath(role, '/admin/stamps/new')} sample={sample} formLink={formLink} />
+              <StickerAssistant key={editing?.id ?? 'new'} editing={editing} theme={theme} canCreate={canAccessPath(role, '/admin/stamps/new')} sample={sample} formLink={formLink} />
             ) : (
               <AdAssistant
                 theme={theme}

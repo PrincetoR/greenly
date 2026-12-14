@@ -79,7 +79,8 @@ const { BASE, launch, login, shot, ok, read } = require('./lib');
   await page.goto(`${BASE}/`);
   const homeH2 = (await page.locator('main h2').allTextContents()).map((t) => t.trim());
   ok(JSON.stringify(homeH2) === JSON.stringify(['หมวดหมู่', 'Flash Sale', 'โปรโมชันตอนนี้', 'สินค้าแนะนำ', 'สินค้าขายดี', 'สินค้าใหม่']), `หน้าแรก: ลำดับ หมวดหมู่ · Flash Sale · โปรโมชันตอนนี้ · สินค้าแนะนำ · สินค้าขายดี · สินค้าใหม่ (${homeH2.join(' · ')})`);
-  ok((await page.locator('span:has-text("ขายดี #1")').count()) === 1 && (await page.locator('span:has-text("ขายดี #8")').count()) === 1, 'หน้าแรก: การ์ดขายดี 8 ใบมีป้ายอันดับ');
+  // ป้ายอันดับ = สติกเกอร์ "สินค้าขายดี" ผูกกลุ่มขายดี ข้อความ {อันดับ} (สินค้าเดียวกันขึ้นได้หลายส่วนของหน้าแรก)
+  ok((await page.locator('span.sr-only:text-is("สินค้าขายดี อันดับ 1")').count()) >= 1 && (await page.locator('span.sr-only:text-is("สินค้าขายดี อันดับ 8")').count()) >= 1, 'หน้าแรก: การ์ดขายดีมีสติกเกอร์อันดับ 1–8');
 
   await login(page, 'admin', 'admin1234');
 

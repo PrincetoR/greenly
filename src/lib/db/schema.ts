@@ -15,6 +15,8 @@ import type {
   PromotionUsage,
   Role,
   StampCorner,
+  StampGroups,
+  StickerDesign,
   Shipment,
   OrderStatus,
   PaymentMethod,
@@ -63,6 +65,8 @@ export const stamps = pgTable('stamps', {
   applyAll: boolean('apply_all').notNull().default(false),
   active: boolean('active').notNull().default(true),
   sortOrder: integer('sort_order').notNull().default(0),
+  design: jsonb('design').$type<StickerDesign | null>(),
+  groups: jsonb('groups').$type<StampGroups>().notNull().default({ categoryIds: [], collections: [] }),
 });
 
 export const products = pgTable(

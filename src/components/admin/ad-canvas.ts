@@ -509,8 +509,9 @@ function badge(ctx: Ctx, family: string, input: AdDrawInput, x0: number, y0: num
     const right = x0 > ctx.canvas.width / 2;
     const img = stickerCanvas(style, blocks, { ...mediaTone(color), onSolid: '#ffffff' }, right ? 'top-left' : 'top-right');
     if (!img) return;
-    const { pad } = STICKER_STYLES[style];
-    const body = img.width - 2 * pad;
+    // ริบบิ้นห้อยมีขอบโปร่งใสซ้ายขวา (`side`) — ขนาดเทียบกับตัวริบบิ้นจริง
+    const { pad, side = 0 } = STICKER_STYLES[style];
+    const body = img.width - 2 * (pad + side);
     if (style === 'hang-ribbon') {
       const w = d * 0.78;
       const k = w / body;
@@ -532,7 +533,7 @@ function badge(ctx: Ctx, family: string, input: AdDrawInput, x0: number, y0: num
         ctx.stroke();
         ctx.restore();
       }
-      ctx.drawImage(img, x - w / 2, hang.start, w, h);
+      ctx.drawImage(img, x - w / 2 - side * k, hang.start, img.width * k, h);
       return;
     }
     // ขนาดตัวป้าย (ไม่รวมขอบโปร่งใส) เทียบวงกลม d — แบนยาวต้องกว้างกว่าให้ตัวหนังสืออ่านได้

@@ -5,7 +5,8 @@ import { useRouter } from 'next/navigation';
 import { renderSticker, STAMP_DRAFT_KEY, type StampDraft } from '@/components/admin/sticker-canvas';
 import { ProductCard } from '@/components/shop/product-card';
 import { StampOverlay } from '@/components/shop/stamp-overlay';
-import type { Product, StampCorner } from '@/lib/types';
+import type { Product, StampCorner, StickerDesign } from '@/lib/types';
+import { RANK_TOKEN } from '@/lib/sticker-art';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/cn';
 import { AssistantPrompt } from '@/components/admin/assistant-prompt';
@@ -21,7 +22,7 @@ const STRIP_CORNERS = STAMP_CORNERS.filter((c) => isFullStamp(c.value));
 const BADGE_CORNERS = STAMP_CORNERS.filter((c) => !isFullStamp(c.value));
 // ขนาดรวมขอบโปร่งใสในภาพ — ชื่อในฟอร์มสติกเกอร์ (ใหญ่/ใหญ่มาก) ไม่ตรงกับป้ายที่เห็น จึงเรียกตามระดับของแบบนั้นเสมอ
 const SIZE_TIERS = ['เล็ก', 'กลาง', 'ใหญ่'];
-const OPTION = 'h-10 rounded-lg border text-sm whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:opacity-40';
+const OPTION = 'h-10 rounded-lg border text-sm whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:text-muted/40';
 const optionTone = (on: boolean) => (on ? 'border-aqua bg-sea text-white' : 'border-line bg-surface text-muted enabled:hover:text-ink');
 
 const Dot = ({ colors }: { colors: string[] }) => (
@@ -37,17 +38,23 @@ const INITIAL_PLACE = Object.fromEntries(Object.entries(STICKER_STYLES).map(([k,
  * `canCreate` = มีสิทธิ์เพิ่มสติกเกอร์ — ปุ่มใช้ภาพตัวอย่างพาไปฟอร์มเพิ่มพร้อมค่าเริ่มต้น
  * `sample` = สินค้าจริงไว้แสดงตัวอย่างสติกเกอร์บนการ์ด (พี่ต่อ 2026-12-14)
  * `formLink` = ปุ่มเปิดฟอร์มเพิ่มสติกเกอร์ ชิดขวาในแถวปุ่มคำสั่ง
+ * `editing` = แก้แบบของสติกเกอร์ที่ออกแบบไว้ (เปิดจากหน้าแก้ไขสติกเกอร์) — ตั้งค่าแบบอยู่หน้านี้ที่เดียว ฟอร์มสติกเกอร์ไม่มีช่องเหล่านี้ (พี่ต่อ 2026-12-14)
  */
-export function StickerAssistant({ theme, canCreate = false, sample, formLink }: { theme: ThemeColors; canCreate?: boolean; sample?: Product | null; formLink?: ReactNode }) {
+export function StickerAssistant({ theme, canCreate = false, sample, formLink, editing }: { theme: ThemeColors; canCreate?: boolean; sample?: Product | null; formLink?: ReactNode; editing?: { id: string; name: string; design: StickerDesign; corner: StampCorner; size: number } }) {
   const router = useRouter();
-  const [style, setStyle] = useState<StickerStyle>('strip');
-  const [tone, setTone] = useState<StickerTone>('media-sakura');
+  const start = editing && isStickerStyle(editing.design.style) ? editing.design.style : null;
+  const [style, setStyle] = useState<StickerStyle>(start ?? 'strip');
+  const [tone, setTone] = useState<StickerTone>(() => (editing && MEDIA_COLOR_TOKENS.some((t) => t.key === editing.design.tone) ? (editing.design.tone as StickerTone) : 'media-sakura'));
   // ข้อความจำแยกต่อแบบ เริ่มจากข้อความตัวอย่างของแบบนั้น (พี่ต่อ 2026-12-14) — สลับแบบแล้วได้ตัวอย่างที่เหมาะกับแบบ ที่แก้ไว้ไม่หาย
-  const [texts, setTexts] = useState(() => Object.fromEntries(Object.entries(STICKER_STYLES).map(([k, s]) => [k, s.text])) as Record<StickerStyle, string>);
+  const [texts, setTexts] = useState(() => ({ ...(Object.fromEntries(Object.entries(STICKER_STYLES).map(([k, s]) => [k, s.text])) as Record<StickerStyle, string>), ...(start && editing ? { [start]: editing.design.text } : {}) }));
   const text = texts[style];
   const setText = (value: string) => setTexts((prev) => ({ ...prev, [style]: value }));
   // ตำแหน่ง/ขนาดจำแยกต่อแบบ — สลับแบบไปมาแล้วไม่หาย
-  const [places, setPlaces] = useState(INITIAL_PLACE);
+  const [places, setPlaces] = useState(() => {
+    if (!start || !editing) return INITIAL_PLACE;
+    const spec = STICKER_STYLES[start];
+    return { ...INITIAL_PLACE, [start]: { corner: spec.corners.includes(editing.corner) ? editing.corner : spec.corner, size: spec.sizes.includes(editing.size) ? editing.size : spec.size } };
+  });
   const spec = STICKER_STYLES[style];
   const strip = style === 'strip';
   const { corner, size } = places[style];
@@ -57,7 +64,9 @@ export function StickerAssistant({ theme, canCreate = false, sample, formLink }:
   // โทนสีเลือกตามหมวดสินค้า — ชื่อหมวดอยู่ในตัวเลือกเลย ไม่ต้องไปเปิดหน้าสีเว็บไซต์ดู
   // ลำดับตามสีสื่อโฆษณา (ฟ้าอควาก่อน) แต่ค่าเริ่มต้นเป็นชมพูซากุระ (พี่ต่อ 2026-12-14)
   const tones = MEDIA_COLOR_TOKENS.map(({ key, label, use }) => ({ value: key, label: `${label} — ${use}`, icon: <Dot colors={[colors[key]]} /> }));
-  const segments = stickerSegments(text, style);
+  // {อันดับ} = อันดับขายดีของสินค้าแต่ละตัว — ตัวอย่างแสดงเป็นอันดับ 1 (ของจริงวาดสดต่อสินค้า)
+  const shown = text.split(RANK_TOKEN).join('1');
+  const segments = stickerSegments(shown, style);
   const blocks = stickerBlocks(theme, tone, segments);
   const { main } = stickerPalette(theme, tone);
   // ขนาดไม่มีผลกับภาพ (ย่อตอนแสดง) — วาดใหม่เฉพาะเมื่อแบบ/ข้อความ/สี/ตำแหน่งเปลี่ยน
@@ -75,9 +84,10 @@ export function StickerAssistant({ theme, canCreate = false, sample, formLink }:
   // ยังไม่อัปโหลด — ส่งภาพไปกับฟอร์มเพิ่มสติกเกอร์ server เก็บรูปตอนกดเพิ่มเท่านั้น (ยกเลิก = ไม่มีไฟล์ค้าง)
   const applySketch = () => {
     if (!sketch || !segments.length) return;
-    const draft: StampDraft = { name: text.trim().replace(/\s+/g, ' ').slice(0, 60), image: sketch, ...placement };
+    // ส่งแบบ (รูปทรง ข้อความ โทนสี) ไปด้วย → บันทึกเป็นสติกเกอร์วาดสด สีตามสีเว็บไซต์ · ภาพ canvas ใช้แค่ตอนร่าง
+    const draft: StampDraft = { name: editing?.name ?? text.trim().replace(/\s+/g, ' ').slice(0, 60), image: sketch, ...placement, design: { style, text: text.trim(), tone }, stampId: editing?.id };
     sessionStorage.setItem(STAMP_DRAFT_KEY, JSON.stringify(draft));
-    router.push('/admin/stamps/new?draft=1');
+    router.push(editing ? `/admin/stamps/${editing.id}?draft=1` : '/admin/stamps/new?draft=1');
   };
 
   return (
@@ -156,7 +166,7 @@ export function StickerAssistant({ theme, canCreate = false, sample, formLink }:
                 <div inert className="select-none">
                   <ProductCard
                     product={sample}
-                    stamps={sketch && <StampOverlay stamps={[{ id: 'preview', name: '', image: sketch, ...placement, applyAll: false, active: true, sortOrder: 0 }]} />}
+                    stamps={sketch && <StampOverlay stamps={[{ id: 'preview', name: '', image: sketch, ...placement, applyAll: false, active: true, sortOrder: 0, design: null, groups: { categoryIds: [], collections: [] } }]} />}
                   />
                 </div>
               </>
@@ -164,7 +174,7 @@ export function StickerAssistant({ theme, canCreate = false, sample, formLink }:
             {/* ไม่มีสินค้าตัวอย่าง = ปุ่มลงไปชิดล่างแทนการ์ด */}
             {canCreate && (
               <Button type="button" variant="secondary" className={cn('w-full', !sample && 'mt-auto')} onClick={applySketch} disabled={!sketch || !segments.length} title={segments.length ? undefined : 'พิมพ์ข้อความบนสติ๊กเกอร์ก่อน'}>
-                ใช้ภาพนี้เป็นสติกเกอร์
+                {editing ? 'ใช้แบบนี้กับสติกเกอร์' : 'ใช้ภาพนี้เป็นสติกเกอร์'}
               </Button>
             )}
           </div>
@@ -172,7 +182,7 @@ export function StickerAssistant({ theme, canCreate = false, sample, formLink }:
       </div>
 
       {/* ปุ่มเปิดฟอร์มเพิ่มสติกเกอร์ (จากหน้า) อยู่แถวเดียวกับปุ่มคำสั่ง ชิดขวาสุด (พี่ต่อ 2026-12-14) */}
-      <AssistantPrompt text={buildStickerPrompt(style, text, theme, tone, corner, size)} action={formLink} />
+      <AssistantPrompt text={buildStickerPrompt(style, shown, theme, tone, corner, size)} action={formLink} />
     </div>
   );
 }

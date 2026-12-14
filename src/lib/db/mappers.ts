@@ -16,8 +16,10 @@ export const fromUser = (u: User): typeof s.users.$inferInsert => ({ ...u, creat
 export const toCategory = (r: typeof s.categories.$inferSelect): Category => ({ ...r, image: r.image ?? null, icon: r.icon ?? null });
 export const fromCategory = (c: Category): typeof s.categories.$inferInsert => ({ ...c, image: c.image ?? null, icon: c.icon ?? null });
 
-export const toStamp = (r: typeof s.stamps.$inferSelect): Stamp => ({ ...r });
-export const fromStamp = (x: Stamp): typeof s.stamps.$inferInsert => ({ ...x });
+/** groups เป็น jsonb — คีย์ที่ขาด (แถวเก่า/ไฟล์ JSON) ถือเป็นว่าง */
+const stampGroups = (g: Partial<Stamp['groups']> | null | undefined): Stamp['groups'] => ({ categoryIds: g?.categoryIds ?? [], collections: g?.collections ?? [] });
+export const toStamp = (r: typeof s.stamps.$inferSelect): Stamp => ({ ...r, design: r.design ?? null, groups: stampGroups(r.groups) });
+export const fromStamp = (x: Stamp): typeof s.stamps.$inferInsert => ({ ...x, design: x.design ?? null, groups: stampGroups(x.groups) });
 
 export const toProduct = (r: typeof s.products.$inferSelect): Product => ({ ...r, createdAt: iso(r.createdAt), updatedAt: iso(r.updatedAt) });
 export const fromProduct = (p: Product): typeof s.products.$inferInsert => ({ ...p, createdAt: date(p.createdAt), updatedAt: date(p.updatedAt) });

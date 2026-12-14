@@ -21,6 +21,7 @@
     "seed:clean": "tsx --env-file-if-exists=.env.local scripts/seed.ts --no-history",
     "giffarine:import": "tsx --env-file-if-exists=.env.local scripts/import-giffarine.ts",
     "data:check": "tsx --env-file-if-exists=.env.local scripts/check-data.ts",
+    "config:sync": "tsx --env-file-if-exists=.env.local scripts/sync-config.ts",
     "giffarine:fix-fda": "tsx --env-file-if-exists=.env.local scripts/fix-fda-numbers.ts",
     "stamps:margin": "tsx --env-file-if-exists=.env.local scripts/stamp-margin.ts",
     "e2e": "node e2e/run-all.js"
