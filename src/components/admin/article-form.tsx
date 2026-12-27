@@ -2,13 +2,15 @@
 
 import Link from 'next/link';
 import { useActionState } from 'react';
-import { deleteArticle, saveArticle } from '@/lib/actions/articles';
+import { deleteArticle, saveArticle, searchArticleProducts } from '@/lib/actions/articles';
 import { TwoStepDelete } from '@/components/ui/two-step-delete';
 import type { FormState } from '@/lib/validation/common';
 import { articleBodyHtml } from '@/lib/article-body';
 import { RichTextEditor } from './rich-text-editor';
 import { toDatetimeLocal } from '@/lib/datetime';
-import type { Article } from '@/lib/types';
+import type { Article, Category } from '@/lib/types';
+import { Select } from '@/components/ui/select';
+import { categoryOptionIcon } from '@/components/category-option-icon';
 import { Button, buttonStyles } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
 import { Card, CardHeader } from '@/components/ui/card';
@@ -19,7 +21,7 @@ import { ImageUploader } from './image-uploader';
  * ฟอร์มบทความ — เนื้อหาเป็นข้อความล้วน (ไม่มี rich text): ย่อหน้าคั่นด้วยบรรทัดว่าง · "## " หัวข้อย่อย · "- " รายการ
  * เผยแพร่ = ติ๊ก "เผยแพร่" + วันเวลาถึงกำหนด → ตั้งเวลาโพสต์ล่วงหน้าได้เหมือนโปรโมชัน
  */
-export function ArticleForm({ article, defaultAuthor }: { article?: Article; defaultAuthor: string }) {
+export function ArticleForm({ article, defaultAuthor, categories }: { article?: Article; defaultAuthor: string; categories: Category[] }) {
   const [state, action, pending] = useActionState<FormState, FormData>(saveArticle, {});
   const errors = state.errors ?? {};
   const v = state.values ?? {};
@@ -46,7 +48,7 @@ export function ArticleForm({ article, defaultAuthor }: { article?: Article; def
             </Field>
             {/* ตัวแก้ไขเดียวกับรายละเอียดสินค้า (พี่ต่อ 2026-12-13) · บทความเก่าที่เป็นข้อความล้วนแปลงเป็น HTML ให้ก่อนเปิดแก้ */}
             <Field label="เนื้อหา" htmlFor="body" error={errors.body} required>
-              <RichTextEditor id="body" name="body" placeholder="เนื้อหาบทความ" initial={v.body ?? articleBodyHtml(article?.body ?? '')} />
+              <RichTextEditor id="body" name="body" placeholder="เนื้อหาบทความ" initial={v.body ?? articleBodyHtml(article?.body ?? '')} productSearch={searchArticleProducts} />
             </Field>
           </div>
         </Card>
@@ -58,6 +60,25 @@ export function ArticleForm({ article, defaultAuthor }: { article?: Article; def
           <div className="p-5">
             <ImageUploader initial={article?.cover ? [article.cover] : []} max={1} name="cover" />
             {errors.cover && <p className="mt-2 text-xs text-danger-ink">{errors.cover}</p>}
+          </div>
+        </Card>
+
+        {/* หมวดหมู่ของระบบ (ชุดเดียวกับสินค้า) + แนะนำ → แผงข้างหน้าบทความ (พี่ต่อ 2026-12-14) */}
+        <Card>
+          <CardHeader title="หมวดหมู่" />
+          <div className="grid gap-4 p-5">
+            <Field label="หมวดหมู่" htmlFor="categoryId" error={errors.categoryId}>
+              <Select
+                id="categoryId"
+                name="categoryId"
+                defaultValue={v.categoryId ?? article?.categoryId ?? ''}
+                options={[{ value: '', label: 'ไม่ระบุหมวดหมู่', icon: categoryOptionIcon() }, ...categories.map((c) => ({ value: c.id, label: c.name, icon: categoryOptionIcon(c.icon) }))]}
+              />
+            </Field>
+            <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" name="featured" defaultChecked={state.values ? v.featured === 'on' : (article?.featured ?? false)} className="size-4" />
+              บทความแนะนำ
+            </label>
           </div>
         </Card>
 

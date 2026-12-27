@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation';
 import { requirePermission } from '@/lib/auth/session';
+import { listCategories } from '@/lib/db/categories';
 import { findArticle } from '@/lib/db/articles';
 import { ArticleForm } from '@/components/admin/article-form';
 
@@ -14,7 +15,7 @@ export default async function EditArticlePage({ params }: PageProps<'/admin/arti
   return (
     <div>
       <h1 className="sr-only">แก้ไขบทความ</h1>
-      <ArticleForm article={article} defaultAuthor={session.user.name} />
+      <ArticleForm article={article} defaultAuthor={session.user.name} categories={await listCategories()} />
     </div>
   );
 }

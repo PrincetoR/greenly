@@ -1,9 +1,7 @@
 'use client';
 
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { ProductGrid } from './product-card';
-import { productCards } from '@/components/skeleton/parts';
-import { promoCards } from '@/components/skeleton/shop-skeleton';
+import { LISTING_BONES, listingBones, type ListingKind } from '@/components/skeleton/shop-skeleton';
 import { revealInOrder } from '@/components/skeleton/reveal';
 import { setListingPending, setListingReveal, useListingPending } from './nav-progress';
 import { LISTING_SLOW_MS } from '@/components/skeleton/slow-navigation';
@@ -34,7 +32,7 @@ let coveredKey: string | null = null;
  *  - หน้าช้าเกิน 1 วิ = การ์ดเดิมเปลี่ยนเป็นโครง แล้วการ์ดใหม่จางทับโครง
  * เปลี่ยนการเรียงลำดับ (`variant`) ก็เล่นแบบเดียวกัน (พี่ต่อ 2026-12-14 "ไม่สมูทเหมือนสลับหมวด" — เดิมการ์ดสลับทันทีตอนข้อมูลมา)
  */
-export function ListingBody({ here, variant = '', kind, children }: { here: string; variant?: string; kind: 'product' | 'promo'; children: ReactNode }) {
+export function ListingBody({ here, variant = '', kind, children }: { here: string; variant?: string; kind: ListingKind; children: ReactNode }) {
   const pending = useListingPending();
   const cover = !!pending?.skeleton && pending.key !== here;
   const box = useRef<HTMLDivElement>(null);
@@ -144,12 +142,12 @@ export function ListingBody({ here, variant = '', kind, children }: { here: stri
     return () => clearTimeout(t);
   }, [under]);
 
-  const bones = (n: number) => (kind === 'promo' ? <div className="grid gap-3 md:grid-cols-2">{promoCards(n)}</div> : <ProductGrid aside>{productCards(n)}</ProductGrid>);
+  const bones = (n: number) => listingBones(kind, n);
   return (
     <>
       {(cover || sortCover) && (
         <div role="status" aria-label="กำลังโหลด">
-          {bones(kind === 'promo' ? 4 : 8)}
+          {bones(LISTING_BONES[kind])}
         </div>
       )}
       {/* ซ่อนไม่ถอด: กดกลับหมวดเดิมระหว่างรอ การ์ดเดิมกลับมาทันทีพร้อมสถานะ */}

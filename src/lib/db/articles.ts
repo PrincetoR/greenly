@@ -1,5 +1,5 @@
 import 'server-only';
-import { and, desc, eq, ilike, lte, or, type SQL } from 'drizzle-orm';
+import { and, desc, eq, ilike, lte, or, sql, type SQL } from 'drizzle-orm';
 import type { Article } from '@/lib/types';
 import { db } from './client';
 import { newId, nowIso } from './ids';
@@ -35,9 +35,9 @@ export async function findArticleBySlug(slug: string): Promise<Article | undefin
   return r && toArticle(r);
 }
 
-export async function createArticle(input: Omit<Article, 'id' | 'createdAt' | 'updatedAt'>): Promise<Article> {
+export async function createArticle(input: Omit<Article, 'id' | 'createdAt' | 'updatedAt' | 'views'>): Promise<Article> {
   const at = nowIso();
-  const article: Article = { id: newId('a'), ...input, createdAt: at, updatedAt: at };
+  const article: Article = { id: newId('a'), ...input, views: 0, createdAt: at, updatedAt: at };
   await db().insert(articles).values(fromArticle(article));
   return article;
 }
@@ -50,4 +50,12 @@ export async function updateArticle(id: string, patch: Partial<Omit<Article, 'id
 
 export async function deleteArticle(id: string): Promise<void> {
   await db().delete(articles).where(eq(articles.id, id));
+}
+
+/** เปิดอ่าน +1 (ยอดนิยม) — นับเฉพาะบทความที่ลูกค้าเห็นได้ ไม่แตะ updatedAt (ไม่ใช่การแก้บทความ) */
+export async function countArticleView(id: string, now: Date = new Date()): Promise<void> {
+  await db()
+    .update(articles)
+    .set({ views: sql`${articles.views} + 1` })
+    .where(and(eq(articles.id, id), eq(articles.published, true), lte(articles.publishedAt, now)));
 }

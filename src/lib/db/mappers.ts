@@ -84,6 +84,7 @@ export const fromPayment = (p: Payment): typeof s.payments.$inferInsert => ({
 export const toArticle = (r: typeof s.articles.$inferSelect): Article => ({
   ...r,
   cover: r.cover ?? null,
+  categoryId: r.categoryId ?? null,
   publishedAt: iso(r.publishedAt),
   createdAt: iso(r.createdAt),
   updatedAt: iso(r.updatedAt),

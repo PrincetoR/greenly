@@ -74,7 +74,7 @@ async function main() {
   await replaceCollection('products', products);
   await replaceCollection('stamps', stamps);
   await replaceCollection('promotions', promotions);
-  await replaceCollection('articles', demoArticles(now));
+  await replaceCollection('articles', demoArticles(now, catalog.categories));
   await replaceCollection('orders', orders);
   await replaceCollection('payments', payments);
   await replaceCollection('homepage', demoHomepage(now, HISTORY));

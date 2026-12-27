@@ -686,13 +686,11 @@ html.hero-at-top .site-header::after {
 }
 
 /* รายละเอียดสินค้าแบบจัดรูปแบบ (ตัวแก้ไขหลังบ้าน + หน้าสินค้า) — HTML ผ่าน sanitizeRichText แล้ว มีแค่ p/div/br/b/i/u/span สี/img/ul/ol */
-.rich-text p,
-.rich-text div {
+/* :where(:not(.article-product *)) (คง specificity เดิม ไม่แย่งกติการะยะของบทความ) = การ์ดสินค้าที่อ้างอิงในบทความอยู่ใน .rich-text — กติกาเนื้อหาห้ามไปแตะ div/p/img ของการ์ด */
+.rich-text :is(p, div):where(:not(.article-product *)) {
   margin: 0;
 }
-.rich-text p + p,
-.rich-text div + p,
-.rich-text p + div {
+.rich-text :is(p + p, div + p, p + div):where(:not(.article-product *)) {
   margin-top: 0.75em;
 }
 .rich-text ul {
@@ -710,11 +708,57 @@ html.hero-at-top .site-header::after {
   line-height: 2rem;
   font-weight: 700;
 }
-/* บทความเว้นระหว่างบล็อก 16 เท่าแบบเดิม (รายละเอียดสินค้าเว้น 0.75em) — สองคลาสชนะ .rich-text p + p */
+/* ระยะในบทความ (พี่ต่อ 2026-12-14: เนื้อหาห่างหัวข้อเกินไป ดูแปลก) — หัวข้อต้องเกาะย่อหน้าของมัน ห่างย่อหน้าก่อนหน้ามากกว่า
+   ย่อหน้า→ย่อหน้า 16 · ก่อนหัวข้อ 32 · หัวข้อ→เนื้อหา 4 · ย่อหน้านำ→รายการ 8 · ระหว่างข้อ 4 · สองคลาสชนะ .rich-text p + p (รายละเอียดสินค้าเว้น 0.75em เหมือนเดิม) */
 .rich-text.article-text > * + * {
   margin-top: 1rem;
 }
-.rich-text img {
+.rich-text.article-text > * + h2 {
+  margin-top: 2rem;
+}
+.rich-text.article-text > h2:first-child {
+  margin-top: 0;
+}
+.rich-text.article-text > h2 + * {
+  margin-top: 0.25rem;
+}
+.rich-text.article-text > :is(p, div) + :is(ul, ol) {
+  margin-top: 0.5rem;
+}
+.rich-text.article-text li + li {
+  margin-top: 0.25rem;
+}
+/* สินค้าที่อ้างอิงในบทความ (พี่ต่อ 2026-12-14): การ์ดชิดขวา ข้อความไหลอ้อม · ขอบบนการ์ดตรงกับบล็อกถัดไป (ใต้หัวข้อ = ย่อหน้าแรกของหัวข้อ · ก่อนหัวข้อ = ตัวหัวข้อ)
+   หลายตัวติดกันเรียงลงล่าง (clear) · มือถือไม่ลอย กว้างครึ่งเท่าการ์ดกริด 2 คอลัมน์ · บล็อกหลังการ์ดใช้ระยะเหมือนไม่มีการ์ดคั่น */
+.rich-text.article-text > .article-product {
+  width: calc(50% - 0.375rem);
+  font-size: 1rem;
+  line-height: 1.5;
+}
+.rich-text.article-text > h2 + .article-product,
+.rich-text.article-text > h2 + .article-product + * {
+  margin-top: 0.25rem;
+}
+.rich-text.article-text > * + .article-product:has(+ h2) {
+  margin-top: 2rem;
+}
+.rich-text.article-text > :is(p, div) + .article-product + :is(ul, ol) {
+  margin-top: 0.5rem;
+}
+@media (min-width: 40rem) {
+  .rich-text.article-text > .article-product {
+    float: right;
+    clear: right;
+    width: 13rem;
+    margin-left: 1.5rem;
+    margin-bottom: 1rem;
+  }
+}
+/* การ์ดลอยยาวกว่าเนื้อหาของบทความ — ไม่ให้ล้นออกนอกการ์ดขาว */
+.rich-text.article-text {
+  display: flow-root;
+}
+.rich-text img:where(:not(.article-product *)) {
   display: block;
   max-width: 100%;
   height: auto;
@@ -730,5 +774,32 @@ html.hero-at-top .site-header::after {
 }
 .rich-editor {
   position: relative;
+}
+/* ตัวอ้างอิงสินค้าในตัวแก้ไขบทความ — กล่องเส้นประชื่อสินค้า (หน้าร้านเป็นการ์ดชิดขวา) · × ชิดขวาลบทั้งกล่อง (RichTextEditor จับคลิกตามตำแหน่ง) */
+.rich-editor [data-product] {
+  position: relative;
+  margin: 0.5rem 0;
+  padding: 0.5rem 2.5rem 0.5rem 0.75rem;
+  border: 1px dashed var(--aqua-splash);
+  border-radius: var(--radius);
+  background: var(--brand-soft);
+  font-size: 0.875rem;
+  line-height: 1.5rem;
+  color: var(--ink);
+  cursor: default;
+  user-select: none;
+}
+.rich-editor [data-product]::before {
+  content: 'สินค้าที่อ้างอิง · ' attr(data-name);
+}
+.rich-editor [data-product]::after {
+  content: '×';
+  position: absolute;
+  top: 50%;
+  right: 0.75rem;
+  translate: 0 -50%;
+  font-size: 1.25rem;
+  color: var(--muted);
+  cursor: pointer;
 }
 

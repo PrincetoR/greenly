@@ -1,9 +1,14 @@
 import { Newspaper } from 'lucide-react';
 import Link from 'next/link';
 import { listArticles } from '@/lib/db/articles';
+import { decodeSlug } from '@/lib/validation/common';
 import { ArticleCard, ArticleGrid } from '@/components/shop/article-card';
+import { ListingLayout } from '@/components/shop/listing-layout';
+import { ListingToolbar } from '@/components/shop/listing-toolbar';
 import { EmptyState } from '@/components/ui/empty-state';
 import { buttonStyles } from '@/components/ui/button';
+import { articleCollectionOf, isArticleCollection } from '@/lib/catalog/article-collections';
+import { loadArticleAside } from '@/lib/catalog/article-aside';
 
 // จำหน้านี้ไว้ทั้งวัน (เท่ากับจนกว่าจะปิดแอป/รีเฟรช — พี่ต่อ 2026-12-11) กลับมาขึ้นทันที แล้ว BackgroundRefresh ขอข้อมูลล่าสุดเงียบ ๆ ด้านหลัง
 // (action ที่ revalidatePath เช่นใส่ตะกร้าจะล้างให้เอง) — ตัวเลขต้องเขียนตรงในไฟล์ Next อ่านค่าแบบ static
@@ -11,38 +16,72 @@ export const unstable_dynamicStaleTime = 86400;
 
 export const metadata = { title: 'บทความ' };
 
-/** รายการบทความทั้งหมดที่เผยแพร่แล้ว — ใหม่สุดขึ้นก่อน (บทความตั้งเวลาไว้ล่วงหน้ายังไม่ขึ้น) */
-export default async function ArticlesPage() {
-  const articles = await listArticles({ visibleOnly: true });
+/**
+ * หน้าบทความ โครงเดียวกับหน้าสินค้า/โปรโมชัน (พี่ต่อ 2026-12-14): แผงซ้าย = ทั้งหมด | บทความแนะนำ · ยอดนิยม · ใหม่ | หมวดหมู่ของระบบ
+ * ตัวเลข = จำนวนบทความในหมวด/กลุ่ม (ไม่นับคำค้น) · ?category=slug · ?collection=featured|popular|new · ค้นหา ?q= · ไม่มีเรียงลำดับ
+ * บทความตั้งเวลาไว้ล่วงหน้า/ฉบับร่างยังไม่ขึ้น
+ */
+export default async function ArticlesPage({ searchParams }: PageProps<'/articles'>) {
+  const sp = await searchParams;
+  const q = typeof sp.q === 'string' ? sp.q.trim() : '';
+  const [{ all, groups, links, current, collection }, matched] = await Promise.all([
+    loadArticleAside({
+      categorySlug: typeof sp.category === 'string' ? decodeSlug(sp.category) : undefined,
+      collection: isArticleCollection(sp.collection) ? sp.collection : undefined,
+      q,
+    }),
+    // ค้นในเนื้อหาด้วย (ILIKE ใน DB) — บทความมีไม่มาก ดึงชุดค้นแยกแล้วตัดกับหมวดที่เลือก
+    q ? listArticles({ visibleOnly: true, q }) : null,
+  ]);
+
+  // ไม่มี dropdown เรียงลำดับ (พี่ต่อ 2026-12-14) — ใหม่สุดก่อน ยกเว้นกลุ่มยอดนิยมเรียงตามยอดอ่าน
+  const base = current ? all.filter((a) => a.categoryId === current.id) : collection ? groups[collection] : all;
+  const hits = matched ? new Set(matched.map((a) => a.id)) : null;
+  const filtered = hits ? base.filter((a) => hits.has(a.id)) : base;
+  const shown = collection === 'popular' ? filtered : [...filtered].sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
+
+  const currentHref = links.find((l) => l.active)?.href ?? links[0].href;
+  const title = current ? current.name : collection ? articleCollectionOf(collection).label : 'บทความทั้งหมด';
+  const filteredAway = Boolean(q || current || collection);
 
   return (
-    <div className="mx-auto max-w-6xl px-4 pb-8">
-      {/* ระยะบน/ล่างอยู่ที่ wrapper — แถวหัวข้อสูง 40 เท่าหน้ารายการสินค้า (h-10 นับรวม padding ถ้าใส่ปนกันข้อความจะล้นทับการ์ด) */}
-      <div className="pt-4 pb-3 sm:pb-4">
-        <div className="flex h-10 items-baseline gap-2">
-          <h1 className="truncate text-2xl leading-10 font-bold">บทความทั้งหมด</h1>
-          <span className="shrink-0 text-sm text-muted">{articles.length} บทความ</span>
-        </div>
-      </div>
-
-      {articles.length === 0 ? (
+    <ListingLayout
+      links={links}
+      title={title}
+      count={shown.length}
+      kind="article"
+      asideLabel="หมวดหมู่บทความ"
+      toolbar={
+        <ListingToolbar
+          basePath="/articles"
+          q={q}
+          sort="newest"
+          sortOptions={null}
+          params={current ? { category: current.slug } : collection ? { collection } : undefined}
+          placeholder="ค้นหาบทความ"
+          categoryOptions={links}
+          currentCategoryHref={currentHref}
+        />
+      }
+    >
+      {shown.length === 0 ? (
         <EmptyState
           icon={<Newspaper />}
-          title="ยังไม่มีบทความ"
-          description="ติดตามสาระน่ารู้และวิธีเลือกสินค้าได้เร็ว ๆ นี้"
+          title={q ? `ไม่พบบทความที่ตรงกับ "${q}"` : current ? `ยังไม่มีบทความในหมวด ${current.name}` : collection ? `ยังไม่มี${articleCollectionOf(collection).label}` : 'ยังไม่มีบทความ'}
+          description={filteredAway ? 'ลองดูหมวดอื่น หรือบทความทั้งหมด' : 'ติดตามสาระน่ารู้และวิธีเลือกสินค้าได้เร็ว ๆ นี้'}
           action={
-            <Link href="/products" className={buttonStyles()}>
-              ดูสินค้าทั้งหมด
+            <Link href={filteredAway ? '/articles' : '/products'} className={buttonStyles()}>
+              {filteredAway ? 'ดูบทความทั้งหมด' : 'ดูสินค้าทั้งหมด'}
             </Link>
           }
         />
       ) : (
-        <ArticleGrid>
-          {articles.map((a, i) => (
+        <ArticleGrid aside>
+          {shown.map((a, i) => (
             <ArticleCard key={a.id} article={a} priority={i < 3} />
           ))}
         </ArticleGrid>
       )}
-    </div>
+    </ListingLayout>
   );
 }

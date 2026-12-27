@@ -7,7 +7,7 @@ import { db, type DbOrTx } from './client';
 import { newId, nowIso } from './ids';
 import { fromOrder, toOrder } from './mappers';
 import { decrementStockTx } from './products';
-import { orderCounters, orders } from './schema';
+import { orderCounters, orders, products } from './schema';
 
 /** แก้ order หนึ่งใบแบบ atomic — ล็อกแถว (FOR UPDATE) ระหว่างคิด ทุกการเปลี่ยนสถานะ/ชำระ/จัดส่งใช้ตัวนี้ */
 export async function updateOrder(id: string, fn: (order: Order) => Order): Promise<Order | undefined> {
@@ -63,11 +63,12 @@ export async function promotionUsageStats(promotionIds: string[], customerKey?: 
  * สินค้าขายดีเรียงจำนวนชิ้น แล้วรายได้ — นิยามเดียวกับ `topProducts` (แดชบอร์ด) แต่ให้ DB รวม
  * ไม่นับออเดอร์ที่ยกเลิกและของแถม · since = null คือทั้งหมด
  */
-export async function topSellingProductIds(since: Date | null, limit: number): Promise<string[]> {
+export async function topSellingProductIds(since: Date | null, limit: number, opts: { categoryId?: string } = {}): Promise<string[]> {
   const r = await db().execute<{ pid: string }>(sql`
     SELECT l->>'productId' AS pid
     FROM ${orders} o, jsonb_array_elements(o.lines) AS l
     WHERE o.status <> 'cancelled' AND coalesce((l->>'isGift')::boolean, false) = false ${since ? sql`AND o.created_at >= ${since}` : sql``}
+      ${opts.categoryId ? sql`AND l->>'productId' IN (SELECT ${products.id} FROM ${products} WHERE ${products.categoryId} = ${opts.categoryId} AND ${products.active})` : sql``}
     GROUP BY 1
     ORDER BY sum((l->>'qty')::int) DESC, sum((l->>'unitPrice')::bigint * (l->>'qty')::int - (l->>'discount')::bigint) DESC, 1
     LIMIT ${limit}`);
@@ -169,6 +170,18 @@ export async function updateOrderStatus(id: string, status: OrderStatus): Promis
  * จำนวนชิ้นที่ขายแล้วของสินค้าหนึ่งตัว (หน้าสินค้า "ขายแล้ว") — นับจาก orders เหมือน usage ของโปร: ไม่นับ cancelled และไม่นับของแถม
  * รวมใน SQL (jsonb_array_elements) แทนโหลดทุกใบมานับใน JS เพราะหน้าสินค้าเปิดบ่อย
  */
+/** ยอดขายรวม (ชิ้น) ของสินค้าหลายตัวในคำถามเดียว — นิยามเดียวกับ soldQty · ตัวที่ไม่เคยขายไม่อยู่ใน Map */
+export async function soldQtyByProduct(ids: string[]): Promise<Map<string, number>> {
+  if (!ids.length) return new Map();
+  const r = await db().execute<{ pid: string; n: number }>(sql`
+    SELECT l->>'productId' AS pid, sum((l->>'qty')::int)::int AS n
+    FROM ${orders}, jsonb_array_elements(${orders.lines}) AS l
+    WHERE ${orders.status} <> 'cancelled' AND coalesce((l->>'isGift')::boolean, false) = false
+      AND l->>'productId' IN (${sql.join(ids.map((id) => sql`${id}`), sql`, `)})
+    GROUP BY 1`);
+  return new Map(r.rows.map((x) => [x.pid, Number(x.n)]));
+}
+
 export async function soldQty(productId: string): Promise<number> {
   const r = await db().execute<{ n: number }>(sql`
     SELECT coalesce(sum((l->>'qty')::int), 0)::int AS n

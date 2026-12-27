@@ -268,3 +268,31 @@ export async function restoreStock(items: { productId: string; qty: number }[]):
     }
   });
 }
+
+/**
+ * สินค้าแนะนำท้ายบทความ (lib/catalog/article-products.ts): แต่ละคำอยู่ในชื่อสินค้าที่เปิดขายกี่ตัว + จำนวนทั้งร้าน
+ * คำถามเดียว (count filter ต่อคำ) — ไม่ดึงแถวสินค้า
+ */
+export async function nameKeywordCounts(keywords: string[]): Promise<{ counts: Record<string, number>; total: number }> {
+  const cols: Record<string, SQL<number>> = {};
+  keywords.forEach((k, i) => {
+    cols[`k${i}`] = sql<number>`count(*) filter (where ${products.name} ilike ${likePattern(k)})`.mapWith(Number);
+  });
+  const [row] = await db()
+    .select({ total: count(), ...cols })
+    .from(products)
+    .where(eq(products.active, true));
+  const counts: Record<string, number> = {};
+  keywords.forEach((k, i) => (counts[k] = Number((row as Record<string, number> | undefined)?.[`k${i}`] ?? 0)));
+  return { counts, total: row?.total ?? 0 };
+}
+
+/** id + ชื่อ + หมวด ของสินค้าที่เปิดขายซึ่งชื่อมีคำใดคำหนึ่ง (ใหม่สุดก่อน) — แค่สองช่อง ใช้ให้คะแนนก่อนดึงการ์ดตัวที่เลือก */
+export async function productsMatchingNames(keywords: string[]): Promise<{ id: string; name: string; categoryId: string }[]> {
+  if (!keywords.length) return [];
+  return db()
+    .select({ id: products.id, name: products.name, categoryId: products.categoryId })
+    .from(products)
+    .where(and(eq(products.active, true), or(...keywords.map((k) => ilike(products.name, likePattern(k))))))
+    .orderBy(desc(products.createdAt), asc(products.id));
+}

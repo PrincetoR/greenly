@@ -12,6 +12,9 @@ export const articleSchema = z.object({
     (v) => (typeof v === 'string' && v.trim() ? v.trim() : null),
     z.string().regex(UPLOADED_IMAGE, 'รูปไม่ถูกต้อง').max(300).nullable(),
   ),
+  // หมวดหมู่สินค้าของระบบ · ว่าง = ไม่ระบุ (action ตรวจอีกชั้นว่าหมวดยังอยู่)
+  categoryId: z.preprocess((v) => (typeof v === 'string' && v.trim() ? v.trim() : null), z.string().max(64).nullable()),
+  featured: checkbox,
   published: checkbox,
   publishedAt: z
     .string()

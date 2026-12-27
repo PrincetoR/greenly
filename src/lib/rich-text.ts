@@ -18,7 +18,14 @@ const IMG_SRC = /^(\/uploads\/[\w.-]+|\/seed\/[\w./-]+|https:\/\/[a-z0-9-]+\.pub
 /** สีที่รับ: #rgb #rrggbb หรือ rgb(r, g, b) — กันการยัด url()/expression ผ่าน style */
 const COLOR = /^(#[0-9a-f]{3}|#[0-9a-f]{6}|rgb\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}\s*\))$/i;
 
+/** ตัวอ้างอิงสินค้าในบทความ (พี่ต่อ 2026-12-14): <div data-product="<id>" data-name="<ชื่อ>"></div> บล็อกว่าง
+ *  หน้าร้านแทนด้วยการ์ดสินค้า (lib/article-blocks.ts) · ตัวแก้ไขโชว์ชื่อจาก data-name · id ต้องเป็นรูปแบบ id ของระบบเท่านั้น */
+export const PRODUCT_ID = /^[\w-]{1,64}$/;
+
 const escapeText = (s: string) => s.replace(/&(?!(?:[a-z]+|#\d+|#x[0-9a-f]+);)/gi, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+/** ค่า attribute ที่อ่านจาก HTML ยังเป็น entity — ถอดก่อน escape ใหม่ ไม่งั้นกรองซ้ำทุกครั้งที่บันทึก/แสดง &amp; จะงอกเรื่อย ๆ */
+const decodeEntities = (s: string) =>
+  s.replace(/&(quot|amp|lt|gt|#39|#x27);/g, (_, e: string) => ({ quot: '"', amp: '&', lt: '<', gt: '>', '#39': "'", '#x27': "'" })[e] ?? _);
 const escapeAttr = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 function readAttrs(raw: string): Record<string, string> {
@@ -94,6 +101,20 @@ export function sanitizeRichText(html: string): string {
       continue;
     }
     if (!ALLOWED.has(tag)) continue;
+    // ตัวอ้างอิงสินค้า: เก็บแค่ id + ชื่อ ทิ้งทุกอย่างข้างใน (ตัวแก้ไขอาจมีข้อความ/แท็กค้างอยู่ในกล่อง)
+    if (tag === 'div' && !closing) {
+      const attrs = readAttrs(rawAttrs);
+      if (attrs['data-product'] !== undefined) {
+        const at = stack.findLastIndex((s) => s.name === 'p');
+        if (at >= 0) closeTo(at);
+        if (PRODUCT_ID.test(attrs['data-product'])) out.push(`<div data-product="${escapeAttr(attrs['data-product'])}" data-name="${escapeAttr(decodeEntities(attrs['data-name'] ?? '').slice(0, 200))}"></div>`);
+        if (!/\/\s*>$/.test(whole)) {
+          drop = 1;
+          dropTag = 'div';
+        }
+        continue;
+      }
+    }
     if (closing) {
       if (VOID.has(tag)) continue;
       // ปิดเฉพาะแท็กที่เปิดค้างอยู่จริง — ปิดเกิน/ปิดผิดลำดับถูกมองข้าม

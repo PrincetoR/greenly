@@ -57,6 +57,13 @@
       "when": 1797235273512,
       "tag": "0007_featured_sticker",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797251178759,
+      "tag": "0008_greedy_blacklash",
+      "breakpoints": true
     }
   ]
 }

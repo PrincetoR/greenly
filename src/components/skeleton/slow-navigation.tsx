@@ -129,7 +129,9 @@ export function SlowNavigation({
       // เดิมรออีก 0.8 วิ ระหว่างนั้นเห็นโครงของหน้าที่ยกเลิกไปแล้ว ขณะที่เมนู/เส้นใต้ย้ายไปแล้ว (พี่ต่อ 2026-12-13 "หลอน")
       // หน้ารายการคนละชนิด (สินค้า ↔ โปรโมชัน) ใช้แผงหมวด/ช่องค้นหา/dropdown ตำแหน่งเดียวกัน — ไม่บังทั้งหน้าด้วยโครง
       // ให้หน้าเดิมอยู่จนหน้าใหม่มา (แถบโหลด/เส้นใต้เมนูบอกว่ากำลังไป) ขึ้นโครงเฉพาะเน็ตช้าจริง (พี่ต่อ 2026-12-13: ครั้งแรกแผงหมวด ช่องค้นหา filter กระพริบหมด)
-      const sameShell = scope === 'shop' && listingKey(location.href) !== null && listingKey(url.href) !== null;
+      // รายการบทความ ↔ หน้าอ่าน ↔ บทความอื่น ก็แผงหมวดเดียวกัน (พี่ต่อ 2026-12-14 เปิดบทความแล้วแผงข้างยังอยู่)
+      const articleShell = (p: string) => p === '/articles' || p.startsWith('/articles/');
+      const sameShell = scope === 'shop' && ((listingKey(location.href) !== null && listingKey(url.href) !== null) || (articleShell(location.pathname) && articleShell(to)));
       const delay = showing.current || to === '/search' ? 0 : sameShell ? LISTING_SLOW_MS : scope === 'shop' && to.startsWith('/product/') ? PRODUCT_SLOW_MS : SLOW_MS[scope];
       timer.current = window.setTimeout(() => {
         setSlow({ to, from: current.current });

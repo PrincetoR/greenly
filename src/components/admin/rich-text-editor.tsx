@@ -1,11 +1,13 @@
 'use client';
 
 import { useEffect, useRef, useState, useTransition } from 'react';
-import { Bold, Heading, ImagePlus, Italic, List, Loader2, RemoveFormatting, Underline } from 'lucide-react';
+import { Bold, Heading, ImagePlus, Italic, List, Loader2, RemoveFormatting, ShoppingBag, Underline } from 'lucide-react';
 import { uploadImage } from '@/lib/actions/upload';
 import { shrinkForUpload } from '@/lib/client-resize';
 import { richTextIsEmpty } from '@/lib/rich-text';
 import { cn } from '@/lib/cn';
+import { sizedImageUrl } from '@/lib/image-url';
+import type { ArticleProductHit } from '@/lib/actions/articles';
 
 /** สีให้เลือกเร็ว — โทนเดียวกับเว็บ (ตัวอักษร · แดงตัวอักษร · teal · aqua-deep · ฟ้า Giffarine · ส้ม · ม่วง) */
 const COLORS = ['#1d3b41', '#c2304e', '#0d747c', '#4aaeb3', '#5c88da', '#d97706', '#7c3aed'];
@@ -38,11 +40,14 @@ export function RichTextEditor({
   initial,
   placeholder,
   id,
+  productSearch,
 }: {
   name: string;
   initial: string;
   placeholder?: string;
   id?: string;
+  /** มี = ปุ่ม "อ้างอิงสินค้า" (ตัวแก้ไขบทความ — พี่ต่อ 2026-12-14) · รายละเอียดสินค้าไม่ส่ง */
+  productSearch?: (q: string) => Promise<ArticleProductHit[]>;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const range = useRef<Range | null>(null);
@@ -52,9 +57,13 @@ export function RichTextEditor({
   const [palette, setPalette] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [uploading, startUpload] = useTransition();
+  const [picker, setPicker] = useState(false);
 
   useEffect(() => {
-    if (ref.current) ref.current.innerHTML = initial;
+    if (ref.current) {
+      ref.current.innerHTML = initial;
+      lockProducts(ref.current);
+    }
     // ใส่ครั้งเดียวตอน mount — ผู้เรียกเปลี่ยน key เมื่ออยากรีเซ็ตเนื้อหา
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -73,9 +82,11 @@ export function RichTextEditor({
   }, []);
 
   useEffect(() => {
-    if (!palette) return;
+    if (!palette && !picker) return;
     const close = (e: Event) => {
-      if (e instanceof KeyboardEvent ? e.key === 'Escape' : !(e.target as HTMLElement).closest('[data-palette]')) setPalette(false);
+      if (e instanceof KeyboardEvent ? e.key !== 'Escape' : (e.target as HTMLElement).closest('[data-palette], [data-picker]')) return;
+      setPalette(false);
+      setPicker(false);
     };
     document.addEventListener('pointerdown', close);
     document.addEventListener('keydown', close);
@@ -83,7 +94,7 @@ export function RichTextEditor({
       document.removeEventListener('pointerdown', close);
       document.removeEventListener('keydown', close);
     };
-  }, [palette]);
+  }, [palette, picker]);
 
   const sync = () => {
     setHtml(ref.current?.innerHTML ?? '');
@@ -118,6 +129,31 @@ export function RichTextEditor({
       else setError(res.error);
       if (fileRef.current) fileRef.current.value = '';
     });
+  };
+
+  /**
+   * แทรกตัวอ้างอิงสินค้า "ถัดจากบล็อกที่เคอร์เซอร์อยู่" ระดับบนสุดของตัวแก้ไขเสมอ (หน้าร้านแตกบล็อกระดับบนสุด — lib/article-blocks.ts)
+   * เคอร์เซอร์อยู่ที่หัวข้อ = การ์ดเริ่มระดับเดียวกับย่อหน้าแรกของหัวข้อนั้น · ไม่มีเคอร์เซอร์ = ต่อท้ายเนื้อหา
+   */
+  const insertProduct = (hit: ArticleProductHit) => {
+    const el = ref.current;
+    if (!el) return;
+    const chip = document.createElement('div');
+    chip.dataset.product = hit.id;
+    chip.dataset.name = hit.name;
+    chip.contentEditable = 'false';
+    let block: Node | null = range.current?.startContainer ?? null;
+    while (block && block.parentNode !== el) block = block.parentNode;
+    if (block) el.insertBefore(chip, block.nextSibling);
+    else el.appendChild(chip);
+    // การ์ดเป็นบล็อกสุดท้าย = เว้นย่อหน้าว่างไว้ให้พิมพ์ต่อได้
+    if (!chip.nextSibling) {
+      const p = document.createElement('p');
+      p.appendChild(document.createElement('br'));
+      el.appendChild(p);
+    }
+    setPicker(false);
+    sync();
   };
 
   const tool = 'flex size-8 items-center justify-center rounded-md text-muted transition-colors hover:bg-surface-alt hover:text-ink';
@@ -196,6 +232,7 @@ export function RichTextEditor({
         <button type="button" aria-label="ใส่รูป" title="ใส่รูป" disabled={uploading} onMouseDown={(e) => e.preventDefault()} onClick={() => fileRef.current?.click()} className={tool}>
           {uploading ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <ImagePlus className="size-4" aria-hidden />}
         </button>
+        {productSearch && <ProductPicker open={picker} onToggle={() => setPicker((v) => !v)} search={productSearch} onPick={insertProduct} className={tool} />}
         <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif" className="sr-only" tabIndex={-1} onChange={(e) => onImage(e.target.files?.[0])} />
         <span className="mx-1 h-5 w-px bg-line" aria-hidden />
         <button type="button" aria-label="ล้างรูปแบบ" title="ล้างรูปแบบ" onMouseDown={(e) => e.preventDefault()} onClick={() => run('removeFormat')} className={tool}>
@@ -214,6 +251,13 @@ export function RichTextEditor({
         data-empty={richTextIsEmpty(html) || undefined}
         onInput={sync}
         onBlur={sync}
+        // ปุ่ม × ของตัวอ้างอิงสินค้า (::after ชิดขวา) — กล่อง contenteditable=false จึงจับคลิกเองตามตำแหน่ง
+        onClick={(e) => {
+          const chip = (e.target as HTMLElement).closest<HTMLElement>('[data-product]');
+          if (!chip || e.clientX < chip.getBoundingClientRect().right - 36) return;
+          chip.remove();
+          sync();
+        }}
         // วางข้อความเป็นตัวอักษรล้วน — วางจากเว็บ/Word จะลากสไตล์และแท็กแปลก ๆ มาด้วย
         onPaste={(e) => {
           e.preventDefault();
@@ -228,5 +272,78 @@ export function RichTextEditor({
         </p>
       )}
     </div>
+  );
+}
+
+/** กล่องตัวอ้างอิงสินค้าแก้ไม่ได้ (ลบทั้งกล่องด้วย × หรือ Backspace) — HTML จาก DB ไม่มี contenteditable ต้องใส่ใหม่ทุกครั้งที่โหลด */
+function lockProducts(root: HTMLElement) {
+  root.querySelectorAll<HTMLElement>('[data-product]').forEach((n) => {
+    n.contentEditable = 'false';
+    n.replaceChildren();
+  });
+}
+
+/** ปุ่ม + ป๊อปอัปค้นสินค้า (ชื่อ/รหัส) — กดแถวไหนแทรกตัวนั้น · Enter = แถวแรก */
+function ProductPicker({ open, onToggle, search, onPick, className }: { open: boolean; onToggle: () => void; search: (q: string) => Promise<ArticleProductHit[]>; onPick: (hit: ArticleProductHit) => void; className: string }) {
+  const [q, setQ] = useState('');
+  const [hits, setHits] = useState<ArticleProductHit[] | null>(null);
+  useEffect(() => {
+    if (!open) return;
+    let live = true;
+    const t = setTimeout(() => {
+      search(q)
+        .then((r) => live && setHits(r))
+        .catch(() => live && setHits([]));
+    }, 250);
+    return () => {
+      live = false;
+      clearTimeout(t);
+    };
+  }, [open, q, search]);
+  return (
+    <span className="relative" data-picker>
+      <button type="button" aria-label="อ้างอิงสินค้า" title="อ้างอิงสินค้า (วางถัดจากบรรทัดที่เคอร์เซอร์อยู่)" aria-expanded={open} onMouseDown={(e) => e.preventDefault()} onClick={onToggle} className={cn(className, open && 'bg-surface-alt text-ink')}>
+        <ShoppingBag className="size-4" aria-hidden />
+      </button>
+      {open && (
+        <span className="absolute top-full left-0 z-30 mt-1 flex w-80 flex-col rounded-lg border border-line bg-surface p-2 shadow-lg">
+          <input
+            type="search"
+            autoFocus
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                if (hits?.[0]) onPick(hits[0]);
+              }
+            }}
+            placeholder="ค้นหาชื่อหรือรหัสสินค้า"
+            aria-label="ค้นหาสินค้าที่จะอ้างอิง"
+            className="h-10"
+          />
+          <span role="listbox" aria-label="สินค้า" className="mt-2 flex max-h-72 flex-col overflow-y-auto">
+            {hits === null ? (
+              <span className="flex items-center gap-2 px-2 py-3 text-sm text-muted">
+                <Loader2 className="size-4 animate-spin" aria-hidden /> กำลังค้นหา
+              </span>
+            ) : hits.length === 0 ? (
+              <span className="px-2 py-3 text-sm text-muted">ไม่พบสินค้า</span>
+            ) : (
+              hits.map((h) => (
+                <button key={h.id} type="button" role="option" aria-selected={false} onMouseDown={(e) => e.preventDefault()} onClick={() => onPick(h)} className="flex items-center gap-2 rounded-md px-2 py-1.5 text-left hover:bg-surface-alt">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  {h.image ? <img src={sizedImageUrl(h.image, 'thumb')} alt="" className="size-10 shrink-0 rounded-md border border-line bg-surface object-contain" /> : <span className="size-10 shrink-0 rounded-md bg-surface-alt" />}
+                  <span className="min-w-0">
+                    <span className="block truncate text-sm leading-6">{h.name}</span>
+                    <span className="block truncate text-xs text-muted">{h.sku}</span>
+                  </span>
+                </button>
+              ))
+            )}
+          </span>
+        </span>
+      )}
+    </span>
   );
 }

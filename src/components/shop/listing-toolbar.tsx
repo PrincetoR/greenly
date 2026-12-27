@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, useTransition } from 'react';
 import { Search, X } from 'lucide-react';
 import { Select } from '@/components/ui/select';
+import { cn } from '@/lib/cn';
 import { announceNavigation } from '@/components/skeleton/slow-navigation';
 import { SORT_OPTIONS } from './sort-options';
 import { announceResort } from './listing-body';
@@ -29,8 +30,8 @@ export function ListingToolbar({
   basePath: string;
   q: string;
   sort: string;
-  /** ตัวแรกคือค่าเริ่มต้น (ไม่ใส่ใน URL) */
-  sortOptions?: readonly { value: string; label: string }[];
+  /** ตัวแรกคือค่าเริ่มต้น (ไม่ใส่ใน URL) · null = ไม่มี dropdown เรียงลำดับ (หน้าบทความ — พี่ต่อ 2026-12-14) ช่องค้นหาเต็มแถว */
+  sortOptions?: readonly { value: string; label: string }[] | null;
   /** query อื่นที่ต้องคงไว้ตอนค้น/เรียง เช่นหมวดของหน้าโปรโมชัน */
   params?: Record<string, string>;
   placeholder?: string;
@@ -48,7 +49,7 @@ export function ListingToolbar({
   const navigate = (nextQ: string, nextSort: string) => {
     const p = new URLSearchParams(params);
     if (nextQ.trim()) p.set('q', nextQ.trim());
-    if (nextSort !== sortOptions[0].value) p.set('sort', nextSort);
+    if (sortOptions && nextSort !== sortOptions[0].value) p.set('sort', nextSort);
     const s = p.toString();
     start(() => router.replace(`${basePath}${s ? `?${s}` : ''}`, { scroll: false }));
   };
@@ -67,7 +68,7 @@ export function ListingToolbar({
   return (
     // มือถือ/iPad แนวตั้ง (ต่ำกว่า lg): ใต้ชื่อหน้า = ค้นหา → [หมวดหมู่ · เรียงลำดับ] · จอ lg+ แถวเดียว [ค้นหา · เรียงลำดับ]
     <div className="flex min-w-0 flex-col gap-2 lg:grid lg:grid-cols-3 lg:items-center lg:gap-3 xl:grid-cols-4">
-      <div className="relative min-w-0 lg:col-span-2 xl:col-span-3">
+      <div className={cn('relative min-w-0', sortOptions ? 'lg:col-span-2 xl:col-span-3' : 'lg:col-span-3 xl:col-span-4')}>
         <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" aria-hidden />
         {/* iPhone ซูมจอเองถ้าช่องที่โฟกัสตัวเล็กกว่า 16px — ขยายเฉพาะตอนพิมพ์ ตอนปกติเท่า dropdown */}
         <input
@@ -94,9 +95,9 @@ export function ListingToolbar({
         )}
       </div>
       {/* แนวเดียวกับคอลัมน์การ์ดข้างล่าง (gap 12 เท่าการ์ด · พี่ต่อ 2026-12-13): มือถือ [หมวด | เรียง] 50:50 · iPad แนวตั้ง หมวด 2 ช่อง เรียง 1 ช่อง */}
-      <div className="grid min-w-0 grid-cols-2 gap-3 md:grid-cols-3 lg:contents">
+      <div className={cn('grid min-w-0 gap-3 lg:contents', sortOptions ? 'grid-cols-2 md:grid-cols-3' : 'grid-cols-1')}>
         {/* จอ lg+ หมวดหมู่เป็นการ์ดแถบซ้าย */}
-        <div className="min-w-0 md:col-span-2 lg:hidden">
+        <div className={cn('min-w-0 lg:hidden', sortOptions && 'md:col-span-2')}>
           <Select
             size="bar"
             aria-label="หมวดหมู่"
@@ -110,11 +111,13 @@ export function ListingToolbar({
           />
         </div>
         {/* กว้างหนึ่งช่องการ์ดทุกจอ */}
-        <Select size="bar" align="end" aria-label="เรียงลำดับ" options={[...sortOptions]} value={sort} onChange={(v) => {
-            if (v === sort) return;
-            announceResort();
-            navigate(term, v);
-          }} className="w-full min-w-0" />
+        {sortOptions && (
+          <Select size="bar" align="end" aria-label="เรียงลำดับ" options={[...sortOptions]} value={sort} onChange={(v) => {
+              if (v === sort) return;
+              announceResort();
+              navigate(term, v);
+            }} className="w-full min-w-0" />
+        )}
       </div>
     </div>
   );

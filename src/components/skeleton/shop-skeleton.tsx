@@ -6,6 +6,8 @@ import { ProductGrid } from '@/components/shop/product-card';
 import { FilledGrid } from '@/components/shop/filled-grid';
 import { Section } from '@/components/shop/section';
 import { PROMO_SORT_OPTIONS, SORT_OPTIONS } from '@/components/shop/sort-options';
+import { ArticleGrid } from '@/components/shop/article-card';
+import { ARTICLE_COLLECTIONS } from '@/lib/catalog/article-collections';
 import { Select } from '@/components/ui/select';
 import { CAT_COLS, PROMO_COLS, gridCell, pageCounts, pageFillers } from '@/lib/grid-cell';
 import { Bone, BoneCard, productCards, times } from './parts';
@@ -129,83 +131,116 @@ function BoneRow() {
 }
 
 /** สินค้าทั้งหมด/โปรโมชัน — โครงเดียวกับ ListingLayout */
+/** การ์ดโครงตามชนิดหน้ารายการ — ListingBody ใช้ตัวเดียวกันตอนสลับหมวด */
+export function listingBones(kind: ListingKind, n: number) {
+  if (kind === 'promo') return <div className="grid gap-3 md:grid-cols-2">{promoCards(n)}</div>;
+  if (kind === 'article') return <ArticleGrid aside>{articleCards(n)}</ArticleGrid>;
+  return <ProductGrid aside>{productCards(n)}</ProductGrid>;
+}
+export type ListingKind = 'product' | 'promo' | 'article';
+// บทความไม่มีเรียงลำดับ — ช่องค้นหาเต็มแถว (พี่ต่อ 2026-12-14)
+const LISTING_SORTS = { product: SORT_OPTIONS, promo: PROMO_SORT_OPTIONS, article: null };
+const LISTING_SEARCH = { product: 'ค้นหาสินค้า', promo: 'ค้นหาโปรโมชัน', article: 'ค้นหาบทความ' };
+export const LISTING_BONES = { product: 8, promo: 4, article: 6 };
+
+/** โครงเดียวกับ CategoryAside: แถว "ทั้งหมด" แล้วรายการที่เลื่อน (กลุ่มพิเศษ + หมวด) ถูกตัดที่ความสูงจอ */
+function AsideBones({ groups, rows }: { groups: number; rows: number }) {
+  return (
+    <BoneCard className="mt-4 hidden max-h-[calc(100dvh-97px-var(--bar-h))] flex-col lg:flex">
+      <div className="shrink-0 p-2">
+        <BoneRow />
+      </div>
+      <div aria-hidden className="mx-2 shrink-0 border-b border-line/70" />
+      <div className="min-h-0 overflow-hidden p-2">
+        <div className="mb-2 border-b border-line/70 pb-2">
+          {times(groups, (i) => (
+            <BoneRow key={i} />
+          ))}
+        </div>
+        {times(rows, (i) => (
+          <BoneRow key={i} />
+        ))}
+      </div>
+    </BoneCard>
+  );
+}
+
 function Listing({
   title,
   category = 'ทั้งหมด',
   icon = categoryOptionIcon(),
-  promo,
+  kind,
   rows,
 }: {
   title: string;
   category?: string;
   /** ไอคอนหมวดใน dropdown — ต้องขึ้นพร้อมชื่อตั้งแต่ตอนกด ไม่ใช่ตอนหน้าโหลดเสร็จ (พี่ต่อ 2026-12-13) */
   icon?: React.ReactNode;
-  promo: boolean;
+  kind: ListingKind;
   rows: number;
 }) {
-  const sorts = [...(promo ? PROMO_SORT_OPTIONS : SORT_OPTIONS)];
+  const sortList = LISTING_SORTS[kind];
+  const sorts = sortList ? [...sortList] : null;
+  const groups = kind === 'article' ? ARTICLE_COLLECTIONS.length : COLLECTIONS.length;
   return (
     <div className="mx-auto max-w-6xl px-4 pb-8 lg:grid lg:grid-cols-[var(--aside-w)_minmax(0,1fr)] lg:items-start lg:gap-x-4">
-      {/* โครงเดียวกับ CategoryAside: แถว "ทั้งหมด" แล้วรายการที่เลื่อน (กลุ่มพิเศษ + หมวด) ถูกตัดที่ความสูงจอ */}
-      <BoneCard className="mt-4 hidden max-h-[calc(100dvh-97px-var(--bar-h))] flex-col lg:flex">
-        <div className="shrink-0 p-2">
-          <BoneRow />
-        </div>
-        <div aria-hidden className="mx-2 shrink-0 border-b border-line/70" />
-        <div className="min-h-0 overflow-hidden p-2">
-          <div className="mb-2 border-b border-line/70 pb-2">
-            {times(COLLECTIONS.length, (i) => (
-              <BoneRow key={i} />
-            ))}
-          </div>
-          {times(rows, (i) => (
-            <BoneRow key={i} />
-          ))}
-        </div>
-      </BoneCard>
+      <AsideBones groups={groups} rows={rows} />
       <div className="min-w-0">
         <div className="flex flex-col gap-2 pt-4 pb-3">
           {/* ชื่อหน้าแสดงเฉพาะต่ำกว่า lg (มือถือ/iPad แนวตั้ง) เหมือนหน้าจริง */}
           <p className="truncate text-2xl leading-10 font-bold lg:hidden">{title}</p>
           <div className="flex flex-col gap-2 lg:grid lg:grid-cols-3 lg:gap-3 xl:grid-cols-4">
             {/* ช่องค้นหารู้หน้าตาอยู่แล้ว แสดงตัวจริงได้เลย (อ่านอย่างเดียว พิมพ์ตอนนี้ค่าจะหาย) */}
-            <div className="relative lg:col-span-2 xl:col-span-3">
+            <div className={sorts ? 'relative lg:col-span-2 xl:col-span-3' : 'relative lg:col-span-3 xl:col-span-4'}>
               <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" aria-hidden />
-              <input readOnly tabIndex={-1} placeholder={promo ? 'ค้นหาโปรโมชัน' : 'ค้นหาสินค้า'} aria-label="ช่องค้นหา" className="h-10 pl-9! text-sm font-medium" />
+              <input readOnly tabIndex={-1} placeholder={LISTING_SEARCH[kind]} aria-label="ช่องค้นหา" className="h-10 pl-9! text-sm font-medium" />
             </div>
             {/* หมวดหมู่กับเรียงลำดับแสดงตัวจริงเลย (กดยังไม่ได้ รอหน้ามาก่อน) */}
-            <div inert className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:contents">
-              <div className="min-w-0 md:col-span-2 lg:hidden">
+            <div inert className={sorts ? 'grid grid-cols-2 gap-3 md:grid-cols-3 lg:contents' : 'grid grid-cols-1 gap-3 lg:contents'}>
+              <div className={sorts ? 'min-w-0 md:col-span-2 lg:hidden' : 'min-w-0 lg:hidden'}>
                 <Select size="bar" aria-label="หมวดหมู่" options={[{ value: category, label: category, icon }]} value={category} />
               </div>
-              <Select size="bar" align="end" aria-label="เรียงลำดับ" options={sorts} value={sorts[0].value} className="w-full min-w-0" />
+              {sorts && <Select size="bar" align="end" aria-label="เรียงลำดับ" options={sorts} value={sorts[0].value} className="w-full min-w-0" />}
             </div>
           </div>
         </div>
-        {promo ? <div className="grid gap-3 md:grid-cols-2">{promoCards(4)}</div> : <ProductGrid aside>{productCards(8)}</ProductGrid>}
+        {listingBones(kind, LISTING_BONES[kind])}
       </div>
     </div>
   );
 }
 
-function Articles() {
-  return (
-    <div className="mx-auto max-w-6xl px-4 pb-8">
-      <div className="pt-4 pb-3 sm:pb-4">
-        <p className="truncate text-2xl leading-10 font-bold">บทความทั้งหมด</p>
+/** การ์ดบทความ (ปก 16:9 · วันที่ · หัวข้อ · สรุป) — ความสูงเท่าการ์ดจริง */
+export function articleCards(n: number) {
+  return times(n, (i) => (
+    <BoneCard key={i}>
+      <Bone className="aspect-[16/9] rounded-none" />
+      {/* สูง 104 เท่าการ์ดจริง (หัวข้อบรรทัดเดียว): หัวข้อ · สรุป 2 บรรทัด */}
+      <div className="h-[104px] p-3">
+        <Bone className="mt-1 h-5 w-4/5" />
+        <Bone className="mt-4 h-3" />
+        <Bone className="mt-3 h-3 w-2/3" />
       </div>
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {times(3, (i) => (
-          <BoneCard key={i}>
-            <Bone className="aspect-[16/9] rounded-none" />
-            <div className="h-[125px] p-3 sm:h-[153px]">
-              <Bone className="h-3 w-24" />
-              <Bone className="mt-3 h-5 w-4/5" />
-              <Bone className="mt-3 h-3" />
-              <Bone className="mt-2 h-3 w-2/3" />
-            </div>
-          </BoneCard>
-        ))}
+    </BoneCard>
+  ));
+}
+
+/** หน้าอ่านบทความ: แผงหมวดซ้ายเหมือนหน้ารายการ (lg+) + ปก 16:9 · หัวข้อ · ย่อหน้า (วันที่อยู่ท้ายบทความ) */
+function ArticleDetail({ rows }: { rows: number }) {
+  return (
+    <div className="mx-auto max-w-6xl px-4 pb-8 lg:grid lg:grid-cols-[var(--aside-w)_minmax(0,1fr)] lg:items-start lg:gap-x-4">
+      <AsideBones groups={ARTICLE_COLLECTIONS.length} rows={rows} />
+      <div className="min-w-0 pt-4">
+        <Bone className="h-6 w-20 lg:hidden" />
+        {/* การ์ดขาว: ปกชิดขอบบน · หัวข้อและย่อหน้าในพื้นขาว (padding เท่าหน้าจริง) */}
+        <BoneCard className="mt-3 lg:mt-0">
+          <Bone className="aspect-[16/9] rounded-none" />
+          <div className="p-5 sm:p-8">
+            <Bone className="h-9 w-3/4" />
+            <Bone className="mt-5 h-4" />
+            <Bone className="mt-3 h-4 w-5/6" />
+          </div>
+        </BoneCard>
       </div>
     </div>
   );
@@ -256,18 +291,19 @@ export function skeletonFor(path: string, list: SkeletonCategory[] = []) {
   // ช่องค้นหาตัวแทนวางลอยอยู่แล้ว (search-keyboard) เหลือแค่พื้นว่างที่ซ่อน footer เหมือนหน้าจริง
   if (path === '/search') return <div data-search-page />;
   if (path === '/') return <Home categories={categories} />;
-  if (path === '/products') return <Listing title="สินค้าทั้งหมด" promo={false} rows={rows} />;
+  if (path === '/products') return <Listing title="สินค้าทั้งหมด" kind="product" rows={rows} />;
   // slug หมวดสร้างจากชื่อ (เว้นวรรค → ขีด) จึงถอดกลับเป็นหัวข้อได้เลย
   if (path.startsWith('/products/category/')) {
     const slug = path.slice('/products/category/'.length);
     const found = list.find((c) => slugify(c.name) === slug);
     const name = found?.name ?? slug.replace(/-/g, ' ');
-    return <Listing title={name} category={name} icon={categoryOptionIcon(found ? found.icon : null)} promo={false} rows={rows} />;
+    return <Listing title={name} category={name} icon={categoryOptionIcon(found ? found.icon : null)} kind="product" rows={rows} />;
   }
   const group = COLLECTIONS.find((c) => path === `/products/${c.key}`);
-  if (group) return <Listing title={group.label} category={group.label} icon={categoryOptionIcon(group.icon)} promo={false} rows={rows} />;
-  if (path === '/promotions') return <Listing title="โปรโมชันทั้งหมด" promo rows={rows} />;
-  if (path === '/articles') return <Articles />;
+  if (group) return <Listing title={group.label} category={group.label} icon={categoryOptionIcon(group.icon)} kind="product" rows={rows} />;
+  if (path === '/promotions') return <Listing title="โปรโมชันทั้งหมด" kind="promo" rows={rows} />;
+  if (path === '/articles') return <Listing title="บทความทั้งหมด" kind="article" rows={rows} />;
+  if (path.startsWith('/articles/')) return <ArticleDetail rows={rows} />;
   if (path.startsWith('/product/')) return <ProductDetail />;
   if (path.startsWith('/admin') || path.startsWith('/pay/')) return null;
   return <Plain />;

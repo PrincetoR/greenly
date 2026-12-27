@@ -4,9 +4,11 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { requirePermission } from '@/lib/auth/session';
 import * as articles from '@/lib/db/articles';
+import { findCategory } from '@/lib/db/categories';
 import { articleSchema } from '@/lib/validation/article';
 import { fieldErrors, formValues, slugify, type FormState } from '@/lib/validation/common';
 import { richTextIsEmpty, sanitizeRichText } from '@/lib/rich-text';
+import { listProductCards } from '@/lib/db/products';
 
 function revalidateArticles() {
   // หน้าร้าน (/articles, /articles/[slug], ค้นหา) และหลังบ้านอ่านชุดเดียวกัน
@@ -22,6 +24,8 @@ export async function saveArticle(_prev: FormState, formData: FormData): Promise
     body: formData.get('body') ?? '',
     author: formData.get('author') ?? '',
     cover: formData.get('cover') ?? '',
+    categoryId: formData.get('categoryId') ?? '',
+    featured: formData.get('featured'),
     published: formData.get('published'),
     publishedAt: formData.get('publishedAt') ?? '',
   });
@@ -34,7 +38,9 @@ export async function saveArticle(_prev: FormState, formData: FormData): Promise
   // ไม่มีช่อง slug แล้ว (พี่ต่อ 2026-12-13) — URL มาจากหัวข้อเหมือนหมวดหมู่ เปลี่ยนหัวข้อ = URL เปลี่ยน
   // หัวข้อซ้ำกันได้ในบทความ จึงต่อเลขท้ายแทนการแจ้ง error
   const slug = await uniqueSlug(slugify(parsed.data.title) || 'article', id);
-  const data = { ...parsed.data, body, slug };
+  // หมวดที่ส่งมาต้องมีอยู่จริง (ฟอร์มเก่าค้างหน้าไว้ระหว่างหมวดถูกลบ) — ไม่มีแล้ว = ไม่ระบุ
+  const categoryId = parsed.data.categoryId && (await findCategory(parsed.data.categoryId)) ? parsed.data.categoryId : null;
+  const data = { ...parsed.data, categoryId, body, slug };
   if (id) await articles.updateArticle(id, data);
   else await articles.createArticle(data);
   revalidateArticles();
@@ -62,4 +68,31 @@ export async function deleteArticle(formData: FormData): Promise<void> {
   await articles.deleteArticle(String(formData.get('id') ?? ''));
   revalidateArticles();
   redirect('/admin/articles');
+}
+
+/**
+ * นับการเปิดอ่าน (บทความยอดนิยม) — เรียกจากหน้าบทความครั้งเดียวต่อแท็บ ไม่ต้อง login
+ * ไม่ revalidate: ยอดอ่านไม่ต้องสดทันที หน้ารายการได้ค่าใหม่ตอนโหลดครั้งถัดไป
+ */
+export async function countArticleView(id: string): Promise<void> {
+  if (typeof id !== 'string' || !/^[\w-]{1,64}$/.test(id)) return;
+  await articles.countArticleView(id);
+}
+
+export interface ArticleProductHit {
+  id: string;
+  name: string;
+  sku: string;
+  image: string | null;
+}
+
+/**
+ * ค้นสินค้าให้ปุ่ม "อ้างอิงสินค้า" ในตัวแก้ไขบทความ (พี่ต่อ 2026-12-14) — ชื่อ/รหัสสินค้า เฉพาะที่เปิดขาย 8 ตัว ใหม่สุดก่อน
+ * ส่งกลับแค่ช่องที่ใช้แสดงในรายการ ไม่ส่งรายละเอียด/ราคา
+ */
+export async function searchArticleProducts(q: string): Promise<ArticleProductHit[]> {
+  await requirePermission('article.manage');
+  const query = typeof q === 'string' ? q.trim().slice(0, 100) : '';
+  const items = await listProductCards({ q: query || undefined, sort: 'newest', limit: 8 });
+  return items.map((p) => ({ id: p.id, name: p.name, sku: p.sku, image: p.images[0] ?? null }));
 }

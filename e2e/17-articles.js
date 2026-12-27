@@ -1,5 +1,5 @@
-/** บทความ: เมนูหน้าร้าน · รายการ/หน้าอ่าน · ค้นหาเจอ · หลังบ้านสร้าง-แก้-เผยแพร่ */
-const { BASE, launch, login, shot, ok } = require('./lib');
+/** บทความ: เมนูหน้าร้าน · รายการ/หน้าอ่าน · แผงหมวด (แนะนำ/ยอดนิยม/ใหม่ + หมวดระบบ) · นับยอดอ่าน · ค้นหาเจอ · หลังบ้านสร้าง-แก้-เผยแพร่ */
+const { BASE, launch, login, shot, ok, pick, read } = require('./lib');
 
 (async () => {
   const { browser, page } = await launch();
@@ -12,22 +12,75 @@ const { BASE, launch, login, shot, ok } = require('./lib');
 
     await navArticles.click();
     await page.waitForURL('**/articles');
-    ok((await page.locator('main h1').textContent()) === 'บทความทั้งหมด', 'หัวข้อ = บทความทั้งหมด');
+    // h1 = ชื่อหน้า + จำนวน (มือถือ) · จอใหญ่ซ่อนไว้ให้โปรแกรมอ่านหน้าจอ เหมือนหน้าสินค้า/โปรโมชัน
+    ok((await page.locator('main h1').textContent())?.startsWith('บทความทั้งหมด'), 'หัวข้อ = บทความทั้งหมด');
+
+    // ไม่มี dropdown เรียงลำดับ ช่องค้นหาเต็มแถว (พี่ต่อ 2026-12-14)
+    ok((await page.getByRole('combobox', { name: 'เรียงลำดับ' }).count()) === 0, 'หน้าบทความไม่มี dropdown เรียงลำดับ');
+    const searchW = await page.evaluate(() => [document.querySelector('main input[type=search]').getBoundingClientRect().width, document.querySelector('main article').parentElement.parentElement.getBoundingClientRect().width]);
+    ok(Math.abs(searchW[0] - searchW[1]) < 1, `ช่องค้นหากว้างเท่ากริดการ์ด (${searchW.join(' / ')})`);
+
+    /* แผงหมวด: ทั้งหมด | บทความแนะนำ · ยอดนิยม · ใหม่ | หมวดหมู่ของระบบ (พี่ต่อ 2026-12-14) */
+    const aside = page.getByRole('navigation', { name: 'หมวดหมู่บทความ' });
+    const rows = await aside.locator('a').evaluateAll((as) => as.map((a) => a.textContent.replace(/\s+/g, '')));
+    ok(rows[0] === 'ทั้งหมด8' && rows[1] === 'บทความแนะนำ2' && rows[2] === 'บทความยอดนิยม6' && rows[3] === 'บทความใหม่6', `แผงหมวดเรียง ทั้งหมด → แนะนำ/ยอดนิยม/ใหม่ (${rows.slice(0, 4).join(' | ')})`);
+    ok(rows.includes('อาหารเสริม1') && rows.includes('เครื่องดื่ม1'), 'ต่อด้วยหมวดหมู่ของระบบ นับเฉพาะบทความที่ขึ้นแล้ว (โปรตีนตั้งเวลาไว้ไม่นับ)');
+    await aside.getByRole('link', { name: /บทความยอดนิยม/ }).click();
+    await page.waitForURL('**/articles?collection=popular');
+    // สลับหมวดมีสำเนาการ์ดเดิมรองใต้การ์ดใหม่ ~0.5 วิ (ListingBody) — รอให้ถอดก่อนนับ
+    await page.waitForTimeout(1000);
+    ok((await page.locator('main article h3').first().textContent())?.includes('มัทฉะ'), 'ยอดนิยมเรียงยอดอ่านมากสุดก่อน (มัทฉะ 342)');
+    await aside.getByRole('link', { name: /^อาหารเสริม/ }).click();
+    await page.waitForURL(/category=/);
+    await page.waitForTimeout(1000);
+    ok((await page.locator('main article').count()) === 1, 'หมวดอาหารเสริมมี 1 บทความ');
+    ok((await page.locator('main article h3').textContent())?.includes('โพรไบโอติกส์'), 'เลือกหมวดเห็นเฉพาะบทความในหมวด');
+    await page.goto(`${BASE}/articles`);
 
     const cards = page.locator('main article');
     const count = await cards.count();
-    // บทความสาธิต (fixture): 6 บทความ — 4 เผยแพร่แล้ว · 1 ตั้งเวลาอนาคต · 1 ฉบับร่าง
-    ok(count === 4, `แสดงเฉพาะบทความที่ถึงเวลาเผยแพร่ (${count} ใบ)`);
+    // บทความสาธิต (fixture): 10 บทความ — 8 เผยแพร่แล้ว · 1 ตั้งเวลาอนาคต · 1 ฉบับร่าง (ยอดนิยม/ใหม่ตัดที่ 6)
+    ok(count === 8, `แสดงเฉพาะบทความที่ถึงเวลาเผยแพร่ (${count} ใบ)`);
     ok(!(await page.content()).includes('โอ๊ตแช่ค้างคืน'), 'ฉบับร่างไม่ขึ้นหน้าร้าน');
 
     const title = (await cards.first().locator('h3').textContent())?.trim();
+    const viewsOf = () => read('articles').find((a) => a.title === title).views;
+    const before = viewsOf();
     await cards.first().locator('a').first().click();
     await page.waitForURL('**/articles/**');
     ok((await page.locator('main h1').textContent())?.trim() === title, 'กดการ์ดแล้วเข้าหน้าอ่านบทความเดียวกัน');
+    await page.waitForTimeout(800);
+    ok(viewsOf() === before + 1, `เปิดอ่านแล้วนับยอดอ่าน +1 (${before} → ${viewsOf()})`);
+    await page.reload();
+    await page.waitForTimeout(800);
+    ok(viewsOf() === before + 1, 'รีเฟรชในแท็บเดิมไม่นับซ้ำ');
     ok((await page.locator('main h2').count()) > 0, 'เนื้อหามีหัวข้อย่อยจาก "## "');
     ok((await page.locator('main ul li').count()) > 0, 'เนื้อหามีรายการจาก "- "');
-    ok((await page.getByRole('button', { name: 'ย้อนกลับ' }).count()) === 1, 'มีปุ่มย้อนกลับ ไม่ใช่ breadcrumb');
-    ok((await page.locator('section[aria-labelledby=other-articles] article').count()) === 3, 'ท้ายหน้ามีบทความอื่น 3 ใบ');
+    // เปิดบทความแล้วแผงหมวดยังอยู่ ไฮไลต์หมวดของบทความ · จอใหญ่ไม่มีปุ่มกลับ · เนื้อหาเต็มคอลัมน์ขวา (พี่ต่อ 2026-12-14)
+    ok((await page.getByRole('button', { name: 'ย้อนกลับ' }).count()) === 0, 'จอใหญ่ไม่มีปุ่มย้อนกลับ');
+    const detailAside = page.getByRole('navigation', { name: 'หมวดหมู่บทความ' });
+    ok((await detailAside.count()) === 1, 'หน้าอ่านบทความมีแผงหมวด');
+    const cat = read('articles').find((a) => a.title === title).categoryId;
+    const catName = read('categories').find((c) => c.id === cat)?.name ?? 'ทั้งหมด';
+    ok((await detailAside.locator('a[aria-current=page]').textContent())?.startsWith(catName), `แผงไฮไลต์หมวดของบทความ (${catName})`);
+    const cols = await page.evaluate(() => {
+      const nav = document.querySelector('nav[aria-label="หมวดหมู่บทความ"]').getBoundingClientRect();
+      const h1 = document.querySelector('main article').getBoundingClientRect(); // การ์ดขาวของบทความ (หัวข้ออยู่ข้างในมี padding)
+      const wrap = document.querySelector('header [class*=max-w-6xl]').getBoundingClientRect();
+      return { gap: h1.left - nav.right, end: wrap.right - 16 - document.querySelector('main article').getBoundingClientRect().right };
+    });
+    ok(Math.abs(cols.gap - 16) < 1 && Math.abs(cols.end) < 1, `เนื้อหาอยู่คอลัมน์ขวาของแผง เต็มถึงขอบเว็บ (${JSON.stringify(cols)})`);
+    // ท้ายหน้า = สินค้าแนะนำ การ์ดสินค้า (พี่ต่อ 2026-12-14 แทนบทความอื่น/สินค้าในหมวดเดียวกัน) · จอ 1280 (xl) แถวเดียว 4 ใบ · มือถือแถวเลื่อนซ่อนไว้
+    const related = page.locator('section:has(h2:text-is("สินค้าแนะนำ"))');
+    ok((await page.locator('h2:text-is("บทความอื่น")').count()) === 0, 'ไม่มีส่วนบทความอื่นแล้ว');
+    ok((await related.locator('.group:has(h3):visible').count()) === 4, 'ท้ายหน้ามีสินค้าแนะนำ 4 ใบบนจอคอม');
+    ok((await related.locator('a:text-is("ดูทั้งหมด")').getAttribute('href'))?.startsWith('/products'), 'ดูทั้งหมด ไปหน้าสินค้า');
+    // คำจากชื่อบทความจับชื่อสินค้า: บทความมัทฉะ → สินค้ามัทฉะขึ้นก่อน และดูทั้งหมดค้นคำว่ามัทฉะ
+    const matchaSlug = read('articles').find((a) => a.title.includes('มัทฉะ')).slug;
+    await page.goto(`${BASE}/articles/${encodeURIComponent(matchaSlug)}`);
+    const matchaNames = await related.locator('.group:has(h3):visible h3').allTextContents();
+    ok(matchaNames.length > 0 && matchaNames[0].includes('มัทฉะ'), `บทความมัทฉะแนะนำสินค้ามัทฉะก่อน (${matchaNames[0]})`);
+    ok((await related.locator('a:text-is("ดูทั้งหมด")').getAttribute('href')) === `/products?q=${encodeURIComponent('มัทฉะ')}`, 'ดูทั้งหมดของบทความมัทฉะ = ค้นหามัทฉะ');
     await shot(page, '17-article');
 
     // ไม่มีเลื่อนแนวนอน
@@ -45,7 +98,7 @@ const { BASE, launch, login, shot, ok } = require('./lib');
     await login(page);
     ok((await page.locator('aside a[href="/admin/articles"], a[href="/admin/articles"]').count()) > 0, 'เมนูหลังบ้านมี "บทความ"');
     await page.goto(`${BASE}/admin/articles`);
-    ok((await page.locator('tbody tr').count()) === 6, 'ตารางหลังบ้านเห็นทั้งฉบับร่างและตั้งเวลา');
+    ok((await page.locator('tbody tr').count()) === 10, 'ตารางหลังบ้านเห็นทั้งฉบับร่างและตั้งเวลา');
     const badges = await page.locator('tbody tr').allTextContents();
     ok(badges.some((t) => t.includes('ฉบับร่าง')) && badges.some((t) => t.includes('ตั้งเวลา')), 'มีสถานะ ฉบับร่าง/ตั้งเวลา');
 
@@ -55,20 +108,52 @@ const { BASE, launch, login, shot, ok } = require('./lib');
     ok((await page.locator('#slug').count()) === 0, 'ไม่มีช่อง slug (URL มาจากหัวข้อ)');
     await page.fill('#excerpt', 'สรุปสั้นสำหรับทดสอบ');
     await page.fill('#body', 'ย่อหน้าแรกของบทความทดสอบ\n\n## หัวข้อย่อย\n\n- ข้อหนึ่ง\n- ข้อสอง');
+    await pick(page, '#categoryId', 'เครื่องดื่ม');
+    await page.check('input[name=featured]');
     // card ผู้ใช้ใน shell ก็มีปุ่ม submit (ออกจากระบบ) → เจาะจงปุ่มของฟอร์มบทความ
     await page.locator('form button[type=submit]', { hasText: 'เพิ่มบทความ' }).click();
     await page.waitForURL('**/admin/articles?saved=1');
-    ok((await page.locator('tbody tr').count()) === 7, 'บันทึกแล้วมีบทความเพิ่ม');
+    ok((await page.locator('tbody tr').count()) === 11, 'บันทึกแล้วมีบทความเพิ่ม');
 
     await page.goto(`${BASE}/articles`);
-    ok((await page.locator('main article').count()) === 5, 'บทความใหม่ขึ้นหน้าร้านทันที');
+    ok((await page.locator('main article').count()) === 9, 'บทความใหม่ขึ้นหน้าร้านทันที');
+    const after = await page.getByRole('navigation', { name: 'หมวดหมู่บทความ' }).locator('a').evaluateAll((as) => as.map((a) => a.textContent.replace(/\s+/g, '')));
+    ok(after.includes('บทความแนะนำ3') && after.includes('เครื่องดื่ม2'), 'บันทึกหมวด + แนะนำจากฟอร์มแล้วนับในแผง');
 
     // พักไว้ (unpublish) แล้วต้องหายจากหน้าร้าน
     await page.goto(`${BASE}/admin/articles`);
     await page.locator('tbody tr', { hasText: 'ทดสอบบทความใหม่' }).getByRole('button', { name: 'ปิด', exact: true }).click();
     await page.waitForTimeout(600);
     await page.goto(`${BASE}/articles`);
-    ok((await page.locator('main article').count()) === 4, 'กดพักไว้แล้วหายจากหน้าร้าน');
+    ok((await page.locator('main article').count()) === 8, 'กดพักไว้แล้วหายจากหน้าร้าน');
+
+    /* ---------- อ้างอิงสินค้าในเนื้อหา (พี่ต่อ 2026-12-14) ---------- */
+    const matchaArticle = read('articles').find((a) => a.title.includes('มัทฉะ'));
+    await page.goto(`${BASE}/admin/articles/${matchaArticle.id}`);
+    // เคอร์เซอร์อยู่ที่หัวข้อย่อยแรก → ตัวอ้างอิงถูกวางถัดจากหัวข้อนั้น
+    await page.locator('#body h2').first().click();
+    await page.getByRole('button', { name: 'อ้างอิงสินค้า' }).click();
+    await page.getByLabel('ค้นหาสินค้าที่จะอ้างอิง').fill('มัทฉะ');
+    const hit = page.getByRole('option', { name: /มัทฉะ/ }).first();
+    await hit.waitFor();
+    const refName = (await hit.locator('span span').first().textContent()).trim();
+    await hit.click();
+    ok((await page.locator('#body h2 + [data-product]').count()) === 1, 'ตัวแก้ไข: ตัวอ้างอิงอยู่ถัดจากหัวข้อที่เคอร์เซอร์อยู่');
+    await page.locator('form button[type=submit]', { hasText: 'บันทึกการแก้ไข' }).click();
+    await page.waitForURL('**/admin/articles?saved=1');
+    ok(read('articles').find((a) => a.id === matchaArticle.id).body.includes('data-product="'), 'บันทึกตัวอ้างอิงลงเนื้อหาแล้ว');
+
+    await page.goto(`${BASE}/articles/${encodeURIComponent(matchaArticle.slug)}`);
+    const ref = page.locator('.article-text > aside.article-product');
+    ok((await ref.count()) === 1, 'หน้าร้าน: ตัวอ้างอิงกลายเป็นการ์ดสินค้าในเนื้อหา');
+    ok((await ref.locator('h3').textContent())?.trim() === refName, `การ์ดเป็นสินค้าที่เลือก (${refName})`);
+    const place = await ref.evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      const next = el.nextElementSibling.getBoundingClientRect();
+      const body = el.parentElement.getBoundingClientRect();
+      return { float: getComputedStyle(el).float, prev: el.previousElementSibling.tagName, topGap: r.top - next.top, right: body.right - r.right };
+    });
+    ok(place.float === 'right' && place.prev === 'H2' && Math.abs(place.topGap) < 1 && Math.abs(place.right) < 1, `การ์ดชิดขวา ขอบบนตรงย่อหน้าแรกของหัวข้อ (${JSON.stringify(place)})`);
   } catch (e) {
     console.log('💥', e.message);
     process.exitCode = 1;

@@ -25,7 +25,7 @@ export interface CategoryLink {
  * แถวบนสุด ("ทั้งหมด" ทั้งหน้าสินค้าและโปรโมชัน — พี่ต่อ 2026-12-11) นิ่ง ระยะเหมือนแถวอื่น (ลองให้ตรงบรรทัดกับช่องค้นหาแล้วพี่ต่อว่าไม่สวย)
  * ที่เหลือ (สินค้าแนะนำ/ขายดี/ใหม่ แล้วหมวด) เลื่อนในแผงเอง — overflow ของเบราว์เซอร์ล้วน สุดแผงแล้วล้อเมาส์ไปเลื่อนหน้าต่อตามปกติ
  */
-export function CategoryAside({ links }: { links: CategoryLink[] }) {
+export function CategoryAside({ links, label = 'หมวดหมู่สินค้า' }: { links: CategoryLink[]; label?: string }) {
   const pinned = links.filter((l) => l.pinned);
   const groups = links.filter((l) => !l.pinned && l.group);
   const rest = links.filter((l) => !l.pinned && !l.group);
@@ -35,7 +35,7 @@ export function CategoryAside({ links }: { links: CategoryLink[] }) {
       spacerClassName="hidden h-[calc(100dvh-97px-var(--bar-h))] lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:mt-4 lg:block"
       className="fixed top-[calc(81px+var(--bar-h))] z-10 flex max-h-[calc(100dvh-97px-var(--bar-h))] flex-col"
     >
-      <nav aria-label="หมวดหมู่สินค้า" className="flex min-h-0 flex-col rounded-card border border-line bg-surface">
+      <nav aria-label={label} className="flex min-h-0 flex-col rounded-card border border-line bg-surface">
         <ul className="flex shrink-0 flex-col p-2">
           {pinned.map((l) => (
             <Row key={l.href} l={l} />
