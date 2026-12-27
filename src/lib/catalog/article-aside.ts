@@ -31,7 +31,7 @@ export async function loadArticleAside(opts: { categorySlug?: string; categoryId
     { href: href(), label: 'ทั้งหมด', count: all.length, active: !current && !collection, pinned: true, heading: heading('บทความทั้งหมด', all.length) },
     ...ARTICLE_COLLECTIONS.map((c) => {
       const count = groups[c.key].length;
-      return { href: href(undefined, c.key), label: c.label, icon: c.icon, count, active: collection === c.key, group: true, heading: heading(c.label, count) };
+      return { href: href(undefined, c.key), label: c.label, icon: c.icon, count, active: collection === c.key, group: true, heading: heading(c.title, count) };
     }),
     ...categories.map((c) => {
       const count = all.filter((a) => a.categoryId === c.id).length;

@@ -36,7 +36,7 @@ export default async function StampsPage({ searchParams }: PageProps<'/admin/sta
   const usedBy = (id: string, all: boolean) => (all ? products.length : products.filter((p) => p.stampIds.includes(id)).length);
   // ผูกทั้งกลุ่ม: ชื่อกลุ่ม/หมวด (หลายกลุ่มนับรวม) — ต่อด้วยจำนวนสินค้าที่เลือกรายตัว
   const groupText = (s: (typeof all)[number]) => {
-    const names = [...s.groups.collections.map((k) => COLLECTIONS.find((c) => c.key === k)?.label ?? k), ...s.groups.categoryIds.map((id) => `หมวด ${categories.find((c) => c.id === id)?.name ?? '?'}`)];
+    const names = [...s.groups.collections.map((k) => COLLECTIONS.find((c) => c.key === k)?.title ?? k), ...s.groups.categoryIds.map((id) => `หมวด ${categories.find((c) => c.id === id)?.name ?? '?'}`)];
     return names.length === 0 ? '' : names.length === 1 ? names[0] : `${names.length} กลุ่ม`;
   };
   // ขนาดของแบบออกแบบในระบบเรียกตามระดับของรูปทรงนั้น (เหมือนในฟอร์ม)

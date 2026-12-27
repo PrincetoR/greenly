@@ -82,7 +82,7 @@ const writePromos = (p) => write('promotions', p);
   const row = (l) => pl.rows.find((r) => r.label === l)?.count;
   ok(pl.title === 'หมวดหมู่สินค้า' && pl.asideTop === pl.searchTop && row('ทั้งหมด') === 5, `promotions: ขอบบน card หมวดหมู่ตรงกับช่องค้นหา · ทั้งหมด ${row('ทั้งหมด')}`);
   // SAVE100 (ทั้งร้าน) นับทุกหมวด → ทุกหมวด ≥ 1 (ไม่นับกลุ่มพิเศษ แนะนำ/ขายดี/ใหม่ — ขายดีว่างเมื่อไม่มีออเดอร์) · เครื่องดื่ม = SAVE100 + ลด 20% + MATCHA50 (สินค้ามัทฉะอยู่หมวดเครื่องดื่ม) = 3 · อาหารเสริม = SAVE100 + Flash Sale = 2 · หมวดที่ไม่มีโปร = SAVE100 อย่างเดียว
-  ok(pl.rows.filter((r) => !['สินค้าแนะนำ', 'สินค้าขายดี', 'สินค้าใหม่'].includes(r.label)).every((r) => r.count >= 1) && row(C.drinks.name) === 3 && row(C.supplement.name) === 2 && row(C.plain.name) === 1, `promotions: จำนวนต่อหมวด (${C.drinks.name} ${row(C.drinks.name)} · ${C.supplement.name} ${row(C.supplement.name)} · ${C.plain.name} ${row(C.plain.name)})`);
+  ok(pl.rows.filter((r) => !['แนะนำ', 'ยอดนิยม', 'มาใหม่'].includes(r.label)).every((r) => r.count >= 1) && row(C.drinks.name) === 3 && row(C.supplement.name) === 2 && row(C.plain.name) === 1, `promotions: จำนวนต่อหมวด (${C.drinks.name} ${row(C.drinks.name)} · ${C.supplement.name} ${row(C.supplement.name)} · ${C.plain.name} ${row(C.plain.name)})`);
   await page.click('main aside nav a:has-text("อาหารเสริม")');
   await page.waitForURL(/category=/);
   const names = await page.locator('main article:not([inert] *) h3').allTextContents(); // สำเนาการ์ดเดิม (inert) จางอยู่ใต้การ์ดใหม่ ~0.7 วิ

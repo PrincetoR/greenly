@@ -1,4 +1,4 @@
-/** บทความ: เมนูหน้าร้าน · รายการ/หน้าอ่าน · แผงหมวด (แนะนำ/ยอดนิยม/ใหม่ + หมวดระบบ) · นับยอดอ่าน · ค้นหาเจอ · หลังบ้านสร้าง-แก้-เผยแพร่ */
+/** บทความ: เมนูหน้าร้าน · รายการ/หน้าอ่าน · แผงหมวด (แนะนำ/ยอดนิยม/มาใหม่ + หมวดระบบ) · นับยอดอ่าน · ค้นหาเจอ · หลังบ้านสร้าง-แก้-เผยแพร่ */
 const { BASE, launch, login, shot, ok, pick, read } = require('./lib');
 
 (async () => {
@@ -20,7 +20,7 @@ const { BASE, launch, login, shot, ok, pick, read } = require('./lib');
     const searchW = await page.evaluate(() => [document.querySelector('main input[type=search]').getBoundingClientRect().width, document.querySelector('main article').parentElement.parentElement.getBoundingClientRect().width]);
     ok(Math.abs(searchW[0] - searchW[1]) < 1, `ช่องค้นหากว้างเท่ากริดการ์ด (${searchW.join(' / ')})`);
 
-    /* แผงหมวด: ทั้งหมด | บทความแนะนำ · ยอดนิยม · ใหม่ | หมวดหมู่ของระบบ (พี่ต่อ 2026-12-14) */
+    /* แผงหมวด: ทั้งหมด | แนะนำ · ยอดนิยม · มาใหม่ | หมวดหมู่ของระบบ (พี่ต่อ 2026-12-14 · คำชุดเดียวกับสินค้า 2026-12-27) */
     const aside = page.getByRole('navigation', { name: 'หมวดหมู่บทความ' });
     // จำนวนคิดจากบทความสาธิตใน DB (ห้ามเขียนตายตัว — ชุดสาธิตเปลี่ยนได้) · ขึ้นหน้าร้าน = เผยแพร่ และถึงเวลาแล้ว
     const now = new Date().toISOString();
@@ -31,11 +31,11 @@ const { BASE, launch, login, shot, ok, pick, read } = require('./lib');
     const scheduled = all.find((a) => a.published && a.publishedAt > now);
     const draft = all.find((a) => !a.published);
     const rows = await aside.locator('a').evaluateAll((as) => as.map((a) => a.textContent.replace(/\s+/g, '')));
-    const expectTop = [`ทั้งหมด${live.length}`, `บทความแนะนำ${live.filter((a) => a.featured).length}`, `บทความยอดนิยม${Math.min(6, live.filter((a) => a.views > 0).length)}`, `บทความใหม่${Math.min(6, live.length)}`];
-    ok(expectTop.every((t, i) => rows[i] === t), `แผงหมวดเรียง ทั้งหมด → แนะนำ/ยอดนิยม/ใหม่ (${rows.slice(0, 4).join(' | ')})`);
+    const expectTop = [`ทั้งหมด${live.length}`, `แนะนำ${live.filter((a) => a.featured).length}`, `ยอดนิยม${Math.min(6, live.filter((a) => a.views > 0).length)}`, `มาใหม่${Math.min(6, live.length)}`];
+    ok(expectTop.every((t, i) => rows[i] === t), `แผงหมวดเรียง ทั้งหมด → แนะนำ/ยอดนิยม/มาใหม่ (${rows.slice(0, 4).join(' | ')})`);
     const schedCat = catName(scheduled.categoryId);
     ok(rows.includes(`${schedCat}${liveIn(schedCat)}`) && rows.includes(`เครื่องดื่ม${liveIn('เครื่องดื่ม')}`), `ต่อด้วยหมวดหมู่ของระบบ นับเฉพาะบทความที่ขึ้นแล้ว (${schedCat} ไม่นับบทความตั้งเวลา)`);
-    await aside.getByRole('link', { name: /บทความยอดนิยม/ }).click();
+    await aside.getByRole('link', { name: /^ยอดนิยม/ }).click();
     await page.waitForURL('**/articles?collection=popular');
     // สลับหมวดมีสำเนาการ์ดเดิมรองใต้การ์ดใหม่ ~0.5 วิ (ListingBody) — รอให้ถอดก่อนนับ
     await page.waitForTimeout(1000);
@@ -139,7 +139,7 @@ const { BASE, launch, login, shot, ok, pick, read } = require('./lib');
     await page.goto(`${BASE}/articles`);
     ok((await page.locator('main article').count()) === live.length + 1, 'บทความใหม่ขึ้นหน้าร้านทันที');
     const after = await page.getByRole('navigation', { name: 'หมวดหมู่บทความ' }).locator('a').evaluateAll((as) => as.map((a) => a.textContent.replace(/\s+/g, '')));
-    ok(after.includes(`บทความแนะนำ${live.filter((a) => a.featured).length + 1}`) && after.includes(`เครื่องดื่ม${liveIn('เครื่องดื่ม') + 1}`), 'บันทึกหมวด + แนะนำจากฟอร์มแล้วนับในแผง');
+    ok(after.includes(`แนะนำ${live.filter((a) => a.featured).length + 1}`) && after.includes(`เครื่องดื่ม${liveIn('เครื่องดื่ม') + 1}`), 'บันทึกหมวด + แนะนำจากฟอร์มแล้วนับในแผง');
 
     // พักไว้ (unpublish) แล้วต้องหายจากหน้าร้าน
     await page.goto(`${BASE}/admin/articles`);

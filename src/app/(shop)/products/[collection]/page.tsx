@@ -12,7 +12,7 @@ export const unstable_dynamicStaleTime = 86400;
 
 export async function generateMetadata({ params }: PageProps<'/products/[collection]'>) {
   const { collection } = await params;
-  return { title: isCollection(collection) ? collectionOf(collection).label : 'สินค้า' };
+  return { title: isCollection(collection) ? collectionOf(collection).title : 'สินค้า' };
 }
 
 /** สินค้าแนะนำ / ขายดี / ใหม่ — โครงเดียวกับหน้าหมวด (พี่ต่อ 2026-12-10: อยู่ในแผงข้างต่อจาก "ทั้งหมด") */
@@ -27,7 +27,7 @@ export default async function CollectionPage({ params, searchParams }: PageProps
 
   return (
     <ProductListing
-      title={collectionOf(collection).label}
+      title={collectionOf(collection).title}
       products={products}
       categories={categories}
       collection={collection}

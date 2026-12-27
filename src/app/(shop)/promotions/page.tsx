@@ -85,7 +85,7 @@ export default async function PromotionsPage({ searchParams }: PageProps<'/promo
     { href: href(), label: 'ทั้งหมด', count: visible.length, active: !current && !collection, pinned: true, heading: heading('โปรโมชันทั้งหมด', visible.length) },
     ...COLLECTIONS.map((c) => {
       const count = visible.filter((x) => inGroup(x, c.key)).length;
-      return { href: href(undefined, c.key), label: c.label, icon: c.icon, count, active: collection === c.key, group: true, heading: heading(`โปรโมชัน${c.label}`, count) };
+      return { href: href(undefined, c.key), label: c.label, icon: c.icon, count, active: collection === c.key, group: true, heading: heading(`โปรโมชัน${c.title}`, count) };
     }),
     ...categories.map((c) => {
       const count = visible.filter((x) => inCategory(x, c.id)).length;
@@ -93,7 +93,7 @@ export default async function PromotionsPage({ searchParams }: PageProps<'/promo
     }),
   ];
   const currentHref = links.find((l) => l.active)?.href ?? links[0].href;
-  const title = current ? current.name : collection ? `โปรโมชัน${collectionOf(collection).label}` : 'โปรโมชันทั้งหมด';
+  const title = current ? current.name : collection ? `โปรโมชัน${collectionOf(collection).title}` : 'โปรโมชันทั้งหมด';
 
   return (
     <ListingLayout
@@ -118,7 +118,7 @@ export default async function PromotionsPage({ searchParams }: PageProps<'/promo
       {shown.length === 0 ? (
         <EmptyState
           icon={<Tag />}
-          title={q ? `ไม่พบโปรโมชันที่ตรงกับ "${q}"` : current ? `ยังไม่มีโปรโมชันในหมวด ${current.name}` : collection ? `ยังไม่มีโปรโมชันของ${collectionOf(collection).label}` : 'ตอนนี้ยังไม่มีโปรโมชัน'}
+          title={q ? `ไม่พบโปรโมชันที่ตรงกับ "${q}"` : current ? `ยังไม่มีโปรโมชันในหมวด ${current.name}` : collection ? `ยังไม่มีโปรโมชันของ${collectionOf(collection).title}` : 'ตอนนี้ยังไม่มีโปรโมชัน'}
           description={q ? 'ลองใช้คำค้นอื่น หรือดูโปรทั้งหมด' : current || collection ? 'ลองดูหมวดอื่น หรือโปรทั้งหมด' : 'ติดตามโปรใหม่ได้ที่นี่'}
           action={
             <Link href={q || current || collection ? '/promotions' : '/products'} className={buttonStyles()}>

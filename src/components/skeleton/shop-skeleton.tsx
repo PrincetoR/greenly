@@ -300,7 +300,7 @@ export function skeletonFor(path: string, list: SkeletonCategory[] = []) {
     return <Listing title={name} category={name} icon={categoryOptionIcon(found ? found.icon : null)} kind="product" rows={rows} />;
   }
   const group = COLLECTIONS.find((c) => path === `/products/${c.key}`);
-  if (group) return <Listing title={group.label} category={group.label} icon={categoryOptionIcon(group.icon)} kind="product" rows={rows} />;
+  if (group) return <Listing title={group.title} category={group.label} icon={categoryOptionIcon(group.icon)} kind="product" rows={rows} />;
   if (path === '/promotions') return <Listing title="โปรโมชันทั้งหมด" kind="promo" rows={rows} />;
   if (path === '/articles') return <Listing title="บทความทั้งหมด" kind="article" rows={rows} />;
   if (path.startsWith('/articles/')) return <ArticleDetail rows={rows} />;

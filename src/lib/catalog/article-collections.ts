@@ -1,14 +1,14 @@
 import type { Article, CategoryIconName } from '@/lib/types';
 
 /**
- * กลุ่มพิเศษในแผงข้างหน้าบทความ (พี่ต่อ 2026-12-14): ทั้งหมด | บทความแนะนำ · ยอดนิยม · ใหม่ | หมวดหมู่ของระบบ
- * ไอคอนชุดเดียวกับสินค้าแนะนำ/ขายดี/ใหม่ · pure module ใช้ได้ทั้ง server และ client (โครงหน้าตอนโหลด)
+ * กลุ่มพิเศษในแผงข้างหน้าบทความ (พี่ต่อ 2026-12-14): ทั้งหมด | แนะนำ · ยอดนิยม · มาใหม่ | หมวดหมู่ของระบบ
+ * ไอคอนและคำชุดเดียวกับหน้าสินค้า/โปรโมชัน (พี่ต่อ 2026-12-27) · title = ชื่อหน้า · pure module ใช้ได้ทั้ง server และ client
  */
 export const ARTICLE_COLLECTIONS = [
-  { key: 'featured', label: 'บทความแนะนำ', icon: 'star' },
-  { key: 'popular', label: 'บทความยอดนิยม', icon: 'crown' },
-  { key: 'new', label: 'บทความใหม่', icon: 'sparkles' },
-] as const satisfies readonly { key: string; label: string; icon: CategoryIconName }[];
+  { key: 'featured', label: 'แนะนำ', title: 'บทความแนะนำ', icon: 'star' },
+  { key: 'popular', label: 'ยอดนิยม', title: 'บทความยอดนิยม', icon: 'crown' },
+  { key: 'new', label: 'มาใหม่', title: 'บทความมาใหม่', icon: 'sparkles' },
+] as const satisfies readonly { key: string; label: string; title: string; icon: CategoryIconName }[];
 
 export type ArticleCollectionKey = (typeof ARTICLE_COLLECTIONS)[number]['key'];
 

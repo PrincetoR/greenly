@@ -41,7 +41,7 @@ export default async function ArticlesPage({ searchParams }: PageProps<'/article
   const shown = collection === 'popular' ? filtered : [...filtered].sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
 
   const currentHref = links.find((l) => l.active)?.href ?? links[0].href;
-  const title = current ? current.name : collection ? articleCollectionOf(collection).label : 'บทความทั้งหมด';
+  const title = current ? current.name : collection ? articleCollectionOf(collection).title : 'บทความทั้งหมด';
   const filteredAway = Boolean(q || current || collection);
 
   return (
@@ -67,7 +67,7 @@ export default async function ArticlesPage({ searchParams }: PageProps<'/article
       {shown.length === 0 ? (
         <EmptyState
           icon={<Newspaper />}
-          title={q ? `ไม่พบบทความที่ตรงกับ "${q}"` : current ? `ยังไม่มีบทความในหมวด ${current.name}` : collection ? `ยังไม่มี${articleCollectionOf(collection).label}` : 'ยังไม่มีบทความ'}
+          title={q ? `ไม่พบบทความที่ตรงกับ "${q}"` : current ? `ยังไม่มีบทความในหมวด ${current.name}` : collection ? `ยังไม่มี${articleCollectionOf(collection).title}` : 'ยังไม่มีบทความ'}
           description={filteredAway ? 'ลองดูหมวดอื่น หรือบทความทั้งหมด' : 'ติดตามสาระน่ารู้และวิธีเลือกสินค้าได้เร็ว ๆ นี้'}
           action={
             <Link href={filteredAway ? '/articles' : '/products'} className={buttonStyles()}>

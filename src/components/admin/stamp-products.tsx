@@ -208,7 +208,7 @@ function AddList({
           options={[
             { value: '', label: 'ทุกหมวดหมู่', icon: categoryOptionIcon() },
             // กลุ่มพิเศษแบบแผงข้างหน้าร้าน — เลือกแล้ว "เพิ่มทั้งหมด" = ผูกทั้งกลุ่ม (พี่ต่อ 2026-12-14)
-            ...COLLECTIONS.map((c) => ({ value: `col:${c.key}`, label: c.label, icon: categoryOptionIcon(c.icon) })),
+            ...COLLECTIONS.map((c) => ({ value: `col:${c.key}`, label: c.title, icon: categoryOptionIcon(c.icon) })),
             ...categories.map((c) => ({ value: `cat:${c.id}`, label: c.name, icon: categoryOptionIcon(c.icon) })),
           ]}
         />
@@ -270,7 +270,7 @@ export function StampProducts({
     if (!ref) return [];
     if (ref.kind === 'col') {
       const c = COLLECTIONS.find((x) => x.key === ref.key)!;
-      return [{ key, label: c.label, icon: c.icon }];
+      return [{ key, label: c.title, icon: c.icon }];
     }
     const cat = categories.find((c) => c.id === ref.id);
     return [{ key, label: cat ? `หมวด ${cat.name}` : 'หมวดที่ถูกลบไปแล้ว', icon: cat?.icon ?? 'shopping-bag' }];
@@ -343,7 +343,7 @@ export function StampProducts({
   const groupLabel = (key: string) => {
     const ref = parseGroupKey(key);
     if (!ref) return '';
-    return ref.kind === 'col' ? COLLECTIONS.find((c) => c.key === ref.key)!.label : `หมวด ${categories.find((c) => c.id === ref.id)?.name ?? ''}`;
+    return ref.kind === 'col' ? COLLECTIONS.find((c) => c.key === ref.key)!.title : `หมวด ${categories.find((c) => c.id === ref.id)?.name ?? ''}`;
   };
 
   /**
