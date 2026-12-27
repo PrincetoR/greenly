@@ -754,6 +754,19 @@ html.hero-at-top .site-header::after {
     margin-bottom: 1rem;
   }
 }
+/* หัวข้อบทความอยู่ในกล่องเนื้อหา (สินค้าบรรทัดแรกลอยระดับหัวข้อ) — หัวข้อชิดบนเสมอ · หัวข้อ→เนื้อหา 16 แม้บล็อกแรกเป็นหัวข้อย่อย
+   ตัวรองของการ์ดบรรทัดแรก (ซ่อนตามจอ) ยังนับเป็นพี่น้อง จึงต้องเขียนข้ามมันด้วย */
+.rich-text.article-text > .article-title {
+  margin-top: 0;
+}
+.rich-text.article-text > .article-title + *,
+.rich-text.article-text > .article-title + .article-product + * {
+  margin-top: 1rem;
+}
+/* ขอบบนการ์ด = ขอบบนหัวข้อ → ห่างขอบการ์ดขาวเท่า padding ขวา */
+.rich-text.article-text > .article-lead {
+  margin-top: 0;
+}
 /* การ์ดลอยยาวกว่าเนื้อหาของบทความ — ไม่ให้ล้นออกนอกการ์ดขาว */
 .rich-text.article-text {
   display: flow-root;

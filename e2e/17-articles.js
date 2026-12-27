@@ -154,6 +154,42 @@ const { BASE, launch, login, shot, ok, pick, read } = require('./lib');
       return { float: getComputedStyle(el).float, prev: el.previousElementSibling.tagName, topGap: r.top - next.top, right: body.right - r.right };
     });
     ok(place.float === 'right' && place.prev === 'H2' && Math.abs(place.topGap) < 1 && Math.abs(place.right) < 1, `การ์ดชิดขวา ขอบบนตรงย่อหน้าแรกของหัวข้อ (${JSON.stringify(place)})`);
+
+    // เคอร์เซอร์ต้นบรรทัดแรกของเนื้อหา → ตัวอ้างอิงเป็นบรรทัดแรก → หน้าร้านลอยขวาระดับหัวข้อบทความ (พี่ต่อ 2026-12-14)
+    await page.goto(`${BASE}/admin/articles/${matchaArticle.id}`);
+    await page.locator('#body').evaluate((el) => {
+      const first = el.firstElementChild;
+      const walker = document.createTreeWalker(first, NodeFilter.SHOW_TEXT);
+      const text = walker.nextNode() ?? first;
+      el.focus();
+      document.getSelection().setBaseAndExtent(text, 0, text, 0);
+    });
+    await page.waitForTimeout(100);
+    await page.getByRole('button', { name: 'อ้างอิงสินค้า' }).click();
+    await page.getByLabel('ค้นหาสินค้าที่จะอ้างอิง').fill('มัทฉะ');
+    const leadHit = page.getByRole('option', { name: /มัทฉะ/ }).nth(1);
+    await leadHit.waitFor();
+    const leadName = (await leadHit.locator('span span').first().textContent()).trim();
+    await leadHit.click();
+    ok((await page.locator('#body > [data-product]:first-child').count()) === 1, 'ตัวแก้ไข: เคอร์เซอร์ต้นบรรทัด = วางเหนือบรรทัดนั้น (เป็นบรรทัดแรก)');
+    await page.locator('form button[type=submit]', { hasText: 'บันทึกการแก้ไข' }).click();
+    await page.waitForURL('**/admin/articles?saved=1');
+
+    await page.goto(`${BASE}/articles/${encodeURIComponent(matchaArticle.slug)}`);
+    const lead = page.locator('.article-text > aside.article-lead');
+    ok((await lead.locator('h3').textContent())?.trim() === leadName, `การ์ดบรรทัดแรกเป็นสินค้าที่เลือก (${leadName})`);
+    const top = await lead.evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      const range = document.createRange();
+      range.selectNodeContents(el.parentElement.querySelector('h1'));
+      // วัดตัวหนังสือ (กล่อง h1 ยาวเต็มแถวใต้การ์ดลอยเสมอ มีแต่บรรทัดที่หดหลบ)
+      const lines = [...range.getClientRects()];
+      const h1 = { top: Math.min(...lines.map((l) => l.top)), right: Math.max(...lines.map((l) => l.right)) };
+      const box = el.parentElement.parentElement.getBoundingClientRect();
+      return { float: getComputedStyle(el).float, top: Math.round(r.top - box.top), right: Math.round(box.right - r.right), h1Top: Math.round(h1.top - r.top), h1Right: Math.round(r.left - h1.right) };
+    });
+    ok(top.float === 'right' && top.top === top.right && top.top >= 20 && top.h1Top >= 0 && top.h1Top <= 12 && top.h1Right > 0, `การ์ดลอยขวาระดับหัวข้อ ห่างบนเท่าห่างขวา (${JSON.stringify(top)})`);
+    ok((await page.locator('.article-text > aside.article-product:visible').count()) === 2, 'การ์ดที่เห็น = บรรทัดแรก 1 + ใต้หัวข้อย่อย 1 (ตัวมือถือซ่อน)');
   } catch (e) {
     console.log('💥', e.message);
     process.exitCode = 1;

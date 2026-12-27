@@ -1,4 +1,4 @@
-import { createElement } from 'react';
+import { createElement, type ReactNode } from 'react';
 import { articleBodyHtml } from '@/lib/article-body';
 import { articleProductIds, splitArticleBlocks } from '@/lib/article-blocks';
 import { sanitizeRichText } from '@/lib/rich-text';
@@ -14,21 +14,31 @@ import { PromoProductCard } from './promo-product-card';
  * สินค้าที่อ้างอิงในบทความ (พี่ต่อ 2026-12-14): ตัวอ้างอิงในเนื้อหา → การ์ดสินค้าชิดขวา ข้อความไหลอ้อม (float · จอ sm+)
  * วางใต้หัวข้อย่อย = การ์ดเริ่มระดับเดียวกับย่อหน้าแรกของหัวข้อ · ทุกบล็อกเป็นลูกตรงของ .article-text (กติการะยะเดิมใช้ได้)
  * สินค้าที่ปิดขาย/ถูกลบ = ไม่แสดงอะไร
+ *
+ * หัวข้อบทความ (h1) อยู่ในกล่องเดียวกับเนื้อหา: สินค้าที่วางเป็นบรรทัดแรกของเนื้อหาขึ้นไปลอยขวาระดับหัวข้อ
+ * ขอบบนการ์ดห่างขอบการ์ดขาวเท่าขอบขวา (พี่ต่อ 2026-12-14) — มือถือการ์ดไม่ลอย จึงยังอยู่ใต้หัวข้อตามเดิม
+ * (วาดสองที่ ซ่อนตามจอ — การ์ดลอยต้องมาก่อนหัวข้อใน DOM แต่มือถืออ่านหัวข้อก่อน)
  */
-export async function ArticleBody({ body, ctx }: { body: string; ctx: PromotionContext }) {
+export async function ArticleBody({ body, ctx, heading }: { body: string; ctx: PromotionContext; heading: ReactNode }) {
   const html = sanitizeRichText(articleBodyHtml(body));
   const ids = articleProductIds(html);
   const products = new Map((ids.length ? await listProductCards({ ids }) : []).map((p) => [p.id, p]));
+  const blocks = splitArticleBlocks(html);
+  const first = blocks[0]?.kind === 'product' ? products.get(blocks[0].id) : undefined;
+  const card = (p: NonNullable<typeof first>, key: string | number, className = '') => (
+    <aside key={key} aria-label={`สินค้าที่อ้างอิง: ${p.name}`} className={`article-product ${className}`.trim()}>
+      <PromoProductCard product={p} ctx={ctx} />
+    </aside>
+  );
   return (
     <div className="rich-text article-text selectable text-base leading-7">
-      {splitArticleBlocks(html).map((b, i) => {
+      {first && card(first, 'lead', 'article-lead max-sm:hidden')}
+      {heading}
+      {first && card(first, 'lead-m', 'sm:hidden')}
+      {(first ? blocks.slice(1) : blocks).map((b, i) => {
         if (b.kind === 'product') {
           const p = products.get(b.id);
-          return p ? (
-            <aside key={i} aria-label={`สินค้าที่อ้างอิง: ${p.name}`} className="article-product">
-              <PromoProductCard product={p} ctx={ctx} />
-            </aside>
-          ) : null;
+          return p ? card(p, i) : null;
         }
         if (b.kind === 'raw') return <div key={i} dangerouslySetInnerHTML={{ __html: b.html }} />;
         return createElement(b.tag, { key: i, dangerouslySetInnerHTML: { __html: b.inner } });

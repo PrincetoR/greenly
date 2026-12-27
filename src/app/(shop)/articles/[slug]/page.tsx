@@ -62,10 +62,11 @@ export default async function ArticlePage({ params }: PageProps<'/articles/[slug
           <article className="overflow-hidden rounded-card border border-line bg-surface">
             {article.cover && <ArticleCover src={article.cover} alt={article.title} priority />}
             <div className="p-5 sm:p-8">
-              <h1 className="text-2xl leading-10 font-bold sm:text-3xl sm:leading-12">{article.title}</h1>
-              <div className="mt-4">
-                <ArticleBody body={article.body} ctx={ctx} />
-              </div>
+              <ArticleBody
+                body={article.body}
+                ctx={ctx}
+                heading={<h1 className="article-title text-2xl leading-10 font-bold sm:text-3xl sm:leading-12">{article.title}</h1>}
+              />
               {/* วันที่ · ผู้เขียน ไว้ท้ายสุดของบทความ (พี่ต่อ 2026-12-14) */}
               <p className="mt-8 border-t border-line pt-4 text-sm text-muted">
                 {formatDate(article.publishedAt)}

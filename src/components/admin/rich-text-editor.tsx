@@ -142,9 +142,18 @@ export function RichTextEditor({
     chip.dataset.product = hit.id;
     chip.dataset.name = hit.name;
     chip.contentEditable = 'false';
-    let block: Node | null = range.current?.startContainer ?? null;
+    const r = range.current;
+    let block: Node | null = r?.startContainer ?? null;
     while (block && block.parentNode !== el) block = block.parentNode;
-    if (block) el.insertBefore(chip, block.nextSibling);
+    // เคอร์เซอร์อยู่ต้นบรรทัด = วางเหนือบรรทัดนั้น (ทางเดียวที่ใส่สินค้าเป็นบรรทัดแรกของเนื้อหาได้ → หน้าร้านลอยระดับหัวข้อ)
+    let atStart = false;
+    if (r && block && r.collapsed && block.textContent?.trim()) {
+      const before = document.createRange();
+      before.setStart(block, 0);
+      before.setEnd(r.startContainer, r.startOffset);
+      atStart = before.toString() === '' && !before.cloneContents().querySelector('img');
+    }
+    if (block) el.insertBefore(chip, atStart ? block : block.nextSibling);
     else el.appendChild(chip);
     // การ์ดเป็นบล็อกสุดท้าย = เว้นย่อหน้าว่างไว้ให้พิมพ์ต่อได้
     if (!chip.nextSibling) {
