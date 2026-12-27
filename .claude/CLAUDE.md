@@ -26,6 +26,7 @@ npm run db:migrate  # ใช้ migration กับ DATABASE_URL
 npm run seed        # รีเซ็ตข้อมูลสาธิต (โปร 8 · ออเดอร์ย้อนหลัง 24 เดือนจากสินค้าจริง · โฆษณา · บทความ · ผู้ใช้ · ตั้งค่า · สติกเกอร์) **ไม่แตะหมวด/สินค้า** (สินค้ามาจาก giffarine:import เท่านั้น) · ร้านยังไม่มีสินค้า = ได้แค่โปรทั้งร้าน ไม่มีออเดอร์ · DB ไม่ใช่ localhost ต้อง `-- --yes-wipe-remote`
                     # ข้อมูลสาธิตอยู่ `scripts/demo-data.ts` (ใช้ร่วมกับ e2e fixture) · โปรอ้างหมวดด้วยชื่อหมวด Giffarine (เครื่องดื่ม · อาหารและขนม · อาหารเสริม · สมุนไพร) + สินค้ามัทฉะในหมวดเครื่องดื่ม
 npm run seed:clean  # เหมือน seed แต่ orders ว่าง (e2e ไม่ใช้แล้ว)
+npm run articles:demo  # แทนบทความของร้านด้วยบทความสาธิต (scripts/demo-articles.ts) คงบทความลูกค้า · ค่าเริ่มต้นแค่แสดงรายการ `-- --apply` เขียนจริง · เว็บจริง: พี่ต่อ `read -rs DATABASE_URL && export DATABASE_URL` เอง (ปกอยู่ public/seed ต้อง deploy ก่อน)
 npm run admin:create  # ADMIN_PASSWORD='…' npm run admin:create -- <username> "<ชื่อ>" (สร้าง/รีเซ็ต admin — production ไม่มีบัญชีสาธิต)
 npm run db:import-json -- ./data  # นำเข้าไฟล์ JSON สมัย prototype (แก้ /uploads/seed/ → /seed/ ให้เอง)
 npm run e2e         # Playwright + Chrome ในเครื่อง (channel chrome) · ต้องมี dev server ที่ **OPEN_ADMIN=false** (run-all เช็คแล้วไม่ยอมรัน) · BASE=... เปลี่ยน port ได้ · `npm run e2e -- 05 11` เฉพาะไฟล์
