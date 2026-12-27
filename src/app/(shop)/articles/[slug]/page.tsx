@@ -65,12 +65,14 @@ export default async function ArticlePage({ params }: PageProps<'/articles/[slug
               <ArticleBody
                 body={article.body}
                 ctx={ctx}
+                refId={article.authorKey ? article.id : undefined}
                 heading={<h1 className="article-title text-2xl leading-10 font-bold sm:text-3xl sm:leading-12">{article.title}</h1>}
               />
               {/* วันที่ · ผู้เขียน ไว้ท้ายสุดของบทความ (พี่ต่อ 2026-12-14) */}
               <p className="mt-8 border-t border-line pt-4 text-sm text-muted">
                 {formatDate(article.publishedAt)}
                 {article.author && ` · โดย ${article.author}`}
+                {article.authorKey && ' · ลูกค้าที่ซื้อสินค้านี้'}
               </p>
             </div>
           </article>

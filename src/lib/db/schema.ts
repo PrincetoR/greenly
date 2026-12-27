@@ -18,6 +18,8 @@ import type {
   StampGroups,
   StickerDesign,
   Shipment,
+  OrderReferral,
+  ArticleCoverDesign,
   OrderStatus,
   PaymentMethod,
   DiscountMode,
@@ -131,6 +133,10 @@ export const orders = pgTable(
     shipment: jsonb('shipment').$type<Shipment | null>(),
     history: jsonb('history').$type<OrderEvent[]>().notNull().default([]),
     note: text('note').notNull().default(''),
+    /** เครดิตที่ลูกค้าใช้ลดในออเดอร์นี้ (สตางค์) — ยอดคงเหลือคิดจาก orders ทุกครั้ง (ยกเลิก = คืนเอง) แบบเดียวกับสิทธิ์โปร */
+    creditUsed: integer('credit_used').notNull().default(0),
+    /** เครดิตที่ผู้เขียนบทความได้จากออเดอร์นี้ — ได้จริงเมื่อออเดอร์สำเร็จ (done) */
+    referrals: jsonb('referrals').$type<OrderReferral[]>().notNull().default([]),
     createdAt: ts('created_at').notNull().defaultNow(),
     updatedAt: ts('updated_at').notNull().defaultNow(),
   },
@@ -177,6 +183,8 @@ export const carts = pgTable('carts', {
   guestId: text('guest_id').primaryKey(),
   items: jsonb('items').$type<{ productId: string; qty: number }[]>().notNull().default([]),
   couponCode: text('coupon_code'),
+  /** สินค้าที่ใส่ตะกร้าจากบทความของลูกค้า: productId → บทความ (ผู้เขียนได้เครดิตเมื่อสั่งซื้อสำเร็จ) */
+  refs: jsonb('refs').$type<Record<string, { articleId: string; at: string }>>().notNull().default({}),
   updatedAt: ts('updated_at').notNull().defaultNow(),
 });
 
@@ -204,12 +212,38 @@ export const articles = pgTable(
     categoryId: text('category_id'),
     featured: boolean('featured').notNull().default(false),
     views: integer('views').notNull().default(0),
+    /** บทความที่ลูกค้าเขียน: เลขลูกค้า (เบอร์โทรตัวเลขล้วน) · null = บทความของร้าน */
+    authorKey: text('author_key'),
+    /** สินค้าที่ลูกค้าเขียนถึง (ลูกค้าเปลี่ยนไม่ได้) */
+    productId: text('product_id'),
+    /** ค่าที่ใช้วาดภาพปก (พื้นหลัง/ข้อความ) ให้ลูกค้ากลับมาแก้ได้ */
+    coverDesign: jsonb('cover_design').$type<ArticleCoverDesign | null>(),
     published: boolean('published').notNull().default(false),
     publishedAt: ts('published_at').notNull(),
     createdAt: ts('created_at').notNull().defaultNow(),
     updatedAt: ts('updated_at').notNull().defaultNow(),
   },
-  (t) => [index('articles_published_idx').on(t.publishedAt)],
+  (t) => [index('articles_published_idx').on(t.publishedAt), index('articles_author_idx').on(t.authorKey)],
+);
+
+/** รีวิวจากผู้ซื้อ — 1 รีวิวต่อสินค้าต่อออเดอร์ที่สำเร็จ · ขึ้นหน้าร้านทันที ร้านซ่อนได้ */
+export const reviews = pgTable(
+  'reviews',
+  {
+    id: text('id').primaryKey(),
+    productId: text('product_id').notNull(),
+    orderId: text('order_id').notNull(),
+    customerKey: text('customer_key').notNull(),
+    /** ชื่อที่แสดง (ย่อจากชื่อในออเดอร์) */
+    name: text('name').notNull(),
+    rating: integer('rating').notNull(),
+    body: text('body').notNull().default(''),
+    images: jsonb('images').$type<string[]>().notNull().default([]),
+    hidden: boolean('hidden').notNull().default(false),
+    createdAt: ts('created_at').notNull().defaultNow(),
+    updatedAt: ts('updated_at').notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex('reviews_order_product_idx').on(t.orderId, t.productId), index('reviews_product_idx').on(t.productId, t.createdAt)],
 );
 
 /** เอกสารเดี่ยวที่มีชิ้นเดียวทั้งร้าน (settings · homepage) — แก้ทั้งก้อนผ่าน SELECT … FOR UPDATE */

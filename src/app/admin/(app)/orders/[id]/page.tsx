@@ -115,7 +115,16 @@ export default async function OrderDetailPage({ params, searchParams }: PageProp
               <div className="flex justify-between"><dt className="text-muted">ยอดสินค้า</dt><dd>{formatBaht(order.subtotal)}</dd></div>
               <div className="flex justify-between"><dt className="text-muted">ส่วนลด{order.couponCode && ` (คูปอง ${order.couponCode})`}</dt><dd className="text-accent">-{formatBaht(order.discountTotal)}</dd></div>
               <div className="flex justify-between"><dt className="text-muted">ค่าจัดส่ง</dt><dd>{order.shippingFee === 0 ? 'ฟรี' : formatBaht(order.shippingFee)}</dd></div>
+              {(order.creditUsed ?? 0) > 0 && (
+                <div className="flex justify-between"><dt className="text-muted">ลูกค้าใช้เครดิต</dt><dd className="text-accent">-{formatBaht(order.creditUsed ?? 0)}</dd></div>
+              )}
               <div className="flex justify-between border-t border-line pt-2 text-base font-bold"><dt>ยอดชำระ</dt><dd>{formatBaht(order.total)}</dd></div>
+              {(order.referrals ?? []).length > 0 && (
+                // ซื้อผ่านบทความลูกค้า — ผู้เขียนได้เครดิตเมื่อออเดอร์นี้สำเร็จ
+                <p className="pt-1 text-xs text-muted">
+                  เครดิตผู้เขียนบทความ {formatBaht((order.referrals ?? []).reduce((s, r) => s + r.amount, 0))} · ได้เมื่อสถานะ &quot;สำเร็จ&quot;
+                </p>
+              )}
             </dl>
           </Card>
 

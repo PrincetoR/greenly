@@ -48,6 +48,15 @@ export function SettingsForm({ settings }: { settings: Settings }) {
       </Card>
 
       <Card>
+        <CardHeader title="เครดิตจากบทความลูกค้า" />
+        <div className="grid gap-4 p-5 sm:grid-cols-3">
+          <Field label="เครดิตที่ผู้เขียนได้ (% ของราคาสินค้า)" htmlFor="articleRate" error={errors.articleRate} hint="ได้เมื่อคำสั่งซื้อจากบทความสำเร็จ · 0 = ปิด">
+            <input id="articleRate" name="articleRate" inputMode="decimal" defaultValue={v.articleRate ?? String(settings.credit.articleRate)} />
+          </Field>
+        </div>
+      </Card>
+
+      <Card>
         <CardHeader title="ช่องทางติดต่อ" description="แสดงที่ footer ของหน้าร้าน" />
         <div className="grid gap-4 p-5 sm:grid-cols-3">
           <Field label="โทรศัพท์" htmlFor="phone" error={errors.phone}>

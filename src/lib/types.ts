@@ -365,8 +365,27 @@ export interface Order {
   shipment: Shipment | null;
   history: OrderEvent[];
   note: string;
+  /** เครดิตที่ใช้ลดในออเดอร์นี้ (สตางค์) — total หักแล้ว · ไม่มี = 0 (ออเดอร์เก่า/สคริปต์) */
+  creditUsed?: number;
+  /** เครดิตที่ผู้เขียนบทความได้จากออเดอร์นี้ — ได้จริงเมื่อออเดอร์สำเร็จ ยกเลิก = ไม่ได้ */
+  referrals?: OrderReferral[];
   createdAt: string;
   updatedAt: string;
+}
+
+/** ซื้อสินค้าผ่านบทความของลูกค้าอีกคน → ผู้เขียนได้เครดิต % ของยอดสินค้านั้น (ตั้งค่าร้าน) */
+export interface OrderReferral {
+  articleId: string;
+  /** เลขลูกค้าของผู้เขียน (เบอร์โทรตัวเลขล้วน) */
+  authorKey: string;
+  productId: string;
+  /** สตางค์ */
+  amount: number;
+}
+
+export interface CreditSettings {
+  /** % ของยอดสินค้า (หลังส่วนลด) ที่ผู้เขียนบทความได้เป็นเครดิต · 0 = ปิด */
+  articleRate: number;
 }
 
 export interface Settings {
@@ -383,6 +402,7 @@ export interface Settings {
   dashboard: DashboardRanks;
   payments: PaymentSettings;
   shipping: ShippingSettings;
+  credit: CreditSettings;
 }
 
 export interface PaymentSettings {
@@ -505,10 +525,42 @@ export interface Article {
   featured: boolean;
   /** จำนวนครั้งที่เปิดอ่าน (นับครั้งเดียวต่อแท็บ) — ใช้จัด "บทความยอดนิยม" */
   views: number;
+  /** บทความของลูกค้า: เลขลูกค้าผู้เขียน · ไม่มี = บทความของร้าน */
+  authorKey?: string | null;
+  /** สินค้าที่ลูกค้าเขียนถึง — ลอยขวาระดับหัวข้อ ลูกค้าเปลี่ยน/เพิ่ม/ลบไม่ได้ */
+  productId?: string | null;
+  /** ค่าที่ใช้วาดภาพปก (บทความลูกค้า) */
+  coverDesign?: ArticleCoverDesign | null;
   /** false = ฉบับร่าง ไม่ขึ้นหน้าร้าน */
   published: boolean;
   /** เวลาที่ให้ขึ้นหน้าร้าน — อนาคต = ตั้งเวลาไว้ ยังไม่แสดง (กติกาเดียวกับโปรโมชัน) */
   publishedAt: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** ภาพปกบทความลูกค้า: วาดจากพื้นหลัง + ข้อความ (โทนสีเลือกเองจากหมวดสินค้า) */
+/** ลายพื้นหลังของภาพที่วาดเอง (ภาพโฆษณา · ปกบทความลูกค้า) — รายการ/ชื่อไทยอยู่ที่ AD_BACKGROUNDS ใน lib/ad-designs.ts */
+export type AdBackground = 'sea' | 'plain' | 'arch' | 'split' | 'dots' | 'stripes' | 'grid' | 'checker' | 'waves' | 'sunburst' | 'blob' | 'leaves' | 'confetti' | 'sparkle';
+
+export interface ArticleCoverDesign {
+  background: AdBackground;
+  headline: string;
+  sub: string;
+}
+
+/** รีวิวจากผู้ซื้อ (ออเดอร์สำเร็จแล้ว) */
+export interface Review {
+  id: string;
+  productId: string;
+  orderId: string;
+  customerKey: string;
+  name: string;
+  /** 1–5 */
+  rating: number;
+  body: string;
+  images: string[];
+  hidden: boolean;
   createdAt: string;
   updatedAt: string;
 }

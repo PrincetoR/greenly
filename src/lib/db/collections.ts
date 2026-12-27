@@ -1,5 +1,5 @@
 import { asc, sql } from 'drizzle-orm';
-import type { Article, Category, Order, Payment, Product, Promotion, Stamp, User } from '@/lib/types';
+import type { Article, Category, Order, Payment, Product, Promotion, Review, Stamp, User } from '@/lib/types';
 import type { CartRecord } from './carts';
 import { db } from './client';
 import * as m from './mappers';
@@ -21,6 +21,7 @@ export interface Collections {
   orders: Order[];
   payments: Payment[];
   articles: Article[];
+  reviews: Review[];
   /** guestId → ตะกร้า */
   carts: Record<string, CartRecord>;
   /** guestId → productId ตามลำดับที่กด */
@@ -29,7 +30,7 @@ export interface Collections {
   homepage: unknown;
 }
 export type CollectionName = keyof Collections;
-export const COLLECTION_NAMES: CollectionName[] = ['users', 'categories', 'products', 'stamps', 'promotions', 'orders', 'payments', 'articles', 'carts', 'wishlists', 'settings', 'homepage'];
+export const COLLECTION_NAMES: CollectionName[] = ['users', 'categories', 'products', 'stamps', 'promotions', 'orders', 'payments', 'articles', 'reviews', 'carts', 'wishlists', 'settings', 'homepage'];
 export const isCollectionName = (v: string): v is CollectionName => (COLLECTION_NAMES as string[]).includes(v);
 
 
@@ -53,9 +54,11 @@ export async function exportCollection<K extends CollectionName>(name: K): Promi
         return (await d.select().from(s.payments).orderBy(asc(s.payments.createdAt))).map(m.toPayment);
       case 'articles':
         return (await d.select().from(s.articles).orderBy(asc(s.articles.createdAt))).map(m.toArticle);
+      case 'reviews':
+        return (await d.select().from(s.reviews).orderBy(asc(s.reviews.createdAt))).map(m.toReview);
       case 'carts': {
         const rows = await d.select().from(s.carts);
-        return Object.fromEntries(rows.map((r) => [r.guestId, { items: r.items, couponCode: r.couponCode ?? null, updatedAt: r.updatedAt.toISOString() }]));
+        return Object.fromEntries(rows.map((r) => [r.guestId, { items: r.items, couponCode: r.couponCode ?? null, refs: r.refs ?? {}, updatedAt: r.updatedAt.toISOString() }]));
       }
       case 'wishlists': {
         const rows = await d.select().from(s.wishlistItems).orderBy(asc(s.wishlistItems.createdAt));
@@ -131,12 +134,18 @@ export async function replaceCollection<K extends CollectionName>(name: K, value
         await chunked((value as Article[]).map(m.fromArticle), (p) => tx.insert(s.articles).values(p));
         break;
       }
+      case 'reviews': {
+        await tx.delete(s.reviews);
+        await chunked(((value as Review[] | undefined) ?? []).map(m.fromReview), (p) => tx.insert(s.reviews).values(p));
+        break;
+      }
       case 'carts': {
         await tx.delete(s.carts);
         const rows = Object.entries(value as Record<string, CartRecord>).map(([guestId, c]) => ({
           guestId,
           items: c.items,
           couponCode: c.couponCode ?? null,
+          refs: c.refs ?? {},
           updatedAt: c.updatedAt ? new Date(c.updatedAt) : new Date(),
         }));
         await chunked(rows, (p) => tx.insert(s.carts).values(p));

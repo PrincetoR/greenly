@@ -15,6 +15,7 @@ export function QuickAddButton({
   soldOut,
   size = 'card',
   inCart = false,
+  refId,
 }: {
   productId: string;
   soldOut: boolean;
@@ -22,6 +23,8 @@ export function QuickAddButton({
   size?: 'card' | 'bar';
   /** มีสินค้านี้ในตะกร้าแล้ว (size bar — บอกใน title เท่านั้น ไม่เปลี่ยนสี) */
   inCart?: boolean;
+  /** id บทความลูกค้าที่พามา (การ์ดในบทความ/หน้าสินค้าที่เปิดจากบทความ) — ผู้เขียนได้เครดิต */
+  refId?: string;
 }) {
   const [pending, start] = useTransition();
   // idle → sent (รถเข็นวิ่งออก ถูกตามเข้ามา) → back (ถูกหาย รถเข็นวิ่งกลับเข้ามา) · idle แยกไว้ไม่ให้เล่นตอนเปิดหน้า
@@ -56,6 +59,7 @@ export function QuickAddButton({
     <form action={submit} className="relative">
       <input type="hidden" name="productId" value={productId} />
       <input type="hidden" name="qty" value="1" />
+      {refId && <input type="hidden" name="ref" value={refId} />}
       <button
         type="submit"
         aria-label={label}

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { AD_BADGE_STYLES, AD_KINDS, AD_MAX_PRODUCTS, adSize, badgeParts, buildAdPrompt, couponParts, parseHeadline } from './ad-designs';
+import { AD_BACKGROUNDS, AD_BADGE_STYLES, AD_KINDS, AD_MAX_PRODUCTS, adSize, badgeParts, buildAdPrompt, couponParts, parseHeadline, type AdBackground } from './ad-designs';
 import { adTone } from './theme';
 
 test('parseHeadline: คั่นบรรทัดด้วย / สูงสุด 2 บรรทัด · *คำ* = เน้นสี', () => {
@@ -55,14 +55,15 @@ test('buildAdPrompt: สไลด์บอกกรอบปลอดภัย �
 });
 
 test('buildAdPrompt: พื้นหลังแต่ละแบบบรรยายต่างกัน · ไม่ระบุ = น้ำทะเลแบบชุดเดิม', () => {
-  const one = (background?: 'sea' | 'plain' | 'arch' | 'split' | 'dots') => buildAdPrompt({ ...base, kind: 'slide', background, products: [] });
+  const one = (background?: AdBackground) => buildAdPrompt({ ...base, kind: 'slide', background, products: [] });
   assert.equal(one(), one('sea'));
   assert.match(one('sea'), /คลื่นโค้งสองชั้น/);
   assert.match(one('arch'), /ซุ้มโค้ง/);
   assert.match(one('split'), /เส้นเฉียง/);
   assert.match(one('dots'), /ลายจุด/);
   assert.match(one('plain'), /พื้นเรียบ/);
-  assert.equal(new Set(['sea', 'plain', 'arch', 'split', 'dots'].map((b) => one(b as 'sea'))).size, 5);
+  // ทุกลายบรรยายไม่ซ้ำกัน (ลายใหม่ลืมเพิ่มคำบรรยาย = ตกไปใช้ของน้ำทะเล)
+  assert.equal(new Set(AD_BACKGROUNDS.map((b) => one(b.value))).size, AD_BACKGROUNDS.length);
 });
 
 test('ทุกชนิดใช้สินค้าได้สูงสุด 5 ชิ้น เท่าที่เลือกได้ (ไม่มีตัวสำรอง)', () => {

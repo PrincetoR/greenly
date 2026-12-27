@@ -1,5 +1,5 @@
 import 'server-only';
-import { and, desc, eq, ilike, lte, or, sql, type SQL } from 'drizzle-orm';
+import { and, desc, eq, ilike, inArray, lte, or, sql, type SQL } from 'drizzle-orm';
 import type { Article } from '@/lib/types';
 import { db } from './client';
 import { newId, nowIso } from './ids';
@@ -58,4 +58,26 @@ export async function countArticleView(id: string, now: Date = new Date()): Prom
     .update(articles)
     .set({ views: sql`${articles.views} + 1` })
     .where(and(eq(articles.id, id), eq(articles.published, true), lte(articles.publishedAt, now)));
+}
+
+/** บทความของลูกค้า (เลขลูกค้าใดก็ได้ในชุด) ใหม่สุดก่อน — หน้าโปรไฟล์ */
+export async function listCustomerArticles(keys: string[]): Promise<Article[]> {
+  if (!keys.length) return [];
+  const rows = await db().select().from(articles).where(inArray(articles.authorKey, keys)).orderBy(desc(articles.updatedAt));
+  return rows.map(toArticle);
+}
+
+/** บทความลูกค้าหลายบทความ (ตรวจตะกร้าที่ใส่ของจากบทความตอนสั่งซื้อ) */
+export async function findArticlesByIds(ids: string[]): Promise<Article[]> {
+  if (!ids.length) return [];
+  return (await db().select().from(articles).where(inArray(articles.id, ids))).map(toArticle);
+}
+
+/** URL จากหัวข้อ — ซ้ำต่อเลขท้าย (-2 -3) · id = บทความที่กำลังแก้ (slug เดิมของตัวเองไม่นับว่าซ้ำ) */
+export async function uniqueArticleSlug(base: string, id: string): Promise<string> {
+  for (let n = 1; ; n++) {
+    const slug = n === 1 ? base : `${base}-${n}`;
+    const dup = await findArticleBySlug(slug);
+    if (!dup || dup.id === id) return slug;
+  }
 }

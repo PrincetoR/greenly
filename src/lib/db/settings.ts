@@ -17,6 +17,7 @@ export const DEFAULT_SETTINGS: Settings = {
     cod: { enabled: true, fee: 0 },
   },
   shipping: { senderName: '', senderPhone: '', senderAddress: '', carriers: ['kerry', 'flash', 'jt', 'thaipost'], defaultCarrier: 'kerry' },
+  credit: { articleRate: 5 },
 };
 
 export async function getSettings(): Promise<Settings> {
@@ -38,6 +39,7 @@ function merge(...layers: Partial<Settings>[]): Settings {
       cod: Object.assign({}, d.payments.cod, ...layers.map((l) => l.payments?.cod)),
     },
     shipping: Object.assign({}, d.shipping, ...layers.map((l) => l.shipping)),
+    credit: Object.assign({}, d.credit, ...layers.map((l) => l.credit)),
   };
 }
 

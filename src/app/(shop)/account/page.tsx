@@ -1,5 +1,13 @@
 import Link from 'next/link';
-import { Heart, LayoutDashboard, LogOut, Package, ShoppingCart } from 'lucide-react';
+import { Coins, Heart, LayoutDashboard, LogOut, Package, PenLine, ShoppingCart, Star } from 'lucide-react';
+import { customerKeysOf, purchasedItems } from '@/lib/customer';
+import { creditSummary } from '@/lib/db/credits';
+import { reviewsForOrders } from '@/lib/db/reviews';
+import { listCustomerArticles, isVisible } from '@/lib/db/articles';
+import { getSettings } from '@/lib/db/settings';
+import { ProductImage } from '@/components/product-image';
+import { Badge } from '@/components/ui/badge';
+import { Alert } from '@/components/ui/alert';
 import { readGuestId } from '@/lib/guest';
 import { getSession } from '@/lib/auth/session';
 import { ROLE_LABEL, isStaffRole } from '@/lib/auth/roles';
@@ -29,7 +37,16 @@ export default async function AccountPage({ searchParams }: PageProps<'/account'
   const [guestId, session, sp] = await Promise.all([readGuestId(), getSession(), searchParams]);
   const [orders, wishlist, cart] = await Promise.all([guestId ? listOrdersByGuest(guestId) : [], readMyWishlist(), readCart()]);
   const latest = orders[0];
-  const spent = orders.filter((o) => o.status !== 'cancelled').reduce((s, o) => s + o.total, 0);
+  // รีวิว/บทความ/เครดิต (พี่ต่อ 2026-12-27) — สินค้าจากออเดอร์ที่ได้รับแล้วบนเครื่องนี้ · สินค้าซ้ำหลายออเดอร์เหลือแถวล่าสุด
+  const keys = customerKeysOf(orders);
+  const items = purchasedItems(orders).filter((it, i, all) => all.findIndex((x) => x.productId === it.productId) === i);
+  const [myReviews, myArticles, credits, settings] = await Promise.all([
+    reviewsForOrders([...new Set(items.map((i) => i.orderId))]),
+    listCustomerArticles(keys),
+    Promise.all(keys.map(creditSummary)),
+    getSettings(),
+  ]);
+  const credit = credits.reduce((a, c) => ({ balance: a.balance + c.balance, pending: a.pending + c.pending }), { balance: 0, pending: 0 });
   const staff = isStaffRole(session?.role);
   const name = session ? session.user.name : latest ? latest.customer.name : 'ลูกค้าทั่วไป';
   const sub = session
@@ -40,11 +57,50 @@ export default async function AccountPage({ searchParams }: PageProps<'/account'
     <div className="mx-auto max-w-3xl px-4 pt-4 pb-8">
       {/* ?login=1 (จากแถบสถานะ "เข้าสู่ระบบ") = เปิดบาน login ทันที */}
       <AccountPanel name={name} sub={sub} guest={!session} demo={isDemo()} initialOpen={sp.login === '1'}>
-      <div className="mt-4 grid gap-3 sm:grid-cols-3">
-        <Stat href="/orders" Icon={Package} label="ประวัติการสั่งซื้อ" value={`${orders.length} รายการ`} sub={spent > 0 ? `ยอดรวม ${formatBaht(spent)}` : undefined} />
+      {sp.article === 'sent' && <Alert tone="ok" className="mt-4">ส่งบทความแล้ว — ร้านจะตรวจและเผยแพร่ให้เร็ว ๆ นี้</Alert>}
+      <div className={keys.length ? 'mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4' : 'mt-4 grid gap-3 sm:grid-cols-3'}>
+        <Stat href="/orders" Icon={Package} label="ประวัติการสั่งซื้อ" value={`${orders.length} รายการ`} />
         <Stat href="/wishlist" Icon={Heart} label="รายการโปรด" value={`${wishlist.length} รายการ`} />
         <Stat href="/cart" Icon={ShoppingCart} label="ตะกร้า" value={`${cartCount(cart)} ชิ้น`} />
+        {keys.length > 0 && <Stat href="/account/credits" Icon={Coins} label="เครดิต" value={formatBaht(credit.balance)} sub={credit.pending > 0 ? `รอรับ ${formatBaht(credit.pending)}` : undefined} />}
       </div>
+
+      {items.length > 0 && (
+        <Card className="mt-3">
+          <CardHeader
+            title="รีวิวและบทความ"
+            description={`สินค้าที่ได้รับแล้ว — ให้ดาวและรีวิว หรือเขียนบทความเล่าประสบการณ์${settings.credit.articleRate > 0 ? ` · มีคนซื้อผ่านบทความของคุณ รับเครดิต ${settings.credit.articleRate}% ไว้ลดครั้งถัดไป` : ''}`}
+          />
+          <ul className="divide-y divide-line px-5 pb-2">
+            {items.map((it) => {
+              const review = myReviews.find((r) => r.orderId === it.orderId && r.productId === it.productId);
+              const article = myArticles.find((a) => a.productId === it.productId);
+              return (
+                <li key={`${it.orderId}-${it.productId}`} className="flex flex-wrap items-center gap-3 py-3 text-sm">
+                  <ProductImage src={it.image} alt="" size="thumb" className="size-12 rounded-md" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate leading-6" title={it.name}>{it.name}</span>
+                    <span className="flex flex-wrap items-center gap-2 text-xs text-muted">
+                      {review ? `รีวิวแล้ว ${review.rating} ดาว` : `ได้รับเมื่อ ${formatDate(it.doneAt)}`}
+                      {article && <Badge tone={isVisible(article) ? 'ok' : 'warn'}>{isVisible(article) ? 'บทความเผยแพร่แล้ว' : 'บทความรออนุมัติ'}</Badge>}
+                    </span>
+                  </span>
+                  <span className="flex gap-2">
+                    <Link href={`/account/review/${it.orderNo}/${it.productId}`} className={buttonStyles({ variant: 'secondary', size: 'sm' })}>
+                      <Star className="size-3.5" aria-hidden />
+                      {review ? 'แก้รีวิว' : 'รีวิว'}
+                    </Link>
+                    <Link href={article ? `/account/articles/${article.id}` : `/account/articles/new?order=${it.orderId}&product=${it.productId}`} className={buttonStyles({ variant: 'secondary', size: 'sm' })}>
+                      <PenLine className="size-3.5" aria-hidden />
+                      {article ? 'แก้บทความ' : 'เขียนบทความ'}
+                    </Link>
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </Card>
+      )}
 
       {latest && (
         <Card className="mt-3">

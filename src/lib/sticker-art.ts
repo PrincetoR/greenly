@@ -1,7 +1,7 @@
 import { stickerBlocks, stickerPalette, stickerSegments, type StickerBlock } from './assistant';
 import { isStickerStyle } from './sticker-styles';
 import { MEDIA_COLOR_TOKENS, type MediaKey, type MediaTone, type ThemeColors } from './theme';
-import { stampsForProduct, type StampGroupMembers } from './stamps';
+import { stampsForProduct, withoutOverlaps, type StampGroupMembers } from './stamps';
 import type { Stamp, StickerDesign, StickerStyle } from './types';
 
 /**
@@ -66,13 +66,17 @@ export function mixWhite(hex: string, t: number): string | null {
 /** สติกเกอร์ที่พร้อมวาด — แบบออกแบบในระบบมี `art` (ข้อความ/สีคิดแล้วต่อสินค้า) · แบบรูปใช้ `image` */
 export type ShownStamp = Stamp & { art?: StickerArt };
 
-/** สติกเกอร์ของสินค้าหนึ่งตัวพร้อมวาด — แบบที่ต้องใช้อันดับแต่สินค้าไม่ติดอันดับถูกตัดออก */
+/**
+ * สติกเกอร์ของสินค้าหนึ่งตัวพร้อมวาด — แบบที่ต้องใช้อันดับแต่สินค้าไม่ติดอันดับถูกตัดออก
+ * ตัวที่ทับกันเหลือตัวลำดับบนสุด (คัดหลังตัดตัวที่วาดไม่ได้ — ตัวที่ไม่ขึ้นไม่ไปบังตัวลำดับถัดไป)
+ */
 export function resolveStamps(product: Parameters<typeof stampsForProduct>[0], all: Stamp[], theme: ThemeColors, members: StampGroupMembers): ShownStamp[] {
-  return stampsForProduct(product, all, members).flatMap((s): ShownStamp[] => {
+  const drawable = stampsForProduct(product, all, members).flatMap((s): ShownStamp[] => {
     if (!s.design) return s.image ? [s] : [];
     const art = stickerArt(s.design, theme, members.bestsellerRank.get(product.id));
     return art ? [{ ...s, art }] : [];
   });
+  return withoutOverlaps(drawable);
 }
 
 /** สติกเกอร์อยู่มุมขวาบน/แถบบน = ทับตำแหน่ง chip โปรบนการ์ด → การ์ดนั้นไม่แสดง chip (ราคาโปรยังขึ้นที่แถวราคา — พี่ต่อ 2026-12-14) */

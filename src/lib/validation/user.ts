@@ -15,6 +15,7 @@ export const settingsSchema = z.object({
   shippingFee: z.string().trim(),
   freeShippingMin: z.string().trim(),
   lowStockThreshold: z.string().trim(),
+  articleRate: z.string().trim(),
   phone: z.string().trim().max(30),
   email: z.string().trim().email('อีเมลไม่ถูกต้อง').or(z.literal('')),
   line: z.string().trim().max(40),

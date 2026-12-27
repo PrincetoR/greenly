@@ -127,7 +127,8 @@ export const AD_KIND_OPTIONS = (['default', 'slide', 'side', 'popup'] as const).
 export const isAdKind = (v: string): v is AdKind => v in AD_KINDS;
 
 /** พื้นหลัง (พี่ต่อ 2026-12-14 อยากได้หลายแบบ) — ทุกแบบใช้สีชุดเดียวกันของโทนที่เลือก · sea = แบบภาพชุดเดิมของร้าน */
-export type AdBackground = 'sea' | 'plain' | 'arch' | 'split' | 'dots';
+import type { AdBackground } from './types';
+export type { AdBackground };
 
 export const AD_BACKGROUNDS: { value: AdBackground; label: string }[] = [
   { value: 'sea', label: 'น้ำทะเล' },
@@ -135,11 +136,21 @@ export const AD_BACKGROUNDS: { value: AdBackground; label: string }[] = [
   { value: 'arch', label: 'ซุ้มโค้ง' },
   { value: 'split', label: 'แบ่งเฉียง' },
   { value: 'dots', label: 'ลายจุด' },
+  // ลายเพิ่ม (พี่ต่อ 2026-12-27) — ทุกลายจางออกจากจุดสินค้า ฝั่งข้อความสะอาดเหมือนเดิม
+  { value: 'stripes', label: 'ลายทางเฉียง' },
+  { value: 'grid', label: 'ลายตาราง' },
+  { value: 'checker', label: 'ตารางหมากรุก' },
+  { value: 'waves', label: 'ลายคลื่น' },
+  { value: 'sunburst', label: 'แสงแผ่' },
+  { value: 'blob', label: 'ก้อนโค้ง' },
+  { value: 'leaves', label: 'ใบไม้' },
+  { value: 'confetti', label: 'กระดาษสี' },
+  { value: 'sparkle', label: 'ประกายดาว' },
 ];
 export const isAdBackground = (v: string): v is AdBackground => AD_BACKGROUNDS.some((b) => b.value === v);
 
 /** คำบรรยายพื้นหลังในคำสั่ง AI — ต้องตรงกับที่ ad-canvas วาด */
-function backgroundLines(bg: AdBackground, pal: { mid: string; bg: string; ring: string }, toneLabel: string): string[] {
+function backgroundLines(bg: AdBackground, pal: { mid: string; bg: string; ring: string; accent: string }, toneLabel: string): string[] {
   const flat = `- ภาพแบน สะอาด สว่าง โทน${toneLabel}โทนเดียวทั้งภาพ`;
   const fade = `${flat}: พื้นไล่จากเกือบขาว (ฝั่งข้อความ) ไป ${pal.mid} และ ${pal.bg} (ฝั่งสินค้า)`;
   switch (bg) {
@@ -151,6 +162,24 @@ function backgroundLines(bg: AdBackground, pal: { mid: string; bg: string; ring:
       return [`${flat}: ภาพแบ่งสองส่วนด้วยเส้นเฉียง ฝั่งข้อความขาวนวล ฝั่งสินค้าสีทึบ ${pal.bg}`, `- แถบเฉียงบางสี ${pal.ring} ขนานกับรอยแบ่ง`];
     case 'dots':
       return [fade, `- ลายจุดกลมเล็กเรียงเป็นตาราง สี ${pal.ring} ชัดใกล้สินค้าแล้วจางหายออกไป และวงกลมพาสเทลจาง ๆ หลังสินค้า`];
+    case 'stripes':
+      return [fade, `- ลายทางเฉียง 45 องศา เส้นหนาสี ${pal.ring} ชัดรอบสินค้าแล้วจางหายก่อนถึงฝั่งข้อความ และวงกลมพาสเทลจาง ๆ หลังสินค้า`];
+    case 'grid':
+      return [fade, `- เส้นตารางบาง ๆ สี ${pal.ring} เหมือนกระดาษกราฟ ชัดรอบสินค้าแล้วจางหายออกไป และวงกลมพาสเทลจาง ๆ หลังสินค้า`];
+    case 'checker':
+      return [fade, `- ตารางหมากรุกช่องสี่เหลี่ยมสลับสี ${pal.ring} โปร่งแสง ชัดรอบสินค้าแล้วจางหายออกไป`];
+    case 'waves':
+      return [fade, `- เส้นคลื่นแนวนอนหลายเส้นเรียงขนานกัน สี ${pal.ring} ชัดรอบสินค้าแล้วจางหายออกไป`];
+    case 'sunburst':
+      return [fade, `- แสงแผ่เป็นแฉกรัศมีจากหลังสินค้า สลับแฉกสี ${pal.ring} โปร่งแสงกับพื้น จางลงเมื่อห่างสินค้า และวงกลมนุ่มสี ${pal.bg} หลังสินค้า`];
+    case 'blob':
+      return [fade, `- ก้อนรูปทรงอิสระขอบโค้งมนสีทึบ ${pal.bg} หลังสินค้า มีเส้นขอบบางสี ${pal.ring} รูปทรงเดียวกันเหลื่อมออกมา และจุดกลมเล็ก 2–3 จุด`];
+    case 'leaves':
+      return [fade, `- ใบไม้แบนเล็ก ๆ หลายใบสี ${pal.ring} มีเส้นกลางใบสีขาว กระจายรอบสินค้าหลายทิศ ไม่ทับสินค้าและไม่เข้าฝั่งข้อความ`];
+    case 'confetti':
+      return [fade, `- กระดาษสีชิ้นเล็กกระจาย (วงกลม แถบสั้น สามเหลี่ยม) สี ${pal.ring} และ ${pal.accent} รอบสินค้า ไม่ทับสินค้าและไม่เข้าฝั่งข้อความ`];
+    case 'sparkle':
+      return [fade, `- ประกายดาวสี่แฉกหลายขนาดสี ${pal.ring} และ ${pal.accent} กับจุดเล็ก ๆ รอบสินค้า ไม่ทับสินค้าและไม่เข้าฝั่งข้อความ`];
     default:
       return [fade, `- วงกลมซ้อนจาง ๆ หลังสินค้า ฟองอากาศเส้นบาง และคลื่นโค้งสองชั้นที่ขอบล่าง สี ${pal.ring} โปร่งแสง`];
   }

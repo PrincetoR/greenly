@@ -37,7 +37,7 @@ export async function saveArticle(_prev: FormState, formData: FormData): Promise
 
   // ไม่มีช่อง slug แล้ว (พี่ต่อ 2026-12-13) — URL มาจากหัวข้อเหมือนหมวดหมู่ เปลี่ยนหัวข้อ = URL เปลี่ยน
   // หัวข้อซ้ำกันได้ในบทความ จึงต่อเลขท้ายแทนการแจ้ง error
-  const slug = await uniqueSlug(slugify(parsed.data.title) || 'article', id);
+  const slug = await articles.uniqueArticleSlug(slugify(parsed.data.title) || 'article', id);
   // หมวดที่ส่งมาต้องมีอยู่จริง (ฟอร์มเก่าค้างหน้าไว้ระหว่างหมวดถูกลบ) — ไม่มีแล้ว = ไม่ระบุ
   const categoryId = parsed.data.categoryId && (await findCategory(parsed.data.categoryId)) ? parsed.data.categoryId : null;
   const data = { ...parsed.data, categoryId, body, slug };
@@ -47,19 +47,12 @@ export async function saveArticle(_prev: FormState, formData: FormData): Promise
   redirect('/admin/articles?saved=1');
 }
 
-async function uniqueSlug(base: string, id: string): Promise<string> {
-  for (let n = 1; ; n++) {
-    const slug = n === 1 ? base : `${base}-${n}`;
-    const dup = await articles.findArticleBySlug(slug);
-    if (!dup || dup.id === id) return slug;
-  }
-}
-
 export async function toggleArticlePublished(formData: FormData): Promise<void> {
   await requirePermission('article.manage');
   const id = String(formData.get('id') ?? '');
   const article = await articles.findArticle(id);
-  if (article) await articles.updateArticle(id, { published: !article.published });
+  // บทความลูกค้า: เปิด = อนุมัติ → ขึ้นเป็นบทความใหม่ล่าสุด ณ ตอนอนุมัติ (ไม่ใช่ตอนลูกค้าส่ง)
+  if (article) await articles.updateArticle(id, { published: !article.published, ...(!article.published && article.authorKey ? { publishedAt: new Date().toISOString() } : {}) });
   revalidateArticles();
 }
 

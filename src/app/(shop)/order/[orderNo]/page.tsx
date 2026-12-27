@@ -17,7 +17,10 @@ import { ProductImage } from '@/components/product-image';
 import { Badge } from '@/components/ui/badge';
 import { Alert } from '@/components/ui/alert';
 import { Button, buttonStyles } from '@/components/ui/button';
-import { CheckCircle2, ExternalLink, Gift, Lock, Truck } from 'lucide-react';
+import { CheckCircle2, ExternalLink, Gift, Lock, PenLine, Star, Truck } from 'lucide-react';
+import { reviewsForOrders } from '@/lib/db/reviews';
+import { listCustomerArticles } from '@/lib/db/articles';
+import { normalizeCustomerKey } from '@/lib/pricing/usage';
 
 export const metadata = { title: 'คำสั่งซื้อ' };
 
@@ -48,6 +51,11 @@ export default async function OrderPage({ params, searchParams }: PageProps<'/or
       </div>
     );
   }
+
+  // ได้รับสินค้าแล้ว: รีวิว/เขียนบทความต่อสินค้า (พี่ต่อ 2026-12-27) — ของแถมไม่มีปุ่ม
+  const done = order.status === 'done';
+  const key = normalizeCustomerKey(order.customer.phone);
+  const [reviewed, written] = done ? await Promise.all([reviewsForOrders([order.id]), key ? listCustomerArticles([key]) : []]) : [[], []];
 
   return (
     <div className="mx-auto max-w-3xl px-4 pt-4 pb-8">
@@ -139,7 +147,7 @@ export default async function OrderPage({ params, searchParams }: PageProps<'/or
         <h2 className="font-semibold">รายการสินค้า</h2>
         <ul className="mt-3 divide-y divide-line">
           {order.lines.map((l, i) => (
-            <li key={i} className="flex items-center gap-3 py-3 text-sm">
+            <li key={i} className="flex flex-wrap items-center gap-3 py-3 text-sm">
               <ProductImage src={l.image} alt="" size="thumb" className="size-14 rounded-md" />
               <span className="min-w-0 flex-1">
                 <span className="block">{l.name}</span>
@@ -157,6 +165,23 @@ export default async function OrderPage({ params, searchParams }: PageProps<'/or
                 {l.discount > 0 && !l.isGift && <span className="block text-xs text-muted line-through">{formatBaht(l.unitPrice * l.qty)}</span>}
                 <span className={l.discount > 0 ? 'font-medium text-accent' : ''}>{formatBaht(l.unitPrice * l.qty - l.discount)}</span>
               </span>
+              {done && !l.isGift && (
+                <span className="flex w-full basis-full justify-end gap-2 sm:w-auto sm:basis-auto">
+                  <Link href={`/account/review/${order.orderNo}/${l.productId}`} className={buttonStyles({ variant: 'secondary', size: 'sm' })}>
+                    <Star className="size-3.5" aria-hidden />
+                    {reviewed.some((r) => r.productId === l.productId) ? 'แก้รีวิว' : 'รีวิว'}
+                  </Link>
+                  {(() => {
+                    const a = written.find((x) => x.productId === l.productId);
+                    return (
+                      <Link href={a ? `/account/articles/${a.id}` : `/account/articles/new?order=${order.id}&product=${l.productId}`} className={buttonStyles({ variant: 'secondary', size: 'sm' })}>
+                        <PenLine className="size-3.5" aria-hidden />
+                        {a ? 'แก้บทความ' : 'เขียนบทความ'}
+                      </Link>
+                    );
+                  })()}
+                </span>
+              )}
             </li>
           ))}
         </ul>
@@ -166,6 +191,9 @@ export default async function OrderPage({ params, searchParams }: PageProps<'/or
             <div className="flex justify-between"><dt className="text-muted">ส่วนลด{order.couponCode && ` (คูปอง ${order.couponCode})`}</dt><dd className="text-accent">-{formatBaht(order.discountTotal)}</dd></div>
           )}
           <div className="flex justify-between"><dt className="text-muted">ค่าจัดส่ง</dt><dd>{order.shippingFee === 0 ? 'ฟรี' : formatBaht(order.shippingFee)}</dd></div>
+          {(order.creditUsed ?? 0) > 0 && (
+            <div className="flex justify-between"><dt className="text-muted">ใช้เครดิต</dt><dd className="text-accent">-{formatBaht(order.creditUsed ?? 0)}</dd></div>
+          )}
           <div className="flex justify-between border-t border-line pt-2 text-base font-bold"><dt>ยอดชำระ</dt><dd>{formatBaht(order.total)}</dd></div>
         </dl>
       </div></section>

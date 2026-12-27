@@ -32,8 +32,9 @@ export function AccountPanel({ name, sub, guest, demo, initialOpen = false, chil
     return () => clearTimeout(id);
   }, [open]);
 
+  // overflow-x-clip ไม่ใช่ overflow-hidden — hidden ทำให้กล่องนี้เป็นตัวเลื่อน เส้นขอบโค้งของการ์ด (.cap sticky) ยึดกล่องแทนจอ ไปค้างกลางการ์ดสรุป (พี่ต่อ 2026-12-27)
   return (
-    <div ref={box} className="overflow-hidden">
+    <div ref={box} className="overflow-x-clip">
       <div className={cn('flex w-[200%] transition-transform duration-300 ease-out', open && '-translate-x-1/2')}>
         <section className="w-1/2 shrink-0" aria-hidden={open} inert={open}>
           <div className="flex items-center gap-4">

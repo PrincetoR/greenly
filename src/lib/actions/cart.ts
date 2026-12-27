@@ -2,8 +2,20 @@
 
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
-import { MAX_QTY_PER_LINE, readCart, writeCart, writeCoupon, type CartItem } from '@/lib/cart/storage';
+import { MAX_QTY_PER_LINE, readCart, rememberCartRef, writeCart, writeCoupon, type CartItem } from '@/lib/cart/storage';
 import { findProduct } from '@/lib/db/products';
+import { findArticle, isVisible } from '@/lib/db/articles';
+
+/**
+ * กดใส่ตะกร้า/ซื้อจากการ์ดสินค้าในบทความลูกค้า (ref = id บทความ) → จำไว้ในตะกร้า ผู้เขียนได้เครดิตเมื่อสั่งซื้อสำเร็จ
+ * นับเฉพาะบทความลูกค้าที่ขึ้นหน้าร้านแล้วและเขียนถึงสินค้าตัวนี้จริง (ref ปลอมจาก URL ไม่มีผล)
+ */
+async function keepRef(formData: FormData, productId: string): Promise<void> {
+  const ref = String(formData.get('ref') ?? '');
+  if (!/^[\w-]{1,64}$/.test(ref)) return;
+  const article = await findArticle(ref);
+  if (article?.authorKey && article.productId === productId && isVisible(article)) await rememberCartRef(productId, article.id);
+}
 
 export interface CartActionState {
   ok?: boolean;
@@ -37,6 +49,7 @@ export async function addToCart(_prev: CartActionState, formData: FormData): Pro
     ? cart.map((i) => (i.productId === productId ? { ...i, qty: allowed } : i))
     : [...cart, { productId, qty: allowed }];
   await writeCart(next);
+  await keepRef(formData, productId);
   revalidatePath('/', 'layout');
 
   if (allowed < wanted) return { ok: true, warn: true, message: `ใส่ตะกร้าได้สูงสุด ${allowed} ชิ้น (ตามจำนวนคงเหลือ)` };
@@ -56,6 +69,7 @@ export async function buyNow(_prev: CartActionState, formData: FormData): Promis
   }
   const cart = await readCart();
   if (!cart.some((i) => i.productId === productId)) await writeCart([...cart, { productId, qty: 1 }]);
+  await keepRef(formData, productId);
   revalidatePath('/', 'layout');
   redirect('/checkout');
 }

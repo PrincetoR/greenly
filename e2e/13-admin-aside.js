@@ -17,7 +17,7 @@ const near = (a, b) => Math.abs(a - b) < 0.5;
   const labels = await page.locator('main aside nav ul a').allTextContents();
   // การจัดการไม่มีแดชบอร์ดแล้ว (พี่ต่อ 2026-12-14) — /admin เด้งไปเมนูแรก · แดชบอร์ดยอดขายอยู่ใต้บัญชี
   ok(new URL(page.url()).pathname === '/admin/products', `/admin → สินค้าทั้งหมด (${page.url()})`);
-  ok(JSON.stringify(labels.map((t) => t.trim())) === JSON.stringify(['สินค้าทั้งหมด', 'หมวดหมู่', 'สติกเกอร์', 'โปรโมชัน', 'โฆษณา', 'บทความ', 'ออกแบบ', 'สีเว็บไซต์', 'ตั้งค่าร้าน']), `เมนู: ${labels.join(' · ')}`);
+  ok(JSON.stringify(labels.map((t) => t.trim())) === JSON.stringify(['สินค้าทั้งหมด', 'หมวดหมู่', 'สติกเกอร์', 'โปรโมชัน', 'โฆษณา', 'บทความ', 'รีวิว', 'ออกแบบ', 'สีเว็บไซต์', 'ตั้งค่าร้าน']), `เมนู: ${labels.join(' · ')}`);
   ok((await page.getAttribute('main aside nav ul a[aria-current=page]', 'href')) === '/admin/products', 'สินค้าทั้งหมด active');
 
   const card = await box(page, 'main aside nav');
@@ -183,7 +183,7 @@ const near = (a, b) => Math.abs(a - b) < 0.5;
   await page.context().clearCookies();
   await login(page, 'staff', 'staff1234');
   const staffLabels = await page.locator('main aside nav ul a').allTextContents();
-  ok(JSON.stringify(staffLabels.map((t) => t.trim())) === JSON.stringify(['สินค้าทั้งหมด', 'หมวดหมู่', 'สติกเกอร์', 'บทความ', 'ออกแบบ']), `staff: ${staffLabels.join(' · ')}`);
+  ok(JSON.stringify(staffLabels.map((t) => t.trim())) === JSON.stringify(['สินค้าทั้งหมด', 'หมวดหมู่', 'สติกเกอร์', 'บทความ', 'รีวิว', 'ออกแบบ']), `staff: ${staffLabels.join(' · ')}`);
   ok((await page.textContent('main aside > div')).includes('พนักงาน'), 'card ผู้ใช้แสดง role');
   // staff ไม่มีสิทธิ์การเงิน: เมนูบัญชีพาไปแดชบอร์ดยอดขาย ไม่มีภาพรวม/เงินเข้า-ออก
   await page.goto(`${BASE}/admin/orders`);

@@ -19,7 +19,7 @@ import { PromoProductCard } from './promo-product-card';
  * ขอบบนการ์ดห่างขอบการ์ดขาวเท่าขอบขวา (พี่ต่อ 2026-12-14) — มือถือการ์ดไม่ลอย จึงยังอยู่ใต้หัวข้อตามเดิม
  * (วาดสองที่ ซ่อนตามจอ — การ์ดลอยต้องมาก่อนหัวข้อใน DOM แต่มือถืออ่านหัวข้อก่อน)
  */
-export async function ArticleBody({ body, ctx, heading }: { body: string; ctx: PromotionContext; heading: ReactNode }) {
+export async function ArticleBody({ body, ctx, heading, refId }: { body: string; ctx: PromotionContext; heading: ReactNode; /** บทความลูกค้า: การ์ดสินค้าพา id บทความไปด้วย (เครดิตผู้เขียน) */ refId?: string }) {
   const html = sanitizeRichText(articleBodyHtml(body));
   const ids = articleProductIds(html);
   const products = new Map((ids.length ? await listProductCards({ ids }) : []).map((p) => [p.id, p]));
@@ -27,7 +27,7 @@ export async function ArticleBody({ body, ctx, heading }: { body: string; ctx: P
   const first = blocks[0]?.kind === 'product' ? products.get(blocks[0].id) : undefined;
   const card = (p: NonNullable<typeof first>, key: string | number, className = '') => (
     <aside key={key} aria-label={`สินค้าที่อ้างอิง: ${p.name}`} className={`article-product ${className}`.trim()}>
-      <PromoProductCard product={p} ctx={ctx} />
+      <PromoProductCard product={p} ctx={ctx} refId={refId} />
     </aside>
   );
   return (

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { EMPTY_GROUPS, groupKeys, needsGroupMembers, parseGroupKey, stampsForProduct, withGroup } from './stamps';
+import { EMPTY_GROUPS, groupKeys, needsGroupMembers, parseGroupKey, stampsForProduct, withGroup, withoutOverlaps } from './stamps';
 import { coversPromoChip, resolveStamps, stickerArt } from './sticker-art';
 import type { Stamp } from './types';
 
@@ -51,4 +51,26 @@ test('ดึงอันดับขายดี/สินค้าใหม่�
   assert.deepEqual(needsGroupMembers([{ ...base, design: { style: 'seal', text: 'No.{อันดับ}', tone: 'media-aqua' } }]), { bestsellers: true, fresh: false });
   assert.deepEqual(needsGroupMembers([{ ...base, groups: { categoryIds: [], collections: ['new'] } }]), { bestsellers: false, fresh: true });
   assert.deepEqual(needsGroupMembers([{ ...base, active: false, groups: { categoryIds: [], collections: ['new'] } }]), { bestsellers: false, fresh: false });
+});
+
+test('สติกเกอร์ทับกันเหลือตัวลำดับบนสุด — ขอบบน/ล่างแยกกัน', () => {
+  const st = (id: string, corner: Stamp['corner'], size = 18) => ({ ...base, id, corner, size });
+  const ids = (list: Stamp[]) => withoutOverlaps(list).map((s) => s.id);
+  // มุมเดียวกัน → ตัวแรก (ลำดับบนสุด)
+  assert.deepEqual(ids([st('a', 'top-left'), st('b', 'top-left')]), ['a']);
+  // คนละมุมไม่ทับ → ขึ้นทั้งคู่ · บนกับล่างไม่นับว่าทับ
+  assert.deepEqual(ids([st('a', 'top-left'), st('b', 'top-right'), st('c', 'bottom-left')]), ['a', 'b', 'c']);
+  // แถบบนทับทุกมุมบน แต่ไม่ทับขอบล่าง
+  assert.deepEqual(ids([st('band', 'top-full'), st('b', 'top-right'), st('c', 'bottom-right')]), ['band', 'c']);
+  assert.deepEqual(ids([st('b', 'top-right'), st('band', 'top-full')]), ['b']);
+  // มุมซ้ายใหญ่ล้ำเข้ากลาง → ทับ · ขนาดปกติไม่ทับ
+  assert.deepEqual(ids([st('a', 'top-left', 40), st('b', 'top-center', 30)]), ['a']);
+  assert.deepEqual(ids([st('a', 'top-left', 18), st('b', 'top-center', 18)]), ['a', 'b']);
+});
+
+test('resolveStamps: ตัวที่วาดไม่ได้ (ไม่ติดอันดับ) ไม่บังตัวลำดับถัดไปที่มุมเดียวกัน', () => {
+  const rank = { ...base, id: 'rank', image: '', design: { style: 'hang-ribbon' as const, text: '{อันดับ}', tone: 'media-sakura' as const }, applyAll: true };
+  const logo = { ...base, id: 'logo', applyAll: true };
+  const shown = resolveStamps(product, [rank, logo], {}, { bestsellerRank: new Map(), newIds: new Set() });
+  assert.deepEqual(shown.map((s) => s.id), ['logo']);
 });

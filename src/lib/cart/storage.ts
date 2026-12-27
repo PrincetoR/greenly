@@ -1,7 +1,7 @@
 import 'server-only';
 import { cookies } from 'next/headers';
 import { ensureGuestId, readGuestId } from '@/lib/guest';
-import { readCartRecord, saveCartRecord } from '@/lib/db/carts';
+import { readCartRecord, saveCartRecord, type CartRefs } from '@/lib/db/carts';
 
 /**
  * ตะกร้าเก็บฝั่ง server (data/carts.json) ผูกกับ guest id ใน cookie
@@ -72,4 +72,18 @@ export async function readCoupon(): Promise<string | null> {
 export async function writeCoupon(code: string | null): Promise<void> {
   const guestId = await ensureGuestId();
   await saveCartRecord(guestId, { couponCode: code ? code.toUpperCase() : null });
+}
+
+/* ---------- ใส่ตะกร้าจากบทความลูกค้า (เครดิตผู้เขียน) ---------- */
+
+export async function readCartRefs(): Promise<CartRefs> {
+  const guestId = await readGuestId();
+  return guestId ? ((await readCartRecord(guestId)).refs ?? {}) : {};
+}
+
+/** จำว่าสินค้านี้มาจากบทความไหน (ล่าสุดชนะ) — server action เท่านั้น */
+export async function rememberCartRef(productId: string, articleId: string): Promise<void> {
+  const guestId = await ensureGuestId();
+  const refs = (await readCartRecord(guestId)).refs ?? {};
+  await saveCartRecord(guestId, { refs: { ...refs, [productId]: { articleId, at: new Date().toISOString() } } });
 }

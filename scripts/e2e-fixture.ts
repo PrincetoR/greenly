@@ -78,6 +78,7 @@ async function main() {
   await replaceCollection('orders', orders);
   await replaceCollection('payments', payments);
   await replaceCollection('homepage', demoHomepage(now, HISTORY));
+  await replaceCollection('reviews', []);
   await replaceCollection('carts', {});
   await replaceCollection('wishlists', {});
   await replaceCollection('users', await demoUsers(now));

@@ -1,4 +1,4 @@
-import type { Article, Category, Order, Payment, Product, Promotion, Stamp, User } from '@/lib/types';
+import type { Article, Category, Order, Payment, Product, Promotion, Review, Stamp, User } from '@/lib/types';
 import type * as s from './schema';
 
 /**
@@ -59,6 +59,8 @@ export const fromOrder = (o: Order): typeof s.orders.$inferInsert => ({
   history: o.history ?? [],
   promotionUsages: o.promotionUsages ?? [],
   note: o.note ?? '',
+  creditUsed: o.creditUsed ?? 0,
+  referrals: o.referrals ?? [],
   createdAt: date(o.createdAt),
   updatedAt: date(o.updatedAt),
 });
@@ -85,16 +87,25 @@ export const toArticle = (r: typeof s.articles.$inferSelect): Article => ({
   ...r,
   cover: r.cover ?? null,
   categoryId: r.categoryId ?? null,
+  authorKey: r.authorKey ?? null,
+  productId: r.productId ?? null,
+  coverDesign: r.coverDesign ?? null,
   publishedAt: iso(r.publishedAt),
   createdAt: iso(r.createdAt),
   updatedAt: iso(r.updatedAt),
 });
 export const fromArticle = (a: Article): typeof s.articles.$inferInsert => ({
   ...a,
+  authorKey: a.authorKey ?? null,
+  productId: a.productId ?? null,
+  coverDesign: a.coverDesign ?? null,
   publishedAt: date(a.publishedAt),
   createdAt: date(a.createdAt),
   updatedAt: date(a.updatedAt),
 });
+
+export const toReview = (r: typeof s.reviews.$inferSelect): Review => ({ ...r, createdAt: iso(r.createdAt), updatedAt: iso(r.updatedAt) });
+export const fromReview = (x: Review): typeof s.reviews.$inferInsert => ({ ...x, createdAt: date(x.createdAt), updatedAt: date(x.updatedAt) });
 
 /** patch บางส่วน (ISO string) → ค่าที่เขียนลงคอลัมน์ timestamptz ได้ — field ที่ไม่ใช่เวลาผ่านไปตามเดิม */
 export function patchDates<T extends Record<string, unknown>>(patch: T, keys: readonly string[]): Record<string, unknown> {

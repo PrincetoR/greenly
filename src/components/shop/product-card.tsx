@@ -17,6 +17,7 @@ export function ProductCard({
   badge,
   stamps,
   wishlisted = false,
+  refId,
 }: {
   product: Product;
   priority?: boolean;
@@ -26,6 +27,8 @@ export function ProductCard({
   /** สติกเกอร์ (ProductStamps จากฝั่ง server — ไม่ import ตรงที่นี่ เพราะไฟล์นี้ถูก client component ดึงไปใช้ด้วย) */
   stamps?: React.ReactNode;
   wishlisted?: boolean;
+  /** การ์ดในบทความลูกค้า: id บทความ — ส่งต่อไปหน้าสินค้า (?ref=) และปุ่มใส่ตะกร้า ผู้เขียนได้เครดิตเมื่อสั่งซื้อสำเร็จ */
+  refId?: string;
 }) {
   const soldOut = product.stock <= 0;
   return (
@@ -33,7 +36,7 @@ export function ProductCard({
     <div data-reveal className="card-cap-wrap flex flex-col">
       <i aria-hidden className="card-cap" />
       <div className="group card-hover flex flex-1 flex-col overflow-hidden rounded-card bg-surface border border-line">
-      <Link href={`/product/${product.slug}`} className="flex flex-1 flex-col">
+      <Link href={`/product/${product.slug}${refId ? `?ref=${refId}` : ''}`} className="flex flex-1 flex-col">
         {/* img-wrap: รูปยังไม่มา = ทั้งกรอบเป็นสี skeleton และซ่อนตรา/ป้าย จนรูปขึ้นพร้อมกัน (globals.css · พี่ต่อ 2026-12-11 เน็ต 3G เห็นตราลอยบนพื้นขาว) */}
         <div className="img-wrap relative overflow-hidden bg-surface">
           {/* contain: รูปสินค้าส่วนใหญ่เป็นจัตุรัสพื้นขาว (Giffarine) — ครอปเป็น 4:3 แล้วดูซูมใกล้กว่าหน้าสินค้าและชนขอบ (พี่ต่อ 2026-12-10) · พื้นขาวทึบอยู่ที่กล่อง (กันพื้น hover ของการ์ดโผล่ข้างรูป) รูปเองโปร่งให้สี skeleton ของกล่องเห็นได้ */}
@@ -73,7 +76,7 @@ export function ProductCard({
           <span className="contents @max-[172px]:hidden">
             <WishlistButton productId={product.id} saved={wishlisted} />
           </span>
-          <QuickAddButton productId={product.id} soldOut={soldOut} />
+          <QuickAddButton productId={product.id} soldOut={soldOut} refId={refId} />
         </div>
       </div>
       </div>

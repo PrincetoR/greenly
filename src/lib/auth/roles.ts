@@ -47,7 +47,7 @@ export function isRole(value: unknown): value is Role {
  * เมนูหลังบ้าน = แหล่งความจริงเดียวของ "หน้าไหนต้องใช้สิทธิ์อะไร"
  * sidebar, proxy และ layout อ่านจากตรงนี้ทั้งหมด — เมนูที่เห็นกับหน้าที่เข้าได้จึงตรงกันเสมอ
  */
-export type AdminIconName = 'dashboard' | 'products' | 'categories' | 'stamps' | 'promotions' | 'articles' | 'assistant' | 'homepage' | 'orders' | 'shipping' | 'payments' | 'accounting' | 'users' | 'theme' | 'settings';
+export type AdminIconName = 'dashboard' | 'products' | 'categories' | 'stamps' | 'promotions' | 'articles' | 'reviews' | 'assistant' | 'homepage' | 'orders' | 'shipping' | 'payments' | 'accounting' | 'users' | 'theme' | 'settings';
 
 export interface AdminMenuItem {
   href: string;
@@ -71,6 +71,8 @@ export const ADMIN_MENU: AdminMenuItem[] = [
   // หน้าแรก = สไลด์แบนเนอร์ + ป๊อปอัปตอนเข้าเว็บ (เนื้อหาการตลาด) — ให้ admin เหมือนตั้งค่าร้าน · อยู่ต่อจากโปรโมชัน (พี่ต่อ 2026-12-11 สลับกับบทความ)
   { href: '/admin/homepage', label: 'โฆษณา', icon: 'homepage', permission: 'settings.manage' },
   { href: '/admin/articles', label: 'บทความ', icon: 'articles', permission: 'article.manage' },
+  // รีวิวจากผู้ซื้อขึ้นทันที — หน้านี้ไว้ซ่อน/ลบรีวิวที่ไม่เหมาะสม (staff ดูแลเนื้อหาหน้าร้านเหมือนบทความ)
+  { href: '/admin/reviews', label: 'รีวิว', icon: 'reviews', permission: 'article.manage' },
   { href: '/admin/assistant', label: 'ออกแบบ', icon: 'assistant', permission: null },
   // ธีมสี = ตัวแปรสีทั้งเว็บ (lib/theme.ts) ทับ globals.css ที่ root layout
   { href: '/admin/theme', label: 'สีเว็บไซต์', icon: 'theme', permission: 'settings.manage' },

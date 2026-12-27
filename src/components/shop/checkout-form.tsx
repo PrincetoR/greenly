@@ -14,7 +14,20 @@ type PaymentValue = 'beam' | 'cod';
  * ฟอร์มสั่งซื้อ — วิธีชำระ: ชำระออนไลน์ (เบื้องหลังเป็น Beam — เลือกช่องทางย่อยที่หน้าชำระเงินหลังกดยืนยัน ไม่โชว์แบรนด์ให้ลูกค้า) · เก็บเงินปลายทาง
  * beam = รายชื่อช่องทางที่เปิดรับตอนนี้ (null = ปิด Beam) · cod = เปิดรับ COD ไหม
  */
-export function CheckoutForm({ total, gifts, beam, cod }: { total: number; gifts: number; beam: string[] | null; cod: boolean }) {
+export function CheckoutForm({
+  total,
+  gifts,
+  beam,
+  cod,
+  credit,
+}: {
+  total: number;
+  gifts: number;
+  beam: string[] | null;
+  cod: boolean;
+  /** เครดิตจากบทความ (เบอร์ที่มียอดมากสุดบนเครื่องนี้) · null = ไม่มี */
+  credit: { balance: number; phone: string } | null;
+}) {
   const PAYMENTS: { value: PaymentValue; title: string; desc: string }[] = [
     ...(beam ? [{ value: 'beam' as const, title: 'ชำระออนไลน์', desc: beam.join(' · ') || 'ไม่มีช่องทางที่รองรับยอดนี้' }] : []),
     ...(cod ? [{ value: 'cod' as const, title: 'เก็บเงินปลายทาง', desc: 'ชำระเงินสดกับพนักงานส่งของ' }] : []),
@@ -26,14 +39,20 @@ export function CheckoutForm({ total, gifts, beam, cod }: { total: number; gifts
   // ถ้า server บอกว่ายอดเปลี่ยน ให้ส่งยอดใหม่กลับไปในการยืนยันครั้งถัดไป
   const expectedTotal = state.newTotal ?? total;
   const expectedGifts = state.newGifts ?? gifts;
+  // เครดิตใช้ได้ไม่เกินยอดชำระ · server ตรวจยอดจริงอีกครั้งตอนสั่ง (ส่งค่าที่เห็นไปเทียบ)
+  const [useCredit, setUseCredit] = useState(false);
+  const creditAmount = credit ? (state.newCredit ?? Math.min(credit.balance, expectedTotal)) : 0;
+  const pay = expectedTotal - (useCredit ? creditAmount : 0);
 
   return (
     <form action={action} className="flex flex-col gap-5">
       <input type="hidden" name="expectedTotal" value={expectedTotal} />
       <input type="hidden" name="expectedGifts" value={expectedGifts} />
+      <input type="hidden" name="useCredit" value={useCredit ? '1' : ''} />
+      <input type="hidden" name="expectedCredit" value={useCredit ? creditAmount : 0} />
 
       {state.message && (
-        <Alert tone={state.newTotal !== undefined ? 'warn' : 'danger'}>
+        <Alert tone={state.newTotal !== undefined || state.newCredit !== undefined ? 'warn' : 'danger'}>
           <p>{state.message}</p>
           {state.warnings && state.warnings.length > 0 && (
             <ul className="mt-1 list-disc pl-5 text-xs">
@@ -62,6 +81,21 @@ export function CheckoutForm({ total, gifts, beam, cod }: { total: number; gifts
           </Field>
         </div>
       </div></section>
+
+      {credit && creditAmount > 0 && (
+        <section className="cap rounded-card bg-surface border border-line"><div className="p-5">
+          <h2 className="font-semibold">เครดิตของคุณ</h2>
+          <label className="mt-3 flex cursor-pointer items-start gap-3">
+            <input type="checkbox" checked={useCredit} onChange={(e) => setUseCredit(e.target.checked)} className="mt-1 size-4" />
+            <span>
+              <span className="block font-medium">ใช้เครดิต {formatBaht(creditAmount)}</span>
+              <span className="block text-xs text-muted">
+                มีเครดิต {formatBaht(credit.balance)} จากบทความที่คุณเขียน · ใช้กับเบอร์ {credit.phone} เท่านั้น
+              </span>
+            </span>
+          </label>
+        </div></section>
+      )}
 
       <section className="cap rounded-card bg-surface border border-line"><div className="p-5">
         <h2 className="font-semibold">วิธีชำระเงิน</h2>
@@ -98,9 +132,9 @@ export function CheckoutForm({ total, gifts, beam, cod }: { total: number; gifts
       </div></section>
 
       <Button type="submit" size="lg" disabled={pending} className="w-full">
-        {pending ? 'กำลังสั่งซื้อ…' : state.newTotal !== undefined ? `ยืนยันสั่งซื้อ ${formatBaht(state.newTotal)}` : `ยืนยันสั่งซื้อ ${formatBaht(total)}`}
+        {pending ? 'กำลังสั่งซื้อ…' : `ยืนยันสั่งซื้อ ${formatBaht(pay)}`}
       </Button>
-      <p className="text-center text-xs text-muted">{payment === 'beam' ? 'กดยืนยันแล้วจะไปหน้าเลือกวิธีชำระเงิน (ระบบสาธิต — ไม่มีการตัดเงินจริง)' : 'นี่คือระบบสาธิต — ไม่มีการตัดเงินจริง'}</p>
+      <p className="text-center text-xs text-muted">{pay === 0 ? 'เครดิตครอบคลุมยอดทั้งหมด ไม่ต้องชำระเพิ่ม' : payment === 'beam' ? 'กดยืนยันแล้วจะไปหน้าเลือกวิธีชำระเงิน (ระบบสาธิต — ไม่มีการตัดเงินจริง)' : 'นี่คือระบบสาธิต — ไม่มีการตัดเงินจริง'}</p>
     </form>
   );
 }

@@ -14,7 +14,7 @@ import { fieldErrors, formValues, type FormState } from '@/lib/validation/common
 
 export async function updateSettings(_prev: FormState, formData: FormData): Promise<FormState> {
   await requirePermission('settings.manage');
-  const parsed = settingsSchema.safeParse(Object.fromEntries(['storeName', 'tagline', 'shippingFee', 'freeShippingMin', 'lowStockThreshold', 'phone', 'email', 'line'].map((k) => [k, formData.get(k) ?? ''])));
+  const parsed = settingsSchema.safeParse(Object.fromEntries(['storeName', 'tagline', 'shippingFee', 'freeShippingMin', 'lowStockThreshold', 'articleRate', 'phone', 'email', 'line'].map((k) => [k, formData.get(k) ?? ''])));
   const values = formValues(formData);
   if (!parsed.success) return { errors: fieldErrors(parsed.error), values };
   const v = parsed.data;
@@ -26,6 +26,8 @@ export async function updateSettings(_prev: FormState, formData: FormData): Prom
   if (freeMin !== null && (!Number.isFinite(freeMin) || freeMin <= 0)) errors.freeShippingMin = 'ยอดส่งฟรีต้องมากกว่า 0 หรือเว้นว่าง';
   const low = Number(v.lowStockThreshold);
   if (!Number.isInteger(low) || low < 0) errors.lowStockThreshold = 'ต้องเป็นจำนวนเต็มไม่ติดลบ';
+  const rate = Number(v.articleRate);
+  if (!Number.isFinite(rate) || rate < 0 || rate > 50) errors.articleRate = 'ต้องเป็นตัวเลข 0–50';
   if (Object.keys(errors).length) return { errors, values };
 
   await saveSettings({
@@ -34,6 +36,8 @@ export async function updateSettings(_prev: FormState, formData: FormData): Prom
     shippingFee,
     freeShippingMin: freeMin,
     lowStockThreshold: low,
+    // ทศนิยม 1 ตำแหน่งพอ — เครดิตคิดเป็นสตางค์ปัดลงอยู่แล้ว
+    credit: { articleRate: Math.round(rate * 10) / 10 },
     contact: { phone: v.phone, email: v.email, line: v.line },
   });
   revalidatePath('/', 'layout');

@@ -6,6 +6,7 @@ import { sliceBatch, type AdminPage } from '@/lib/admin-batch';
 import { findAdminOrders, orderCards, orderRows, type AdminOrderQuery } from '@/components/admin/rows/orders';
 import { findAdminPayments, paymentRows, paymentsBackHref, type AdminPaymentQuery } from '@/components/admin/rows/payments';
 import { findLedger, ledgerRows, type LedgerQuery } from '@/components/admin/rows/ledger';
+import { findReviewsPage, reviewCards, reviewRows, type AdminReviewQuery } from '@/components/admin/rows/reviews';
 import { findAdminProducts, productCards, productRowCtx, productRows, type AdminProductQuery } from '@/components/admin/rows/products';
 
 /*
@@ -47,4 +48,11 @@ export async function loadMoreLedger(raw: LedgerQuery & { offset: number; limit:
   const { matched } = await findLedger(query);
   const slice = sliceBatch(matched, offset, limit);
   return { rows: ledgerRows(slice), count: slice.length, total: matched.length };
+}
+
+export async function loadMoreAdminReviews(raw: AdminReviewQuery & { offset: number; limit: number }): Promise<AdminPage> {
+  await requirePermission('article.manage');
+  const { offset, limit, ...query } = z.object({ q: text, status: text, ...range }).parse(raw);
+  const { rows, total } = await findReviewsPage(query, offset, limit);
+  return { rows: reviewRows(rows), cards: reviewCards(rows), count: rows.length, total };
 }

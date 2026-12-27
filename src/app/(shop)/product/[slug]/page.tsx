@@ -4,6 +4,9 @@ import { notFound } from 'next/navigation';
 import { findCategory } from '@/lib/db/categories';
 import { findProductBySlug, listProductCards } from '@/lib/db/products';
 import { soldQty } from '@/lib/db/orders';
+import { listProductReviews, productReviewStats } from '@/lib/db/reviews';
+import { ProductReviews } from '@/components/shop/product-reviews';
+import { Alert } from '@/components/ui/alert';
 import { StarRating } from '@/components/shop/star-rating';
 import { loadPromotionContext } from '@/lib/promotions/service';
 import { displayPrice } from '@/lib/pricing/quote';
@@ -40,18 +43,22 @@ export async function generateMetadata({ params }: PageProps<'/product/[slug]'>)
   return { title: product?.name ?? 'สินค้า', description: product?.description.slice(0, 160) };
 }
 
-export default async function ProductPage({ params }: PageProps<'/product/[slug]'>) {
-  const { slug } = await params;
+export default async function ProductPage({ params, searchParams }: PageProps<'/product/[slug]'>) {
+  const [{ slug }, sp] = await Promise.all([params, searchParams]);
+  // เปิดจากการ์ดในบทความลูกค้า → ปุ่มซื้อ/ใส่ตะกร้าพา id บทความไปด้วย (action ตรวจซ้ำว่าเป็นบทความจริงที่เขียนถึงสินค้านี้)
+  const refId = typeof sp.ref === 'string' && /^[\w-]{1,64}$/.test(sp.ref) ? sp.ref : undefined;
   const product = await findProductBySlug(decodeSlug(slug));
   if (!product || !product.active) notFound();
 
-  const [category, ctx, related, sold, cart] = await Promise.all([
+  const [category, ctx, related, sold, cart, reviews, reviewStats] = await Promise.all([
     findCategory(product.categoryId),
     loadPromotionContext(),
     // 6 ตัวใหม่สุดในหมวด (+1 เผื่อตัวเอง) — ไม่ต้องดึงทั้งหมวด
     listProductCards({ categoryId: product.categoryId, sort: 'newest', limit: 7 }),
     soldQty(product.id),
     readCart(),
+    listProductReviews(product.id),
+    productReviewStats(product.id),
   ]);
   const inCart = cart.some((i) => i.productId === product.id);
   const { settings, usage, now } = ctx;
@@ -84,9 +91,11 @@ export default async function ProductPage({ params }: PageProps<'/product/[slug]
               </Link>
             )}
             <h1 className="mt-1 text-2xl font-bold sm:text-3xl">{product.name}</h1>
-            {/* ดาวรีวิว · ขายแล้ว · รหัสสินค้า (พี่ต่อ 2026-12-10) — ยังไม่มีระบบรีวิว ดาวจึงว่างตามจริง */}
+            {/* ดาวรีวิว · ขายแล้ว · รหัสสินค้า (พี่ต่อ 2026-12-10) — ดาวจากรีวิวจริงของผู้ซื้อ (2026-12-27) กดแล้วไปแท็บรีวิว */}
             <p className="mt-1 flex flex-wrap items-center gap-y-1 text-xs text-muted [&>*+*]:ml-3 [&>*+*]:border-l [&>*+*]:border-line [&>*+*]:pl-3">
-              <StarRating rating={0} count={0} />
+              <a href="#reviews" className="hover:text-aqua-deep">
+                <StarRating rating={reviewStats.average} count={reviewStats.count} />
+              </a>
               <span>ขายแล้ว {sold.toLocaleString('th-TH')} ชิ้น</span>
               <span>รหัสสินค้า: {product.sku}</span>
             </p>
@@ -132,11 +141,11 @@ export default async function ProductPage({ params }: PageProps<'/product/[slug]
             {/* บรรทัดเดียวเสมอ — แท็บเล็ตคอลัมน์ข้อมูลแคบ ~300px เดิม min-w-64 + flex-wrap ทำปุ่มตกบรรทัด (พี่ต่อ 2026-12-13) ปุ่มซื้อหดได้แทน */}
             <div data-buy-actions className="mt-6 hidden md:flex md:items-start md:gap-2">
               <div className="min-w-0 flex-1">
-                <BuyNow productId={product.id} stock={product.stock} />
+                <BuyNow productId={product.id} stock={product.stock} refId={refId} />
               </div>
               {/* จอใหญ่ = [ซื้อสินค้า][หัวใจ][ตะกร้า] · แถบมือถือยังเป็น [หัวใจ][ตะกร้า][ซื้อสินค้า] (พี่ต่อ 2026-12-13 สลับเฉพาะจอใหญ่) */}
               <WishlistButton productId={product.id} saved={ctx.wishlist.includes(product.id)} variant="button" />
-              <QuickAddButton productId={product.id} soldOut={product.stock <= 0} size="bar" inCart={inCart} />
+              <QuickAddButton productId={product.id} soldOut={product.stock <= 0} size="bar" inCart={inCart} refId={refId} />
             </div>
 
             {/* คำอธิบาย (เลข อย. ปริมาณ — แบบหน้า Giffarine) อยู่ใต้ปุ่มซื้อสินค้า · มือถือปุ่มอยู่แถบล่าง จึงต่อจากป้ายสถานะ (ลองย้ายไปต่อจากชื่อแบบตัด 4 บรรทัดแล้วพี่ต่อว่าไม่สวย) */}
@@ -151,7 +160,13 @@ export default async function ProductPage({ params }: PageProps<'/product/[slug]
 
         {/* แท็บใต้รูปและข้อมูลซื้อ กว้างเต็มคอนเทนเนอร์ ไม่จำกัดเท่าคอลัมน์รูป (พี่ต่อ 2026-12-10) */}
         <div className="mt-8 px-4 md:px-0">
+          {sp.reviewed && (
+            <Alert tone="ok" className="mb-4">
+              ขอบคุณสำหรับรีวิว — รีวิวของคุณขึ้นในแท็บรีวิวแล้ว
+            </Alert>
+          )}
           <ProductTabs
+            initial={sp.reviewed ? 'reviews' : undefined}
             tabs={[
               {
                 key: 'details',
@@ -168,8 +183,7 @@ export default async function ProductPage({ params }: PageProps<'/product/[slug]
                 label: 'วิธีใช้',
                 content: product.howToUse ? <p className="selectable text-muted whitespace-pre-line">{product.howToUse}</p> : <p className="text-muted">ยังไม่มีวิธีใช้</p>,
               },
-              // ยังไม่มีระบบรีวิว — แท็บรอไว้ก่อน
-              { key: 'reviews', label: 'รีวิว', content: <p className="text-muted">ยังไม่มีรีวิวสำหรับสินค้านี้</p> },
+              { key: 'reviews', label: reviewStats.count ? `รีวิว (${reviewStats.count.toLocaleString('th-TH')})` : 'รีวิว', content: <ProductReviews reviews={reviews} stats={reviewStats} /> },
             ]}
           />
         </div>
@@ -201,9 +215,9 @@ export default async function ProductPage({ params }: PageProps<'/product/[slug]
         {/* สีเทาเดียวกับหัวใจที่ยังไม่กด และไม่แดงตามตอนถูกใจ (พี่ต่อ 2026-12-08) */}
         <BackButton variant="button" fallback={category ? `/products/category/${category.slug}` : '/products'} />
         <WishlistButton productId={product.id} saved={ctx.wishlist.includes(product.id)} variant="button" />
-        <QuickAddButton productId={product.id} soldOut={product.stock <= 0} size="bar" inCart={inCart} />
+        <QuickAddButton productId={product.id} soldOut={product.stock <= 0} size="bar" inCart={inCart} refId={refId} />
         <div className="min-w-0 flex-1">
-          <BuyNow productId={product.id} stock={product.stock} />
+          <BuyNow productId={product.id} stock={product.stock} refId={refId} />
         </div>
       </div>
     </div>

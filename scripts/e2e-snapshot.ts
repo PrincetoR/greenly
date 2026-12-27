@@ -4,7 +4,7 @@
  *   tsx scripts/e2e-snapshot.ts restore <dir>  → ใส่ทุกตารางกลับจากไฟล์ (เทสต์แก้อะไรไว้ก็กลับเป็นเดิม)
  * ใช้กับ DB ในเครื่องเท่านั้น — restore = ลบทั้งตารางแล้วใส่ใหม่
  */
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { closeDb } from '../src/lib/db/client';
 import { COLLECTION_NAMES, exportCollection, replaceCollection } from '../src/lib/db/collections';
@@ -21,7 +21,11 @@ async function main() {
     return;
   }
   // ทีละตาราง ลำดับเดียวกับ seed (แต่ละตัวเป็น transaction ของตัวเอง)
-  for (const name of COLLECTION_NAMES) await replaceCollection(name, JSON.parse(readFileSync(path.join(dir, `${name}.json`), 'utf8')));
+  // snapshot ที่ค้างจากรุ่นก่อนเพิ่มตาราง (Ctrl-C) ไม่มีไฟล์ของตารางใหม่ — ข้ามไป ตารางนั้นคงเดิม
+  for (const name of COLLECTION_NAMES) {
+    const file = path.join(dir, `${name}.json`);
+    if (existsSync(file)) await replaceCollection(name, JSON.parse(readFileSync(file, 'utf8')));
+  }
 }
 
 main()

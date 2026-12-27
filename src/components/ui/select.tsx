@@ -14,7 +14,7 @@ export interface SelectOption {
 }
 
 function OptionIcon({ icon }: { icon: React.ReactNode }) {
-  return <i aria-hidden className="flex size-4 shrink-0 items-center justify-center [&>svg]:size-4">{icon}</i>;
+  return <i aria-hidden className="flex min-h-4 min-w-4 shrink-0 items-center justify-center [&>svg]:size-4">{icon}</i>;
 }
 
 /**

@@ -220,6 +220,273 @@ function archPath(ctx: Ctx, x: number, top: number, half: number, bottom: number
   ctx.closePath();
 }
 
+/** สุ่มแบบคงที่ต่อลาย — วาดใหม่ทุกครั้งที่พิมพ์ ลายต้องไม่กระโดด */
+function seeded(seed: number) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** #rrggbb → rgba (ไล่โปร่งใน gradient) · สีรูปแบบอื่นคืนเดิม */
+function withAlpha(hex: string, a: number) {
+  const m = /^#([0-9a-f]{6})$/i.exec(hex);
+  if (!m) return hex;
+  const n = parseInt(m[1], 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
+}
+
+/** ประกายดาวสี่แฉก (ขอบเว้าเข้าหาจุดกลาง) */
+function sparklePath(ctx: Ctx, x: number, y: number, s: number) {
+  ctx.beginPath();
+  ctx.moveTo(x, y - s);
+  ctx.quadraticCurveTo(x, y, x + s, y);
+  ctx.quadraticCurveTo(x, y, x, y + s);
+  ctx.quadraticCurveTo(x, y, x - s, y);
+  ctx.quadraticCurveTo(x, y, x, y - s);
+  ctx.closePath();
+}
+
+/** รูปทรงปิดโค้งมนผ่านจุดรอบศูนย์กลาง (ก้อนโค้ง) — ต่อจุดกึ่งกลางด้วยเส้นโค้ง */
+function blobPath(ctx: Ctx, x: number, y: number, R: number, radii: number[], turn = 0) {
+  const pts = radii.map((m, i) => {
+    const t = turn + (i / radii.length) * Math.PI * 2;
+    return [x + Math.cos(t) * R * m, y + Math.sin(t) * R * m * 0.92];
+  });
+  const mid = (a: number[], b: number[]) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  ctx.beginPath();
+  const start = mid(pts[pts.length - 1], pts[0]);
+  ctx.moveTo(start[0], start[1]);
+  pts.forEach((pt, i) => {
+    const m = mid(pt, pts[(i + 1) % pts.length]);
+    ctx.quadraticCurveTo(pt[0], pt[1], m[0], m[1]);
+  });
+  ctx.closePath();
+}
+
+/**
+ * ลายที่เพิ่ม (พี่ต่อ 2026-12-27 "พื้นหลังหลาย ๆ ลาย") — ทุกลายชัดรอบสินค้าแล้วจางออก ฝั่งข้อความสะอาด เหมือนลายจุด
+ * ลายกระจาย (ใบไม้/กระดาษสี/ประกาย) ไม่วางทับสินค้าและไม่เข้าฝั่งข้อความเลย
+ */
+function pattern(bg: AdBackground, ctx: Ctx, w: number, h: number, p: AdPalette, spots: number[], cy: number, R: number, k: number, mirror: boolean, center: boolean) {
+  fadeFill(ctx, w, h, p, mirror, center);
+  const u = Math.max(k, 0.6);
+  const Y = cy * h;
+  const dist = (x: number, y: number) => Math.min(...spots.map((sx) => Math.hypot(x - sx * w, y - Y)));
+  const near = (x: number, y: number, reach = 2.3) => Math.max(0, 1 - dist(x, y) / (R * reach));
+  // ฝั่งข้อความ: 0 = ห้ามวาง → 1 = ห่างข้อความพอ (ไล่จางช่วง 10% ของกว้าง ไม่เป็นเส้นตัดแข็ง)
+  const clear = (x: number) => {
+    const t = center ? (Math.abs(x - w / 2) - w * 0.2) / (w * 0.1) : mirror ? (w * 0.52 - x) / (w * 0.1) : (x - w * 0.48) / (w * 0.1);
+    return Math.min(1, Math.max(0, t));
+  };
+  // ตัวสินค้า (กลางวง สูงจากแท่นขึ้นไป) + แท่นวางรูปวงรีกว้าง — ลายกระจายวางรอบได้ แต่ไม่ทับสองส่วนนี้
+  const onProduct = (x: number, y: number) =>
+    spots.some((sx) => {
+      const dx = Math.abs(x - sx * w);
+      return (dx < R * 0.62 && y > Y - R * 0.98) || (dx < R * 1.15 && y > Y + R * 0.5);
+    });
+  // วงจางหลังสินค้าให้สินค้าเด่น (ก้อนโค้ง/แสงแผ่มีหลังสินค้าของตัวเอง)
+  if (bg !== 'blob' && bg !== 'sunburst') {
+    ctx.globalAlpha = 0.2;
+    ctx.fillStyle = p.ring;
+    for (const x of spots) {
+      circle(ctx, x * w, Y, R);
+      ctx.fill();
+    }
+  }
+  ctx.lineCap = 'butt';
+  switch (bg) {
+    case 'stripes': {
+      // เส้นเฉียงเป็นท่อนสั้นต่อกัน แต่ละท่อนจางตามระยะของตัวเอง (ปลายตัดตรงต่อกันพอดี ไม่มีรอยซ้อน)
+      const step = 36 * u;
+      const seg = 20 * u;
+      ctx.lineWidth = 9 * u;
+      ctx.strokeStyle = p.ring;
+      for (let c = -h; c < w; c += step) {
+        for (let y = 0; y < h; y += seg) {
+          const x = c + y;
+          if (x < -seg || x > w) continue;
+          const a = 0.55 * near(x + seg / 2, y + seg / 2);
+          if (a <= 0.03) continue;
+          ctx.globalAlpha = a;
+          ctx.beginPath();
+          ctx.moveTo(x, y);
+          ctx.lineTo(x + seg, y + seg);
+          ctx.stroke();
+        }
+      }
+      break;
+    }
+    case 'grid': {
+      const step = 44 * u;
+      ctx.lineWidth = 2.5 * u;
+      ctx.strokeStyle = p.ring;
+      for (let y = 0; y <= h; y += step) {
+        for (let x = 0; x <= w; x += step) {
+          const a = 0.7 * near(x, y);
+          if (a <= 0.03) continue;
+          ctx.globalAlpha = a;
+          ctx.beginPath();
+          ctx.moveTo(x, y);
+          ctx.lineTo(x + step, y);
+          ctx.moveTo(x, y);
+          ctx.lineTo(x, y + step);
+          ctx.stroke();
+        }
+      }
+      break;
+    }
+    case 'checker': {
+      const step = 40 * u;
+      ctx.fillStyle = p.ring;
+      for (let j = 0; j * step < h; j++) {
+        for (let i = 0; i * step < w; i++) {
+          if ((i + j) % 2) continue;
+          const a = 0.38 * near(i * step + step / 2, j * step + step / 2);
+          if (a <= 0.03) continue;
+          ctx.globalAlpha = a;
+          ctx.fillRect(i * step, j * step, step, step);
+        }
+      }
+      break;
+    }
+    case 'waves': {
+      const gap = 46 * u;
+      const amp = 10 * u;
+      const len = 130 * u;
+      const seg = 10 * u;
+      ctx.lineWidth = 4 * u;
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = p.ring;
+      const yAt = (x: number, base: number) => base + Math.sin((x / len) * Math.PI * 2) * amp;
+      for (let base = gap / 2; base < h; base += gap) {
+        for (let x = 0; x < w; x += seg) {
+          const a = 0.6 * near(x + seg / 2, base);
+          if (a <= 0.03) continue;
+          ctx.globalAlpha = a;
+          ctx.beginPath();
+          ctx.moveTo(x, yAt(x, base));
+          ctx.lineTo(x + seg, yAt(x + seg, base));
+          ctx.stroke();
+        }
+      }
+      break;
+    }
+    case 'sunburst': {
+      const reach = R * 2.05;
+      const n = 28;
+      for (const sx of spots) {
+        const X = sx * w;
+        const g = ctx.createRadialGradient(X, Y, R * 0.2, X, Y, reach);
+        g.addColorStop(0, withAlpha(p.ring, 0.5));
+        g.addColorStop(0.55, withAlpha(p.ring, 0.22));
+        g.addColorStop(1, withAlpha(p.ring, 0));
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = g;
+        for (let i = 0; i < n; i += 2) {
+          const a0 = (i / n) * Math.PI * 2;
+          const a1 = ((i + 1) / n) * Math.PI * 2;
+          ctx.beginPath();
+          ctx.moveTo(X, Y);
+          ctx.arc(X, Y, reach, a0, a1);
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.globalAlpha = 0.85;
+        ctx.fillStyle = p.bg;
+        circle(ctx, X, Y, R * 0.95);
+        ctx.fill();
+      }
+      break;
+    }
+    case 'blob': {
+      const shape = [1.12, 0.94, 1.06, 0.88, 1.14, 0.98, 0.9, 1.04];
+      for (const sx of spots) {
+        const X = sx * w;
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = p.bg;
+        blobPath(ctx, X, Y, R * 1.08, shape);
+        ctx.fill();
+        ctx.globalAlpha = 0.55;
+        ctx.strokeStyle = p.ring;
+        ctx.lineWidth = Math.max(2, 3 * k);
+        blobPath(ctx, X + R * 0.1, Y - R * 0.06, R * 1.22, shape, 0.35);
+        ctx.stroke();
+        const out = center ? (sx < 0.5 ? -1 : 1) : mirror ? -1 : 1;
+        ctx.fillStyle = p.ring;
+        for (const [dx, dy, s] of [[1.42, -0.55, 10], [1.58, -0.28, 6], [1.36, 0.7, 7]]) {
+          circle(ctx, X + out * R * dx, Y + dy * R, s * u);
+          ctx.fill();
+        }
+      }
+      break;
+    }
+    default: {
+      // ลายกระจาย: สุ่มคงที่ทั้งภาพ แล้วเก็บเฉพาะชิ้นที่อยู่รอบสินค้า (ไม่ทับสินค้า ไม่เข้าฝั่งข้อความ)
+      const rnd = seeded(bg === 'leaves' ? 11 : bg === 'confetti' ? 23 : 37);
+      const tries = bg === 'leaves' ? 260 : 340;
+      const colors = bg === 'leaves' ? [p.ring] : [p.ring, p.accent];
+      for (let i = 0; i < tries; i++) {
+        const x = rnd() * w;
+        const y = rnd() * h;
+        const turn = rnd() * Math.PI * 2;
+        const size = rnd();
+        const pick = rnd();
+        if (onProduct(x, y)) continue;
+        const a = Math.min(1, 1.5 * near(x, y, 2.8)) * clear(x) * (bg === 'leaves' ? 0.7 : 0.85);
+        if (a <= 0.08) continue;
+        ctx.globalAlpha = a * (colors[Math.floor(pick * colors.length)] === p.accent ? 0.7 : 1);
+        ctx.fillStyle = colors[Math.floor(pick * colors.length)];
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(turn);
+        if (bg === 'leaves') {
+          const s = (20 + size * 22) * u;
+          ctx.beginPath();
+          ctx.moveTo(-s, 0);
+          ctx.quadraticCurveTo(0, -s * 0.62, s, 0);
+          ctx.quadraticCurveTo(0, s * 0.62, -s, 0);
+          ctx.fill();
+          ctx.globalAlpha = a * 0.9;
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = Math.max(1.2, 2 * k);
+          ctx.beginPath();
+          ctx.moveTo(-s * 0.75, 0);
+          ctx.lineTo(s * 0.8, 0);
+          ctx.stroke();
+        } else if (bg === 'confetti') {
+          const s = (8 + size * 8) * u;
+          const kind = Math.floor(pick * 1000) % 3;
+          ctx.beginPath();
+          if (kind === 0) ctx.arc(0, 0, s * 0.8, 0, Math.PI * 2);
+          else if (kind === 1) ctx.roundRect(-s * 1.4, -s * 0.45, s * 2.8, s * 0.9, s * 0.3);
+          else {
+            ctx.moveTo(0, -s);
+            ctx.lineTo(s * 0.95, s * 0.7);
+            ctx.lineTo(-s * 0.95, s * 0.7);
+            ctx.closePath();
+          }
+          ctx.fill();
+        } else {
+          // ประกาย: ใหญ่บ้าง เล็กบ้าง · บางชิ้นเป็นจุดกลมเล็ก
+          if (size < 0.3) {
+            circle(ctx, 0, 0, 5 * u);
+          } else {
+            sparklePath(ctx, 0, 0, (12 + size * 24) * u);
+          }
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+    }
+  }
+  ctx.globalAlpha = 1;
+}
+
 /** พื้นหลังตามแบบที่เลือก — ทุกแบบอิงจุดเดียวกัน (ตำแหน่งสินค้า cx/cy/r) จึงสลับแบบได้โดยไม่ต้องจัดของใหม่ */
 function backdrop(bg: AdBackground | undefined, ctx: Ctx, w: number, h: number, p: AdPalette, at: BackdropAt = {}) {
   const { cx = 0.7, cy = 0.45, r = 0.42, mirror = false, center = false } = at;
@@ -277,6 +544,8 @@ function backdrop(bg: AdBackground | undefined, ctx: Ctx, w: number, h: number, 
         ctx.fill();
       }
     }
+  } else if (bg !== 'split') {
+    pattern(bg, ctx, w, h, p, spots, cy, R, k, mirror, center);
   } else {
     // split: ฝั่งข้อความขาวนวล ฝั่งสินค้าสีทึบ ตัดด้วยเส้นเฉียง + แถบบางขนาน
     ctx.fillStyle = '#fcfefe';
@@ -317,6 +586,19 @@ function backdrop(bg: AdBackground | undefined, ctx: Ctx, w: number, h: number, 
     }
   }
   ctx.restore();
+}
+
+/**
+ * ตัวอย่างลายพื้นหลังเล็ก ๆ (ตัวเลือกพื้นหลัง) — วาดแบบสไลด์ข้อความซ้ายขนาดจริงแล้วย่อ ลายจึงเหมือนภาพจริง
+ * canvas ควรสัดส่วน 11:8 (ช่วงที่ตัดมา)
+ */
+export function drawBackdropSwatch(canvas: HTMLCanvasElement, bg: AdBackground, p: AdPalette) {
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  // ตัดเฉพาะฝั่งสินค้า x 500–1600 — ฝั่งข้อความขาวล้วนไม่บอกว่าเป็นลายอะไร
+  const sx = canvas.width / 1100;
+  ctx.setTransform(sx, 0, 0, canvas.height / 800, -500 * sx, 0);
+  backdrop(bg, ctx, 1600, 800, p, { cx: 0.745 });
 }
 
 /** แท่นวางสินค้าสีขาว ขอบตามโทน — สินค้ายืนบนขอบบนของแท่น */

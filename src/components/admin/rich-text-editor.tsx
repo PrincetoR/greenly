@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useTransition } from 'react';
 import { Bold, Heading, ImagePlus, Italic, List, Loader2, RemoveFormatting, ShoppingBag, Underline } from 'lucide-react';
-import { uploadImage } from '@/lib/actions/upload';
+import { uploadImage, type UploadResult } from '@/lib/actions/upload';
 import { shrinkForUpload } from '@/lib/client-resize';
 import { richTextIsEmpty } from '@/lib/rich-text';
 import { cn } from '@/lib/cn';
@@ -41,7 +41,10 @@ export function RichTextEditor({
   placeholder,
   id,
   productSearch,
+  upload = uploadImage,
 }: {
+  /** ตัวอัปโหลดรูปในเนื้อหา — ค่าเริ่มต้นของหลังบ้าน · บทความลูกค้าใช้ uploadCustomerImage */
+  upload?: (fd: FormData) => Promise<UploadResult>;
   name: string;
   initial: string;
   placeholder?: string;
@@ -124,7 +127,7 @@ export function RichTextEditor({
     startUpload(async () => {
       const fd = new FormData();
       fd.set('file', await shrinkForUpload(file, 'photo'));
-      const res = await uploadImage(fd).catch(() => ({ ok: false as const, error: 'อัปโหลดไม่สำเร็จ — ไฟล์อาจใหญ่เกินไป' }));
+      const res = await upload(fd).catch(() => ({ ok: false as const, error: 'อัปโหลดไม่สำเร็จ — ไฟล์อาจใหญ่เกินไป' }));
       if (res.ok) run('insertImage', res.path);
       else setError(res.error);
       if (fileRef.current) fileRef.current.value = '';

@@ -476,6 +476,7 @@ export const settings: Settings = {
     carriers: ['kerry', 'flash', 'jt', 'thaipost', 'spx'],
     defaultCarrier: 'kerry',
   },
+  credit: { articleRate: 5 },
 };
 
 /* ---------- บทความ ---------- */

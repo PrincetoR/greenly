@@ -18,8 +18,9 @@ import { ACTIONS_BOX, ACTIONS_TD, ACTIONS_TH, STATUS_BOX, STATUS_TD, STATUS_TH }
 export const metadata = { title: 'บทความ' };
 
 /** สถานะที่ลูกค้าเห็นจริง: ฉบับร่าง → ยังไม่เผยแพร่ · ตั้งเวลา → ถึงเวลาแล้วค่อยขึ้น · เผยแพร่แล้ว */
-function statusOf(published: boolean, publishedAt: string, now: Date) {
-  if (!published) return { label: 'ฉบับร่าง', tone: 'neutral' as const };
+function statusOf(published: boolean, publishedAt: string, now: Date, byCustomer = false) {
+  // บทความลูกค้าที่ยังไม่เปิด = ส่งมารออนุมัติ · กด "เปิด" = อนุมัติ
+  if (!published) return byCustomer ? { label: 'รออนุมัติ', tone: 'warn' as const } : { label: 'ฉบับร่าง', tone: 'neutral' as const };
   if (new Date(publishedAt).getTime() > now.getTime()) return { label: 'ตั้งเวลา', tone: 'info' as const };
   return { label: 'เผยแพร่', tone: 'ok' as const };
 }
@@ -88,7 +89,7 @@ export default async function AdminArticlesPage({ searchParams }: PageProps<'/ad
               </thead>
               <tbody>
                 {articles.map((a) => {
-                  const s = statusOf(a.published, a.publishedAt, now);
+                  const s = statusOf(a.published, a.publishedAt, now, !!a.authorKey);
                   return (
                     <tr key={a.id} className="hover:bg-surface-alt/50">
                       <Td>
@@ -101,6 +102,7 @@ export default async function AdminArticlesPage({ searchParams }: PageProps<'/ad
                           {a.title}
                         </Link>
                         <p title={a.excerpt} className="truncate text-xs text-muted">
+                          {a.authorKey && <span className="font-medium text-aqua-deep">ลูกค้า · {a.author} · </span>}
                           {a.excerpt}
                         </p>
                       </Td>
@@ -125,13 +127,16 @@ export default async function AdminArticlesPage({ searchParams }: PageProps<'/ad
           {/* card list บนมือถือ */}
           <ul className="flex flex-col gap-3 md:hidden">
             {articles.map((a) => {
-              const s = statusOf(a.published, a.publishedAt, now);
+              const s = statusOf(a.published, a.publishedAt, now, !!a.authorKey);
               return (
                 <li key={a.id} className="cap rounded-card bg-surface border border-line"><div className="p-4">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <p className="font-medium">{a.title}</p>
-                      <p className="mt-0.5 text-xs text-muted">{formatDateTime(a.publishedAt)}</p>
+                      <p className="mt-0.5 text-xs text-muted">
+                        {a.authorKey && `ลูกค้า · ${a.author} · `}
+                        {formatDateTime(a.publishedAt)}
+                      </p>
                     </div>
                     <Badge tone={s.tone}>{s.label}</Badge>
                   </div>

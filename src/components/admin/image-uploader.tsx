@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, useTransition } from 'react';
-import { uploadImage } from '@/lib/actions/upload';
+import { uploadImage, type UploadResult } from '@/lib/actions/upload';
 import { shrinkForUpload } from '@/lib/client-resize';
 import type { ImageKind } from '@/lib/image-optimize';
 import { ProductImage } from '@/components/product-image';
@@ -20,7 +20,11 @@ export function ImageUploader({
   hint,
   onChange,
   kind = 'photo',
+  upload = uploadImage,
+  coverLabel = true,
 }: {
+  /** false = ไม่มีป้าย "รูปปก" บนรูปแรก (รูปรีวิว) */ coverLabel?: boolean;
+  /** ตัวอัปโหลด — ค่าเริ่มต้นของหลังบ้าน (ต้องมีสิทธิ์) · ลูกค้าใช้ uploadCustomerImage (รีวิว) */ upload?: (fd: FormData) => Promise<UploadResult>;
   /** stamp = ย่อเล็กกว่าและคงพื้นโปร่ง (ดู lib/image-optimize) */ kind?: ImageKind;
   /** แทนข้อความใต้ช่อง (ฟอร์มที่อยากให้สั้น) — ReactNode ให้ขึ้นบรรทัดใหม่ได้ */ hint?: React.ReactNode;
   /** contain = โชว์รูปทั้งใบไม่ครอป (สติกเกอร์ โลโก้ยาว ๆ) */ fit?: 'cover' | 'contain';
@@ -48,7 +52,7 @@ export function ImageUploader({
         fd.set('file', await shrinkForUpload(file, kind));
         fd.set('kind', kind);
         // ย่อในเบราว์เซอร์ไม่ได้แล้วไฟล์เกินเพดาน server action = throw (ไม่ใช่ res.ok false) ต้องจับเอง ไม่งั้นหน้าพัง
-        const res = await uploadImage(fd).catch(() => ({ ok: false as const, error: 'อัปโหลดไม่สำเร็จ — ไฟล์อาจใหญ่เกินไป' }));
+        const res = await upload(fd).catch(() => ({ ok: false as const, error: 'อัปโหลดไม่สำเร็จ — ไฟล์อาจใหญ่เกินไป' }));
         if (res.ok) setImages((prev) => [...prev, res.path]);
         else setError(res.error);
       }
@@ -76,7 +80,7 @@ export function ImageUploader({
         {images.map((src, i) => (
           <li key={src} className="group relative overflow-hidden rounded-lg border border-line">
             <ProductImage src={src} alt={`รูปที่ ${i + 1}`} fit={fit} className={fit === 'contain' ? 'w-full bg-surface-alt p-2' : undefined} />
-            {i === 0 && max > 1 && <span className="absolute top-1 left-1 rounded-full bg-aqua px-2 py-0.5 text-[10px] font-bold text-white">รูปปก</span>}
+            {i === 0 && max > 1 && coverLabel && <span className="absolute top-1 left-1 rounded-full bg-aqua px-2 py-0.5 text-[10px] font-bold text-white">รูปปก</span>}
             <div className="absolute inset-x-0 bottom-0 flex justify-center gap-1 bg-ink/60 p-1 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
               <IconBtn label="เลื่อนไปซ้าย" onClick={() => move(i, i - 1)} disabled={i === 0}>
                 <ChevronLeft className="size-4" aria-hidden />

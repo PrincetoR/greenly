@@ -48,6 +48,35 @@ export function stampStyle(s: Pick<Stamp, 'corner' | 'size'>): React.CSSProperti
   return h === 'center' ? { width: `${s.size}%`, [v]: 0, left: '50%', transform: 'translateX(-50%)' } : { width: `${s.size}%`, [v]: 0, [h]: 0 };
 }
 
+/** ช่วงแนวนอน (% ของความกว้างรูป) ที่สติกเกอร์กิน — ใช้ตัดสินว่าสองตัวบนขอบเดียวกันทับกันไหม */
+function stampSpan(s: Pick<Stamp, 'corner' | 'size'>): [number, number] {
+  const h = s.corner.split('-')[1];
+  if (h === 'full') return [0, 100];
+  if (h === 'left') return [0, s.size];
+  if (h === 'right') return [100 - s.size, 100];
+  return [50 - s.size / 2, 50 + s.size / 2];
+}
+
+/**
+ * สติกเกอร์ที่ทับกันให้เหลือตัวลำดับบนสุดตัวเดียว (พี่ต่อ 2026-12-27 — เดิมขึ้นทุกตัวซ้อนกัน)
+ * รับรายการที่เรียงตามลำดับแล้ว (เลขน้อย = สำคัญกว่า) · ทับ = อยู่ขอบเดียวกัน (บน/ล่าง) และช่วงแนวนอนเหลื่อมกัน
+ * เช่น มุมเดียวกัน · แถบบนกับมุมบนทุกมุม · มุมซ้ายใหญ่ล้ำเข้ากลาง — ขอบบนกับขอบล่างไม่นับว่าทับ
+ */
+export function withoutOverlaps<T extends Pick<Stamp, 'corner' | 'size'>>(stamps: T[]): T[] {
+  const kept: T[] = [];
+  for (const s of stamps) {
+    const edge = s.corner.split('-')[0];
+    const [a, b] = stampSpan(s);
+    const clash = kept.some((k) => {
+      if (k.corner.split('-')[0] !== edge) return false;
+      const [c, d] = stampSpan(k);
+      return a < d && c < b;
+    });
+    if (!clash) kept.push(s);
+  }
+  return kept;
+}
+
 /** สมาชิกของกลุ่มสินค้าที่เปลี่ยนตามยอดขาย/เวลา — ฝั่ง server คิดครั้งเดียวต่อคำขอ (ดู `lib/stamp-context.ts`) */
 export interface StampGroupMembers {
   /** id สินค้า → อันดับขายดี (เริ่ม 1) */

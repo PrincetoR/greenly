@@ -2,7 +2,11 @@
 
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
-import { writeCart, writeCoupon } from '@/lib/cart/storage';
+import { readCartRefs, writeCart, writeCoupon } from '@/lib/cart/storage';
+import { customerKeysOf, myOrders } from '@/lib/customer';
+import { creditSummary } from '@/lib/db/credits';
+import { findArticlesByIds, isVisible } from '@/lib/db/articles';
+import { creditToUse, referralsFor, type RefArticle } from '@/lib/credits/calc';
 import { loadCart } from '@/lib/cart/service';
 import { ensureGuestId } from '@/lib/guest';
 import { createOrderWithStock } from '@/lib/db/orders';
@@ -22,6 +26,8 @@ export interface CheckoutState {
   /** ยอด/ของแถมใหม่หลังคิดสิทธิ์ต่อลูกค้าจากเบอร์โทร — ให้ลูกค้าเห็นแล้วกดยืนยันอีกครั้ง */
   newTotal?: number;
   newGifts?: number;
+  /** เครดิตที่ใช้ได้จริงเปลี่ยนจากที่หน้าเห็น (เช่นใช้ไปในอีกแท็บ) — ให้ลูกค้าเห็นแล้วยืนยันอีกครั้ง */
+  newCredit?: number;
   warnings?: string[];
 }
 
@@ -47,8 +53,9 @@ export async function placeOrder(_prev: CheckoutState, formData: FormData): Prom
   }
   const expectedTotal = Number(formData.get('expectedTotal'));
   const expectedGifts = Number(formData.get('expectedGifts'));
+  const buyerKey = normalizeCustomerKey(customer.phone);
 
-  const cart = await loadCart(normalizeCustomerKey(customer.phone));
+  const cart = await loadCart(buyerKey);
   if (cart.lines.length === 0) return { message: 'ตะกร้าว่างเปล่า' };
   const { quote } = cart;
 
@@ -75,6 +82,32 @@ export async function placeOrder(_prev: CheckoutState, formData: FormData): Prom
     };
   }
 
+  // เครดิต (พี่ต่อ 2026-12-27): ใช้ได้เมื่อเบอร์ที่กรอกเป็นของเครื่องนี้ (เคยสั่ง/ดึงออเดอร์ด้วยเลขที่+เบอร์) — รู้แค่เบอร์คนอื่นใช้เครดิตเขาไม่ได้
+  // หักหลังคิดราคาทั้งหมด (ไม่ใช่โปร ไม่เข้า quote) · ไม่เกินยอดชำระ · ยอดจริงตรวจซ้ำใน transaction สร้างออเดอร์
+  let creditUsed = 0;
+  if (formData.get('useCredit') === '1') {
+    const keys = customerKeysOf(await myOrders());
+    if (!buyerKey || !keys.includes(buyerKey)) {
+      return { values, errors: { phone: 'เครดิตใช้ได้กับเบอร์ที่เคยสั่งซื้อจากเครื่องนี้เท่านั้น' }, message: 'เบอร์นี้ใช้เครดิตไม่ได้ — กรอกเบอร์ที่มีเครดิต หรือไม่ใช้เครดิต' };
+    }
+    creditUsed = creditToUse((await creditSummary(buyerKey)).balance, quote.total);
+    const expectedCredit = Number(formData.get('expectedCredit'));
+    if (Number.isFinite(expectedCredit) && expectedCredit !== creditUsed) {
+      return { values, message: `เครดิตที่ใช้ได้เปลี่ยนเป็น ${formatBaht(creditUsed)} — กรุณาตรวจสอบแล้วกดยืนยันอีกครั้ง`, newCredit: creditUsed };
+    }
+  }
+  const total = quote.total - creditUsed;
+
+  // ใส่ตะกร้าจากบทความลูกค้า → ผู้เขียนได้เครดิต % ของยอดสินค้านั้น (ได้จริงเมื่อออเดอร์นี้สำเร็จ)
+  const refs = await readCartRefs();
+  const refArticles = new Map<string, RefArticle>();
+  for (const a of await findArticlesByIds([...new Set(Object.values(refs).map((r) => r.articleId))])) {
+    if (a.authorKey && a.productId && isVisible(a)) refArticles.set(a.id, { authorKey: a.authorKey, productId: a.productId });
+  }
+  const referrals = referralsFor({ lines: quote.lines, refs, articles: refArticles, buyerKey, rate: (await getSettings()).credit.articleRate, now: new Date() });
+  // เครดิตจ่ายครบยอด = ไม่มีอะไรต้องชำระออนไลน์ → ปิดเป็นปลายทาง ฿0
+  const paymentMethod = total === 0 ? 'cod' : customer.paymentMethod;
+
   // ตัด stock รวมของแถมด้วย — ของแถมก็ออกจากคลังเหมือนกัน (ตัดใน transaction เดียวกับสร้างออเดอร์ด้านล่าง)
   const need = new Map<string, number>();
   for (const l of quote.lines) need.set(l.productId, (need.get(l.productId) ?? 0) + l.qty);
@@ -100,16 +133,28 @@ export async function placeOrder(_prev: CheckoutState, formData: FormData): Prom
     subtotal: quote.subtotal,
     discountTotal: quote.discountTotal,
     shippingFee: quote.shippingFee,
-    total: quote.total,
+    total,
     couponCode: quote.coupon?.status === 'applied' ? quote.coupon.code : null,
     promotionUsages: quote.usages,
-    paymentMethod: customer.paymentMethod,
+    paymentMethod,
     // COD: รอร้านยืนยัน เก็บเงินตอนส่งถึง · Beam: สร้างรายการชำระด้านล่างแล้วพาไปหน้า Beam
-    payment: customer.paymentMethod === 'cod' ? { provider: 'cod', channel: 'cod', paymentId: null, status: 'pending', amount: quote.total, fee: 0, paidAt: null, refundedAmount: 0 } : null,
+    payment: paymentMethod === 'cod' ? { provider: 'cod', channel: 'cod', paymentId: null, status: 'pending', amount: total, fee: 0, paidAt: null, refundedAmount: 0 } : null,
     shipment: null,
-    history: [{ at: new Date().toISOString(), type: 'pending', by: 'customer', note: `ลูกค้าสั่งซื้อ · ${customer.paymentMethod === 'cod' ? 'เก็บเงินปลายทาง' : 'ชำระออนไลน์ผ่าน Beam'}` }],
+    history: [
+      {
+        at: new Date().toISOString(),
+        type: 'pending',
+        by: 'customer',
+        note: `ลูกค้าสั่งซื้อ · ${paymentMethod === 'cod' ? 'เก็บเงินปลายทาง' : 'ชำระออนไลน์ผ่าน Beam'}${creditUsed > 0 ? ` · ใช้เครดิต ${formatBaht(creditUsed)}` : ''}`,
+      },
+    ],
     note: customer.note,
+    creditUsed,
+    referrals,
   }, [...need].map(([productId, qty]) => ({ productId, qty })));
+  if (placed.creditShortage !== undefined) {
+    return { values, message: `เครดิตคงเหลือไม่พอ (เหลือ ${formatBaht(placed.creditShortage)}) — กรุณาตรวจสอบแล้วกดยืนยันอีกครั้ง`, newCredit: creditToUse(placed.creditShortage, quote.total) };
+  }
   if (placed.shortage) {
     const names = (await findProductsByIds(placed.shortage)).map((p) => p.name).join(', ');
     return { values, message: `สินค้าไม่พอ: ${names} — กรุณาปรับจำนวนในตะกร้า` };
@@ -119,7 +164,7 @@ export async function placeOrder(_prev: CheckoutState, formData: FormData): Prom
   await writeCart([]);
   await writeCoupon(null);
   revalidatePath('/', 'layout');
-  if (customer.paymentMethod === 'beam') {
+  if (paymentMethod === 'beam') {
     const payment = await startBeamPayment(order);
     redirect(`/pay/${payment.id}`);
   }

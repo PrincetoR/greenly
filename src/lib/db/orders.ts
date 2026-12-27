@@ -7,6 +7,7 @@ import { db, type DbOrTx } from './client';
 import { newId, nowIso } from './ids';
 import { fromOrder, toOrder } from './mappers';
 import { decrementStockTx } from './products';
+import { creditSummaryTx, lockCustomerTx } from './credits';
 import { orderCounters, orders, products } from './schema';
 
 /** แก้ order หนึ่งใบแบบ atomic — ล็อกแถว (FOR UPDATE) ระหว่างคิด ทุกการเปลี่ยนสถานะ/ชำระ/จัดส่งใช้ตัวนี้ */
@@ -143,13 +144,31 @@ class StockShortage extends Error {
   }
 }
 
+class CreditShortage extends Error {
+  constructor(public balance: number) {
+    super('credit shortage');
+  }
+}
+
 /**
  * checkout: ตัด stock + สร้างออเดอร์ใน transaction เดียว — ตัวใดไม่พอ rollback ทั้งหมด (ไม่มี stock หายแบบไม่มีออเดอร์)
- * คืน { order } หรือ { shortage: id สินค้าที่ไม่พอ }
+ * ใช้เครดิต (input.creditUsed > 0) = ล็อกเลขลูกค้าแล้วตรวจยอดคงเหลือใน transaction เดียวกัน — สองแท็บใช้ก้อนเดียวกันซ้ำไม่ได้
+ * คืน { order } หรือ { shortage: id สินค้าที่ไม่พอ } หรือ { creditShortage: ยอดที่เหลือจริง }
  */
-export async function createOrderWithStock(input: NewOrder, stock: { productId: string; qty: number }[]): Promise<{ order: Order; shortage?: undefined } | { order?: undefined; shortage: string[] }> {
+export async function createOrderWithStock(
+  input: NewOrder,
+  stock: { productId: string; qty: number }[],
+): Promise<{ order: Order; shortage?: undefined; creditShortage?: undefined } | { order?: undefined; shortage: string[]; creditShortage?: undefined } | { order?: undefined; shortage?: undefined; creditShortage: number }> {
   try {
     const order = await db().transaction(async (tx) => {
+      const used = input.creditUsed ?? 0;
+      const key = normalizeCustomerKey(input.customer.phone);
+      if (used > 0) {
+        if (!key) throw new CreditShortage(0);
+        await lockCustomerTx(tx, key);
+        const { balance } = await creditSummaryTx(tx, key);
+        if (balance < used) throw new CreditShortage(Math.max(0, balance));
+      }
       const shortage = await decrementStockTx(tx, stock);
       if (shortage.length > 0) throw new StockShortage(shortage);
       return insertOrder(tx, input);
@@ -157,6 +176,7 @@ export async function createOrderWithStock(input: NewOrder, stock: { productId: 
     return { order };
   } catch (e) {
     if (e instanceof StockShortage) return { shortage: e.ids };
+    if (e instanceof CreditShortage) return { creditShortage: e.balance };
     throw e;
   }
 }
