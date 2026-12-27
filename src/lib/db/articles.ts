@@ -5,7 +5,7 @@ import { db } from './client';
 import { newId, nowIso } from './ids';
 import { likePattern } from './like';
 import { fromArticle, patchDates, toArticle } from './mappers';
-import { articles } from './schema';
+import { articleComments, articles } from './schema';
 
 /** บทความที่ลูกค้าเห็น = เผยแพร่แล้ว และถึงเวลาโพสต์ (ตั้งเวลาล่วงหน้าได้เหมือนโปรโมชัน) */
 export function isVisible(a: Article, now: Date = new Date()): boolean {
@@ -49,6 +49,8 @@ export async function updateArticle(id: string, patch: Partial<Omit<Article, 'id
 }
 
 export async function deleteArticle(id: string): Promise<void> {
+  // คอมเมนต์ไม่มี foreign key (แบบเดียวกับรีวิว) — ลบตามบทความเอง
+  await db().delete(articleComments).where(eq(articleComments.articleId, id));
   await db().delete(articles).where(eq(articles.id, id));
 }
 

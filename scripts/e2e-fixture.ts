@@ -74,11 +74,12 @@ async function main() {
   await replaceCollection('products', products);
   await replaceCollection('stamps', stamps);
   await replaceCollection('promotions', promotions);
-  await replaceCollection('articles', demoArticles(now, catalog.categories));
+  await replaceCollection('articles', demoArticles(now, catalog.categories, catalog.products));
   await replaceCollection('orders', orders);
   await replaceCollection('payments', payments);
   await replaceCollection('homepage', demoHomepage(now, HISTORY));
   await replaceCollection('reviews', []);
+  await replaceCollection('comments', []);
   await replaceCollection('carts', {});
   await replaceCollection('wishlists', {});
   await replaceCollection('users', await demoUsers(now));

@@ -8,22 +8,48 @@ import { findCategory } from '@/lib/db/categories';
 import { articleSchema } from '@/lib/validation/article';
 import { fieldErrors, formValues, slugify, type FormState } from '@/lib/validation/common';
 import { richTextIsEmpty, sanitizeRichText } from '@/lib/rich-text';
-import { listProductCards } from '@/lib/db/products';
+import { findProductsByIds, listProductCards } from '@/lib/db/products';
+import { storeImage } from '@/lib/image-store';
+import { isAdBackground } from '@/lib/ad-designs';
+import type { ArticleCoverDesign } from '@/lib/types';
 
 function revalidateArticles() {
   // หน้าร้าน (/articles, /articles/[slug], ค้นหา) และหลังบ้านอ่านชุดเดียวกัน
   revalidatePath('/', 'layout');
 }
 
+const COVER_IMAGE = /^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/]+=*)$/;
+
+/** ค่าออกแบบปก (โหมดออกแบบ) — ไม่ใช่โหมดออกแบบ = null (รูปอัปโหลดเอง) · สินค้าบนปกต้องยังมีอยู่ ≤3 */
+async function coverDesignOf(formData: FormData): Promise<ArticleCoverDesign | null> {
+  if (formData.get('coverMode') !== 'design') return null;
+  const bg = String(formData.get('coverBackground') ?? '');
+  const ids = String(formData.get('coverProducts') ?? '')
+    .split(',')
+    .filter((x) => /^[\w-]{1,64}$/.test(x))
+    .slice(0, 3);
+  const found = ids.length ? await findProductsByIds(ids) : [];
+  return {
+    background: isAdBackground(bg) ? bg : 'sea',
+    headline: String(formData.get('coverHeadline') ?? '').trim().slice(0, 60),
+    sub: String(formData.get('coverSub') ?? '').trim().slice(0, 80),
+    products: ids.filter((x) => found.some((p) => p.id === x)),
+  };
+}
+
 export async function saveArticle(_prev: FormState, formData: FormData): Promise<FormState> {
   await requirePermission('article.manage');
   const id = String(formData.get('id') ?? '');
+  // ปกที่วาดในเบราว์เซอร์มาเป็น data URL — ตรวจช่องอื่นผ่านก่อนแล้วค่อยอัปโหลด (กรอกผิด = ไม่มีไฟล์ค้าง)
+  const rawCover = String(formData.get('cover') ?? '');
+  const drawn = rawCover.startsWith('data:') ? (rawCover.length <= 4_000_000 ? COVER_IMAGE.exec(rawCover) : null) : undefined;
+  if (drawn === null) return { errors: { cover: 'ภาพปกไม่ถูกต้อง' }, values: formValues(formData) };
   const parsed = articleSchema.safeParse({
     title: formData.get('title'),
     excerpt: formData.get('excerpt') ?? '',
     body: formData.get('body') ?? '',
     author: formData.get('author') ?? '',
-    cover: formData.get('cover') ?? '',
+    cover: drawn ? '' : rawCover,
     categoryId: formData.get('categoryId') ?? '',
     featured: formData.get('featured'),
     published: formData.get('published'),
@@ -40,7 +66,17 @@ export async function saveArticle(_prev: FormState, formData: FormData): Promise
   const slug = await articles.uniqueArticleSlug(slugify(parsed.data.title) || 'article', id);
   // หมวดที่ส่งมาต้องมีอยู่จริง (ฟอร์มเก่าค้างหน้าไว้ระหว่างหมวดถูกลบ) — ไม่มีแล้ว = ไม่ระบุ
   const categoryId = parsed.data.categoryId && (await findCategory(parsed.data.categoryId)) ? parsed.data.categoryId : null;
-  const data = { ...parsed.data, categoryId, body, slug };
+  const coverDesign = await coverDesignOf(formData);
+  let cover = parsed.data.cover;
+  if (drawn) {
+    const stored = await storeImage(new Uint8Array(Buffer.from(drawn[2], 'base64')), drawn[1], 'photo');
+    if (!stored.ok) return { errors: { cover: stored.error }, values };
+    cover = stored.path;
+  } else if (coverDesign && !cover && id) {
+    // กดบันทึกระหว่างปกยังวาดไม่เสร็จ = คงปกเดิม ไม่ใช่ลบปก
+    cover = (await articles.findArticle(id))?.cover ?? null;
+  }
+  const data = { ...parsed.data, categoryId, body, slug, cover, coverDesign };
   if (id) await articles.updateArticle(id, data);
   else await articles.createArticle(data);
   revalidateArticles();

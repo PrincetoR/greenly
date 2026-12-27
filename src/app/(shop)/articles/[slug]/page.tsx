@@ -6,6 +6,7 @@ import { CategoryAside } from '@/components/shop/category-aside';
 import { decodeSlug } from '@/lib/validation/common';
 import { formatDate } from '@/lib/datetime';
 import { ArticleBody } from '@/components/shop/article-body';
+import { ArticleComments } from '@/components/shop/article-comments';
 import { ArticleCover } from '@/components/shop/article-card';
 import { loadArticleProducts } from '@/lib/catalog/article-recommend';
 import { loadPromotionContext } from '@/lib/promotions/service';
@@ -74,6 +75,7 @@ export default async function ArticlePage({ params }: PageProps<'/articles/[slug
                 {article.author && ` · โดย ${article.author}`}
                 {article.authorKey && ' · ลูกค้าที่ซื้อสินค้านี้'}
               </p>
+              <ArticleComments articleId={article.id} />
             </div>
           </article>
         </div>

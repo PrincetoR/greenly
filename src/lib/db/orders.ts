@@ -209,3 +209,13 @@ export async function soldQty(productId: string): Promise<number> {
     WHERE ${orders.status} <> 'cancelled' AND l->>'productId' = ${productId} AND coalesce((l->>'isGift')::boolean, false) = false`);
   return r.rows[0]?.n ?? 0;
 }
+
+/** ออเดอร์ของคนอื่นที่ซื้อผ่านบทความของเบอร์เหล่านี้ — ใช้คิดยอดรวมในโปรไฟล์ผู้เขียนเท่านั้น (ห้ามส่งรายละเอียดผู้ซื้อออกหน้า) */
+export async function listOrdersReferringAuthors(keys: string[]): Promise<Order[]> {
+  if (!keys.length) return [];
+  const rows = await db()
+    .select()
+    .from(orders)
+    .where(sql`exists (select 1 from jsonb_array_elements(${orders.referrals}) r where r->>'authorKey' in (${sql.join(keys.map((k) => sql`${k}`), sql`, `)}))`);
+  return rows.map(toOrder);
+}

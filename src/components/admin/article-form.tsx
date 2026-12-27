@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useActionState } from 'react';
+import { useActionState, useState } from 'react';
 import { deleteArticle, saveArticle, searchArticleProducts } from '@/lib/actions/articles';
 import { TwoStepDelete } from '@/components/ui/two-step-delete';
 import type { FormState } from '@/lib/validation/common';
@@ -15,16 +15,34 @@ import { Button, buttonStyles } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
 import { Card, CardHeader } from '@/components/ui/card';
 import { Alert } from '@/components/ui/alert';
-import { ImageUploader } from './image-uploader';
+import { ArticleCoverField, type CoverProduct } from './article-cover-field';
+import type { ThemeColors } from '@/lib/theme';
 
 /**
- * ฟอร์มบทความ — เนื้อหาเป็นข้อความล้วน (ไม่มี rich text): ย่อหน้าคั่นด้วยบรรทัดว่าง · "## " หัวข้อย่อย · "- " รายการ
+ * ฟอร์มบทความ — เนื้อหา rich text · รูปปกออกแบบได้แบบบทความลูกค้า (ArticleCoverField) หรืออัปโหลดเอง
  * เผยแพร่ = ติ๊ก "เผยแพร่" + วันเวลาถึงกำหนด → ตั้งเวลาโพสต์ล่วงหน้าได้เหมือนโปรโมชัน
  */
-export function ArticleForm({ article, defaultAuthor, categories }: { article?: Article; defaultAuthor: string; categories: Category[] }) {
+export function ArticleForm({
+  article,
+  defaultAuthor,
+  categories,
+  theme,
+  coverProducts,
+}: {
+  article?: Article;
+  defaultAuthor: string;
+  categories: Category[];
+  theme: ThemeColors;
+  coverProducts: CoverProduct[];
+}) {
   const [state, action, pending] = useActionState<FormState, FormData>(saveArticle, {});
   const errors = state.errors ?? {};
   const v = state.values ?? {};
+  // หัวข้อกับหมวดใช้วาดปกด้วย (ข้อความบนปกว่าง = หัวข้อ · โทนสีตามหมวด)
+  const [title, setTitle] = useState(v.title ?? article?.title ?? '');
+  const [categoryId, setCategoryId] = useState(v.categoryId ?? article?.categoryId ?? '');
+  const categoryName = categories.find((c) => c.id === categoryId)?.name ?? null;
+  const [coverBusy, setCoverBusy] = useState(false);
 
   return (
     <form action={action} className="grid gap-3 lg:grid-cols-[1fr_320px]">
@@ -39,6 +57,7 @@ export function ArticleForm({ article, defaultAuthor, categories }: { article?: 
                 id="title"
                 name="title"
                 defaultValue={v.title ?? article?.title ?? ''}
+                onChange={(e) => setTitle(e.target.value)}
                 aria-invalid={Boolean(errors.title)}
                 required
               />
@@ -56,10 +75,9 @@ export function ArticleForm({ article, defaultAuthor, categories }: { article?: 
 
       <div className="flex flex-col gap-3">
         <Card>
-          <CardHeader title="รูปปก" description="แนะนำสัดส่วน 16:9" />
+          <CardHeader title="รูปปก" />
           <div className="p-5">
-            <ImageUploader initial={article?.cover ? [article.cover] : []} max={1} name="cover" />
-            {errors.cover && <p className="mt-2 text-xs text-danger-ink">{errors.cover}</p>}
+            <ArticleCoverField article={article} title={title} categoryName={categoryName} theme={theme} initialProducts={coverProducts} values={v} error={errors.cover} onBusy={setCoverBusy} />
           </div>
         </Card>
 
@@ -72,6 +90,7 @@ export function ArticleForm({ article, defaultAuthor, categories }: { article?: 
                 id="categoryId"
                 name="categoryId"
                 defaultValue={v.categoryId ?? article?.categoryId ?? ''}
+                onChange={setCategoryId}
                 options={[{ value: '', label: 'ไม่ระบุหมวดหมู่', icon: categoryOptionIcon() }, ...categories.map((c) => ({ value: c.id, label: c.name, icon: categoryOptionIcon(c.icon) }))]}
               />
             </Field>
@@ -108,8 +127,8 @@ export function ArticleForm({ article, defaultAuthor, categories }: { article?: 
         {state.message && <Alert tone="danger">{state.message}</Alert>}
 
         <div className="flex gap-2">
-          <Button type="submit" size="lg" disabled={pending} className="flex-1">
-            {pending ? 'กำลังบันทึก…' : article ? 'บันทึกการแก้ไข' : 'เพิ่มบทความ'}
+          <Button type="submit" size="lg" disabled={pending || coverBusy} className="flex-1">
+            {pending ? 'กำลังบันทึก…' : coverBusy ? 'กำลังวาดปก…' : article ? 'บันทึกการแก้ไข' : 'เพิ่มบทความ'}
           </Button>
           <Link href="/admin/articles" className={buttonStyles({ variant: 'secondary', size: 'lg' })}>
             ยกเลิก

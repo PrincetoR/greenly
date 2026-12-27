@@ -37,20 +37,24 @@ export function AccountPanel({ name, sub, guest, demo, initialOpen = false, chil
     <div ref={box} className="overflow-x-clip">
       <div className={cn('flex w-[200%] transition-transform duration-300 ease-out', open && '-translate-x-1/2')}>
         <section className="w-1/2 shrink-0" aria-hidden={open} inert={open}>
-          <div className="flex items-center gap-4">
-            <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-sea text-white" aria-hidden>
-              <User className="size-7" />
-            </span>
-            <div className="min-w-0 flex-1">
-              <h1 className="truncate text-2xl font-bold sm:text-3xl">{name}</h1>
-              <p className="text-sm text-muted">{sub}</p>
+          {/* หัวโปรไฟล์แบบ Facebook (พี่ต่อ 2026-12-27): แถบปกสีหลักเรียบ + รูปโปรไฟล์วงกลมทับขอบล่างปก · การ์ด cap ห้าม padding ที่ตัวการ์ด */}
+          <div className="cap rounded-card border border-line bg-surface">
+            <div className="h-28 rounded-t-[calc(var(--radius)-1px)] bg-aqua sm:h-40" aria-hidden />
+            <div className="flex flex-wrap items-end gap-x-4 gap-y-3 px-5 pb-5">
+              <span className="-mt-12 flex size-24 shrink-0 items-center justify-center rounded-full border-4 border-surface bg-sea text-white sm:-mt-16 sm:size-32" aria-hidden>
+                <User className="size-11 sm:size-14" />
+              </span>
+              <div className="min-w-0 flex-1 basis-48">
+                <h1 className="truncate text-2xl leading-10 font-bold sm:text-3xl">{name}</h1>
+                <p className="text-sm text-muted">{sub}</p>
+              </div>
+              {guest && (
+                <Button variant="secondary" onClick={() => setOpen(true)} className="shrink-0">
+                  <LogIn className="size-4" aria-hidden />
+                  เข้าสู่ระบบ
+                </Button>
+              )}
             </div>
-            {guest && (
-              <Button variant="secondary" onClick={() => setOpen(true)} className="shrink-0">
-                <LogIn className="size-4" aria-hidden />
-                เข้าสู่ระบบ
-              </Button>
-            )}
           </div>
           {children}
         </section>

@@ -16,7 +16,7 @@ const { BASE, launch, ok, shot } = require('./lib');
   await page.click('section:first-child button:has-text("เข้าสู่ระบบ")');
   await page.waitForTimeout(450);
   const slid = await page.evaluate(() => {
-    const track = document.querySelector('.overflow-hidden > div');
+    const track = document.querySelector('.overflow-x-clip > div');
     return { translate: getComputedStyle(track).translate, h1Left: document.querySelector('h1').getBoundingClientRect().left, form: !!document.querySelector('form #username'), focused: document.activeElement?.id, scrollLeft: track.parentElement.scrollLeft };
   });
   ok(page.url().endsWith('/account') && slid.translate === '-50%' && slid.h1Left < before - 300 && slid.scrollLeft === 0, `กดเข้าสู่ระบบ → เลื่อนบานไปซ้าย (translate ${slid.translate}) URL เดิม`);

@@ -37,7 +37,7 @@ async function main() {
 
   const promotions = demoPromotions(now, demoRefs(catalog));
   const { orders, payments } = WITH_HISTORY ? demoOrders(now, catalog, promotions) : { orders: [] as Order[], payments: [] as Payment[] };
-  const articles = demoArticles(now, catalog.categories);
+  const articles = demoArticles(now, catalog.categories, catalog.products);
   const users = await demoUsers(now);
 
   // ทีละตาราง (แต่ละตัวเป็น transaction ของตัวเอง) — pool เล็ก ยิงพร้อมกันไม่ได้เร็วขึ้น
@@ -49,6 +49,7 @@ async function main() {
   await replaceCollection('payments', payments);
   await replaceCollection('homepage', demoHomepage(now, WITH_HISTORY));
   await replaceCollection('reviews', []);
+  await replaceCollection('comments', []);
   await replaceCollection('carts', {});
   await replaceCollection('wishlists', {});
   await replaceCollection('users', users);

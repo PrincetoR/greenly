@@ -539,17 +539,38 @@ export interface Article {
   updatedAt: string;
 }
 
-/** ภาพปกบทความลูกค้า: วาดจากพื้นหลัง + ข้อความ (โทนสีเลือกเองจากหมวดสินค้า) */
 /** ลายพื้นหลังของภาพที่วาดเอง (ภาพโฆษณา · ปกบทความลูกค้า) — รายการ/ชื่อไทยอยู่ที่ AD_BACKGROUNDS ใน lib/ad-designs.ts */
 export type AdBackground = 'sea' | 'plain' | 'arch' | 'split' | 'dots' | 'stripes' | 'grid' | 'checker' | 'waves' | 'sunburst' | 'blob' | 'leaves' | 'confetti' | 'sparkle';
 
+/** ภาพปกบทความที่วาดเอง (ลูกค้า + หลังบ้าน): พื้นหลัง + ข้อความ · โทนสีเลือกให้จากหมวดของบทความ */
 export interface ArticleCoverDesign {
   background: AdBackground;
   headline: string;
   sub: string;
+  /** สินค้าบนปก (หลังบ้านเลือกเอง ≤3) · บทความลูกค้าไม่มี = สินค้าที่ซื้อ */
+  products?: string[];
 }
 
 /** รีวิวจากผู้ซื้อ (ออเดอร์สำเร็จแล้ว) */
+/**
+ * คอมเมนต์ใต้บทความแบบ Facebook (พี่ต่อ 2026-12-27) — เฉพาะคนที่ login · ขึ้นทันที ร้านซ่อน/ลบได้ · ตอบกลับได้ชั้นเดียว
+ * parentId = คอมเมนต์ระดับบนที่ตอบ (ตอบคำตอบ = ผูกกับคอมเมนต์บนสุดของกระทู้เดิม)
+ */
+export interface ArticleComment {
+  id: string;
+  articleId: string;
+  parentId: string | null;
+  userId: string;
+  /** ชื่อที่แสดงตอนคอมเมนต์ */
+  name: string;
+  /** คอมเมนต์จากบัญชีพนักงาน — ขึ้นป้าย "ร้านค้า" */
+  staff: boolean;
+  body: string;
+  hidden: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface Review {
   id: string;
   productId: string;

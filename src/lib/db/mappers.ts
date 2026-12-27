@@ -1,4 +1,4 @@
-import type { Article, Category, Order, Payment, Product, Promotion, Review, Stamp, User } from '@/lib/types';
+import type { Article, ArticleComment, Category, Order, Payment, Product, Promotion, Review, Stamp, User } from '@/lib/types';
 import type * as s from './schema';
 
 /**
@@ -104,6 +104,8 @@ export const fromArticle = (a: Article): typeof s.articles.$inferInsert => ({
   updatedAt: date(a.updatedAt),
 });
 
+export const toComment = (r: typeof s.articleComments.$inferSelect): ArticleComment => ({ ...r, createdAt: iso(r.createdAt), updatedAt: iso(r.updatedAt) });
+export const fromComment = (x: ArticleComment): typeof s.articleComments.$inferInsert => ({ ...x, createdAt: date(x.createdAt), updatedAt: date(x.updatedAt) });
 export const toReview = (r: typeof s.reviews.$inferSelect): Review => ({ ...r, createdAt: iso(r.createdAt), updatedAt: iso(r.updatedAt) });
 export const fromReview = (x: Review): typeof s.reviews.$inferInsert => ({ ...x, createdAt: date(x.createdAt), updatedAt: date(x.updatedAt) });
 

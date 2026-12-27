@@ -1,5 +1,5 @@
 import { asc, sql } from 'drizzle-orm';
-import type { Article, Category, Order, Payment, Product, Promotion, Review, Stamp, User } from '@/lib/types';
+import type { Article, ArticleComment, Category, Order, Payment, Product, Promotion, Review, Stamp, User } from '@/lib/types';
 import type { CartRecord } from './carts';
 import { db } from './client';
 import * as m from './mappers';
@@ -22,6 +22,7 @@ export interface Collections {
   payments: Payment[];
   articles: Article[];
   reviews: Review[];
+  comments: ArticleComment[];
   /** guestId → ตะกร้า */
   carts: Record<string, CartRecord>;
   /** guestId → productId ตามลำดับที่กด */
@@ -30,7 +31,7 @@ export interface Collections {
   homepage: unknown;
 }
 export type CollectionName = keyof Collections;
-export const COLLECTION_NAMES: CollectionName[] = ['users', 'categories', 'products', 'stamps', 'promotions', 'orders', 'payments', 'articles', 'reviews', 'carts', 'wishlists', 'settings', 'homepage'];
+export const COLLECTION_NAMES: CollectionName[] = ['users', 'categories', 'products', 'stamps', 'promotions', 'orders', 'payments', 'articles', 'reviews', 'comments', 'carts', 'wishlists', 'settings', 'homepage'];
 export const isCollectionName = (v: string): v is CollectionName => (COLLECTION_NAMES as string[]).includes(v);
 
 
@@ -56,6 +57,8 @@ export async function exportCollection<K extends CollectionName>(name: K): Promi
         return (await d.select().from(s.articles).orderBy(asc(s.articles.createdAt))).map(m.toArticle);
       case 'reviews':
         return (await d.select().from(s.reviews).orderBy(asc(s.reviews.createdAt))).map(m.toReview);
+      case 'comments':
+        return (await d.select().from(s.articleComments).orderBy(asc(s.articleComments.createdAt))).map(m.toComment);
       case 'carts': {
         const rows = await d.select().from(s.carts);
         return Object.fromEntries(rows.map((r) => [r.guestId, { items: r.items, couponCode: r.couponCode ?? null, refs: r.refs ?? {}, updatedAt: r.updatedAt.toISOString() }]));
@@ -137,6 +140,11 @@ export async function replaceCollection<K extends CollectionName>(name: K, value
       case 'reviews': {
         await tx.delete(s.reviews);
         await chunked(((value as Review[] | undefined) ?? []).map(m.fromReview), (p) => tx.insert(s.reviews).values(p));
+        break;
+      }
+      case 'comments': {
+        await tx.delete(s.articleComments);
+        await chunked(((value as ArticleComment[] | undefined) ?? []).map(m.fromComment), (p) => tx.insert(s.articleComments).values(p));
         break;
       }
       case 'carts': {

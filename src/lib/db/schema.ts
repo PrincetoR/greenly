@@ -246,6 +246,24 @@ export const reviews = pgTable(
   (t) => [uniqueIndex('reviews_order_product_idx').on(t.orderId, t.productId), index('reviews_product_idx').on(t.productId, t.createdAt)],
 );
 
+/** คอมเมนต์ใต้บทความ (พี่ต่อ 2026-12-27) — ตอบกลับชั้นเดียวผ่าน parent_id · ลบบทความ/คอมเมนต์บน = ลบที่ตอบด้วย (ทำใน db/comments.ts) */
+export const articleComments = pgTable(
+  'article_comments',
+  {
+    id: text('id').primaryKey(),
+    articleId: text('article_id').notNull(),
+    parentId: text('parent_id'),
+    userId: text('user_id').notNull(),
+    name: text('name').notNull(),
+    staff: boolean('staff').notNull().default(false),
+    body: text('body').notNull(),
+    hidden: boolean('hidden').notNull().default(false),
+    createdAt: ts('created_at').notNull().defaultNow(),
+    updatedAt: ts('updated_at').notNull().defaultNow(),
+  },
+  (t) => [index('article_comments_article_idx').on(t.articleId, t.createdAt), index('article_comments_parent_idx').on(t.parentId)],
+);
+
 /** เอกสารเดี่ยวที่มีชิ้นเดียวทั้งร้าน (settings · homepage) — แก้ทั้งก้อนผ่าน SELECT … FOR UPDATE */
 export const documents = pgTable('documents', {
   name: text('name').primaryKey(),

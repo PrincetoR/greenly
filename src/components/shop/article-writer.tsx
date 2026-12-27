@@ -1,10 +1,10 @@
 'use client';
 
-import { useActionState, useEffect, useMemo, useRef, useState } from 'react';
+import { useActionState, useMemo, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { saveCustomerArticle, uploadCustomerImage, type ArticleDraftState } from '@/lib/actions/customer';
 import { AD_BACKGROUNDS, adPalette, isAdBackground, type AdBackground } from '@/lib/ad-designs';
-import { drawBackdropSwatch, renderAd, type AdPalette } from '@/components/admin/ad-canvas';
+import { BackdropSwatch, useCoverImage } from '@/components/admin/cover-draw';
 import { RichTextEditor } from '@/components/admin/rich-text-editor';
 import { ProductImage } from '@/components/product-image';
 import { Select } from '@/components/ui/select';
@@ -40,41 +40,15 @@ export function ArticleWriter({ articleId, orderId, product, initial, theme, ton
   const [headline, setHeadline] = useState(v.headline ?? initial.design.headline);
   const [sub, setSub] = useState(v.sub ?? initial.design.sub);
   // ภาพปก: รูปเดิม (แก้บทความ) จนกว่าจะเปลี่ยนค่าใดค่าหนึ่ง แล้ววาดใหม่ — dirty = ส่งรูปใหม่ไปกับฟอร์ม
-  const [cover, setCover] = useState<string | null>(initial.cover);
   const [dirty, setDirty] = useState(!initial.cover);
-  const [drawing, setDrawing] = useState(false);
-  const seq = useRef(0);
 
   const palette = useMemo(() => adPalette(theme, tone), [theme, tone]);
   const backgroundOptions = AD_BACKGROUNDS.map((b) => ({ ...b, icon: <BackdropSwatch bg={b.value} palette={palette} /> }));
 
   // ข้อความบนปกว่าง = ใช้หัวข้อบทความ
   const coverHeadline = headline.trim() || title.trim() || product.name;
-  useEffect(() => {
-    if (!dirty) return;
-    const my = ++seq.current;
-    // หน่วงตอนพิมพ์ ไม่วาดทุกตัวอักษร
-    const t = setTimeout(() => {
-      setDrawing(true);
-      renderAd({
-        kind: 'slide',
-        shape: 'rect',
-        layout: 'left',
-        background,
-        text: { headline: coverHeadline, sub, chip: '', badge: '' },
-        palette,
-        images: product.image ? [product.image] : [],
-      })
-        .then((url) => {
-          if (my === seq.current) setCover(url);
-        })
-        .catch(() => undefined)
-        .finally(() => {
-          if (my === seq.current) setDrawing(false);
-        });
-    }, 300);
-    return () => clearTimeout(t);
-  }, [dirty, background, coverHeadline, sub, palette, product.image]);
+  const images = useMemo(() => (product.image ? [product.image] : []), [product.image]);
+  const { cover, drawing } = useCoverImage({ dirty, background, headline: coverHeadline, sub, palette, images }, initial.cover);
 
   const touch = <T,>(set: (v: T) => void) => (value: T) => {
     set(value);
@@ -167,11 +141,3 @@ export function ArticleWriter({ articleId, orderId, product, initial, theme, ton
   );
 }
 
-/** ภาพตัวอย่างลายพื้นหลังในตัวเลือก (ฝั่งสินค้าของภาพปก 11:8) */
-function BackdropSwatch({ bg, palette }: { bg: AdBackground; palette: AdPalette }) {
-  const ref = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
-    if (ref.current) drawBackdropSwatch(ref.current, bg, palette);
-  }, [bg, palette]);
-  return <canvas ref={ref} width={132} height={96} className="h-8 w-11 rounded-sm border border-line" />;
-}
