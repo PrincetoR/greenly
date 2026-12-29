@@ -32,16 +32,20 @@ function useGhostCaps(scroller: React.RefObject<HTMLDivElement | null>, box: Rea
     // เลื่อนเงาตามแถวด้วย left ห้ามใช้ transform/scroll-driven animation (พี่ต่อ 2026-12-30 iPhone: ขอบบนการ์ดโปรมา ๆ หาย ๆ ตอนเลื่อนหน้า
     // + ขอบบนการ์ดสินค้าในหมวดเดียวกันหนาผิดปกติ — Safari แยกชั้น transform ไปวาดเอง sticky ข้างในเลยเลื่อนไม่ตรงกับการ์ด)
     // ระหว่างปัดแถวซ่อนเงาไว้ (JS ตามนิ้วช้ากว่า 1 เฟรม เงาจะเหลื่อมขอบการ์ด) · เงามีไว้แค่ตอนการ์ดจมใต้ header ขอบของการ์ดเองยังอยู่
+    // ซ่อนเฉพาะเมื่อแถวเลื่อนจริง — iPhone ลากขึ้นลงบนแถวแล้วมี scroll event ทั้งที่ scrollLeft ไม่เปลี่ยน เงาเลยหายวูบตอนเลื่อนหน้า (พี่ต่อ 2026-12-30)
     let settle = 0;
+    let settled = el.scrollLeft;
     const slide = () => {
       inner.style.left = `${-el.scrollLeft}px`;
     };
     const show = () => {
       clearTimeout(settle);
-      slide();
+      settled = el.scrollLeft;
+      layout();
       inner.style.visibility = '';
     };
     const swipe = () => {
+      if (Math.abs(el.scrollLeft - settled) < 1) return;
       inner.style.visibility = 'hidden';
       clearTimeout(settle);
       settle = window.setTimeout(show, 150);
@@ -50,6 +54,8 @@ function useGhostCaps(scroller: React.RefObject<HTMLDivElement | null>, box: Rea
       raf = 0;
       Object.assign(outer.style, { left: `${el.offsetLeft}px`, top: `${el.offsetTop}px`, width: `${el.offsetWidth}px`, height: `${el.offsetHeight}px` });
       const base = el.getBoundingClientRect();
+      // ชั้นเงาไม่ตัดขอบ (ไม่มี overflow clip — ดูที่ capBox) เงาของการ์ดที่พ้นขอบแถวจึงต้องซ่อนเอง ไม่งั้นหน้ากว้างเกินจอ
+      const inView = (r: DOMRect) => r.left >= base.left - 0.5 && r.right <= base.right + 0.5;
       const cards = new Set(el.querySelectorAll<HTMLElement>(CARD));
       for (const [card, ghost] of ghosts)
         if (!cards.has(card)) {
@@ -83,7 +89,7 @@ function useGhostCaps(scroller: React.RefObject<HTMLDivElement | null>, box: Rea
         }
         const r = card.getBoundingClientRect();
         // จางเท่าการ์ด (โปรที่ยังไม่เริ่ม opacity-80)
-        Object.assign(ghost.style, { visibility: '', opacity: getComputedStyle(card).opacity, left: `${r.left - base.left + el.scrollLeft}px`, top: `${r.top - base.top}px`, width: `${r.width}px`, height: `${r.height}px` });
+        Object.assign(ghost.style, { display: inView(r) ? '' : 'none', visibility: '', opacity: getComputedStyle(card).opacity, left: `${r.left - base.left + el.scrollLeft}px`, top: `${r.top - base.top}px`, width: `${r.width}px`, height: `${r.height}px` });
       }
       slide();
     };
@@ -196,8 +202,10 @@ export function HScroller({ children, className, gridClassName, ariaLabel, activ
       <div ref={ref} className={cn('scrollbar-none overscroll-x-none -mx-4 snap-x snap-mandatory scroll-pl-4 overflow-x-auto overflow-y-hidden px-4 sm:-mx-1 sm:scroll-pl-1 sm:px-1', gridClassName)} role="region" aria-label={ariaLabel}>
         {children}
       </div>
-      {/* เงาการ์ดสำหรับขอบโค้งตอนจมใต้ header (useGhostCaps) — ไม่รับคลิก */}
-      <div ref={capBox} aria-hidden className="pointer-events-none absolute z-[3] [overflow-x:clip]">
+      {/* เงาการ์ดสำหรับขอบโค้งตอนจมใต้ header (useGhostCaps) — ไม่รับคลิก
+          ห้ามใส่ overflow (clip/hidden) ที่ชั้นนี้หรือชั้นใน: Safari บน iPhone ย้าย sticky ที่มีกล่องตัดขอบคั่นกับจอบน main thread
+          ตอนเลื่อนเส้นขอบบนจึงกระตุก/กะพริบ (พี่ต่อ 2026-12-30 — การ์ดหน้ารายการสินค้าไม่มีกล่องตัดขอบคั่น เลยนิ่ง) */}
+      <div ref={capBox} aria-hidden className="pointer-events-none absolute z-[3]">
         <div ref={capLayer} className="relative h-full" />
       </div>
       {/* จุดจาก server ก่อนวัด — ปุ่มลูกศรยังรอ JS (ลอยทับ ไม่กินที่) */}

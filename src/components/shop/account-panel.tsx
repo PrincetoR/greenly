@@ -18,6 +18,14 @@ import { cn } from '@/lib/cn';
  */
 export function AccountPanel({ name, sub, guest, demo, initialOpen = false, children }: { name: string; sub: string; guest: boolean; demo: boolean; initialOpen?: boolean; children: ReactNode }) {
   const [open, setOpen] = useState(guest && initialOpen);
+  // wide = วางสองบานเคียงกัน (กว้าง 200% + ตัดขอบ) เฉพาะตอนบาน login เปิดหรือกำลังเลื่อน
+  // ปกติบานเดียว ไม่มี overflow-x-clip — Safari บน iPhone ย้าย sticky ที่มีกล่องตัดขอบคั่นบน main thread เส้นขอบบนการ์ดกะพริบตอนเลื่อน (พี่ต่อ 2026-12-30)
+  const [wide, setWide] = useState(open);
+  const openLogin = () => {
+    setWide(true);
+    // วางสองบานให้เสร็จก่อน 1 เฟรม แล้วค่อยเลื่อน ไม่งั้นไม่มี transition
+    requestAnimationFrame(() => requestAnimationFrame(() => setOpen(true)));
+  };
   const [note, setNote] = useState<string | null>(null);
   const box = useRef<HTMLDivElement>(null);
   const router = useRouter();
@@ -34,9 +42,14 @@ export function AccountPanel({ name, sub, guest, demo, initialOpen = false, chil
 
   // overflow-x-clip ไม่ใช่ overflow-hidden — hidden ทำให้กล่องนี้เป็นตัวเลื่อน เส้นขอบโค้งของการ์ด (.cap sticky) ยึดกล่องแทนจอ ไปค้างกลางการ์ดสรุป (พี่ต่อ 2026-12-27)
   return (
-    <div ref={box} className="overflow-x-clip">
-      <div className={cn('flex w-[200%] transition-transform duration-300 ease-out', open && '-translate-x-1/2')}>
-        <section className="w-1/2 shrink-0" aria-hidden={open} inert={open}>
+    <div ref={box} className={cn(wide && 'overflow-x-clip')}>
+      <div
+        className={cn('flex transition-transform duration-300 ease-out', wide ? 'w-[200%]' : 'w-full', open && '-translate-x-1/2')}
+        onTransitionEnd={(e) => {
+          if (e.target === e.currentTarget && !open) setWide(false);
+        }}
+      >
+        <section className={cn('shrink-0', wide ? 'w-1/2' : 'w-full')} aria-hidden={open} inert={open}>
           {/* หัวโปรไฟล์แบบ Facebook (พี่ต่อ 2026-12-27): แถบปกสีหลักเรียบ + รูปโปรไฟล์วงกลมทับขอบล่างปก · การ์ด cap ห้าม padding ที่ตัวการ์ด */}
           <div className="cap rounded-card border border-line bg-surface">
             <div className="h-28 rounded-t-[calc(var(--radius)-1px)] bg-aqua sm:h-40" aria-hidden />
@@ -49,7 +62,7 @@ export function AccountPanel({ name, sub, guest, demo, initialOpen = false, chil
                 <p className="text-sm text-muted">{sub}</p>
               </div>
               {guest && (
-                <Button variant="secondary" onClick={() => setOpen(true)} className="shrink-0">
+                <Button variant="secondary" onClick={openLogin} className="shrink-0">
                   <LogIn className="size-4" aria-hidden />
                   เข้าสู่ระบบ
                 </Button>
@@ -59,7 +72,7 @@ export function AccountPanel({ name, sub, guest, demo, initialOpen = false, chil
           {children}
         </section>
 
-        <section className="w-1/2 shrink-0" aria-hidden={!open} inert={!open} aria-label="เข้าสู่ระบบ">
+        <section className={cn('w-1/2 shrink-0', !wide && 'hidden')} aria-hidden={!open} inert={!open} aria-label="เข้าสู่ระบบ">
           <div className="flex items-center justify-between gap-3">
             <button
               type="button"
