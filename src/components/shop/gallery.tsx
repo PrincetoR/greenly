@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { sizedImageUrl } from '@/lib/image-url';
@@ -16,6 +16,32 @@ export function Gallery({ images, alt, stamps = [] }: { images: string[]; alt: s
   const list = images.length ? images : [null];
   const ref = useRef<HTMLDivElement>(null);
   const [index, setIndex] = useState(0);
+  const overlay = useRef<HTMLDivElement>(null);
+  const counter = useRef<HTMLSpanElement>(null);
+  const [lift, setLift] = useState(0);
+
+  // ตัวนับ "1/3" หลบสติกเกอร์ที่ทับมุมขวาล่าง (แถบ 12.12 เต็มความกว้าง · ป้ายขวาล่าง) — ยกขึ้นไปเหนือตัวที่สูงสุด 8px (พี่ต่อ 2026-12-30)
+  // วัดจากของจริงเพราะสูงตามสัดส่วนรูปสติกเกอร์ (รูปอัปโหลดรู้ขนาดตอนโหลดเสร็จ) · ResizeObserver จับตอนรูปสติกเกอร์โหลด/จอเปลี่ยนขนาด
+  useLayoutEffect(() => {
+    const o = overlay.current;
+    const c = counter.current;
+    if (!o || !c) return;
+    const measure = () => {
+      const ob = o.getBoundingClientRect();
+      const box = { left: ob.right - 12 - c.offsetWidth, right: ob.right - 12, top: ob.bottom - 12 - c.offsetHeight, bottom: ob.bottom - 12 };
+      let top = Infinity;
+      for (const el of o.children) {
+        const r = el.getBoundingClientRect();
+        if (r.width && r.height && r.left < box.right && r.right > box.left && r.top < box.bottom && r.bottom > box.top) top = Math.min(top, r.top);
+      }
+      setLift(top === Infinity ? 0 : Math.ceil(ob.bottom - top));
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(o);
+    for (const el of o.children) ro.observe(el);
+    return () => ro.disconnect();
+  }, [stamps]);
 
   const onScroll = () => {
     const el = ref.current;
@@ -51,7 +77,7 @@ export function Gallery({ images, alt, stamps = [] }: { images: string[]; alt: s
       {/* สติกเกอร์ชั้นเดียวทับแถวรูป อยู่กับที่ตอนปัดรูป (พี่ต่อ 2026-12-30 — เดิมติดทุกรูป เลื่อนตามรูป)
           กรอบเท่ารูป: จอใหญ่หักเส้นขอบ 1px และตัดมุมโค้งด้านใน · รูปแรกมีรูปขนาดการ์ดรองอยู่ (.img-ph) จึงไม่ต้องรอรูปโหลดก่อนแสดงสติกเกอร์ */}
       {stamps.length > 0 && (
-        <div className="pointer-events-none absolute inset-0 overflow-hidden md:inset-px md:rounded-[calc(var(--radius)-1px)]">
+        <div ref={overlay} className="pointer-events-none absolute inset-0 overflow-hidden md:inset-px md:rounded-[calc(var(--radius)-1px)]">
           <StampOverlay stamps={stamps} />
         </div>
       )}
@@ -60,7 +86,7 @@ export function Gallery({ images, alt, stamps = [] }: { images: string[]; alt: s
       {list.length > 1 && (
         <>
           {/* ตัวนับมุมล่างขวา (มือถือ) */}
-          <span className="absolute right-3 bottom-3 rounded-full bg-ink/60 px-2.5 py-0.5 text-xs font-medium text-white tabular-nums md:hidden" aria-live="polite">
+          <span ref={counter} className="absolute right-3 bottom-3 rounded-full bg-ink/60 px-2.5 py-0.5 text-xs font-medium text-white tabular-nums md:hidden" style={lift ? { bottom: lift + 8 } : undefined} aria-live="polite">
             {index + 1}/{list.length}
           </span>
           {/* ปุ่มเลื่อน (จอมีเมาส์) */}
