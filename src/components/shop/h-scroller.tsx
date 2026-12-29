@@ -86,7 +86,9 @@ function useGhostCaps(scroller: React.RefObject<HTMLDivElement | null>, box: Rea
     const mo = new MutationObserver(later);
     mo.observe(el, { childList: true, subtree: true });
     // hover การ์ดจริง → เส้นขอบโค้งเปลี่ยนสีตาม (globals `.card-cap-wrap[data-hover]`)
+    // นิ้วแตะไม่นับ: การ์ดไม่มีสถานะ hover บนจอสัมผัส (globals `@media (hover: hover)`) — เดิมเงาเปลี่ยนสีแวบแล้วไม่ตรงกับการ์ด
     const hover = (e: PointerEvent, on: boolean) => {
+      if (e.pointerType === 'touch') return;
       const card = (e.target as HTMLElement).closest<HTMLElement>(CARD);
       const ghost = card && ghosts.get(card);
       if (ghost) ghost.toggleAttribute('data-hover', on);
@@ -178,7 +180,7 @@ export function HScroller({ children, className, gridClassName, ariaLabel, activ
     <div className={cn('hs-scope group/hs relative', className)}>
       {/* scroll-padding = padding เดียวกัน ไม่งั้น snap ดึงการ์ดแรกไปซ่อนใต้ padding ซ้าย */}
       {/* overflow-y-hidden: เนื้อหาสูงเกินกล่องเศษพิกเซล (ปัดความสูงการ์ด) แล้ว overflow-x-auto ทำให้เลื่อนแนวตั้งในแถวได้ 1px (พี่ต่อเจอใน Flash Sale 2026-12-11) — แถวนี้เลื่อนข้างอย่างเดียว */}
-      <div ref={ref} className={cn('hs-track scrollbar-none -mx-4 snap-x snap-mandatory scroll-pl-4 overflow-x-auto overflow-y-hidden px-4 sm:-mx-1 sm:scroll-pl-1 sm:px-1', gridClassName)} role="region" aria-label={ariaLabel}>
+      <div ref={ref} className={cn('hs-track scrollbar-none overscroll-x-none -mx-4 snap-x snap-mandatory scroll-pl-4 overflow-x-auto overflow-y-hidden px-4 sm:-mx-1 sm:scroll-pl-1 sm:px-1', gridClassName)} role="region" aria-label={ariaLabel}>
         {children}
       </div>
       {/* เงาการ์ดสำหรับขอบโค้งตอนจมใต้ header (useGhostCaps) — ไม่รับคลิก */}

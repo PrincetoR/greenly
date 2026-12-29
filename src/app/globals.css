@@ -307,9 +307,13 @@
     transition-property: border-color, background-color;
     transition-duration: 150ms;
   }
-  .card-hover:hover {
-    border-color: var(--aqua-splash);
-    background-color: color-mix(in srgb, var(--brand-soft) 40%, var(--surface));
+  /* เฉพาะอุปกรณ์ที่ชี้ได้จริง — iPhone แตะแล้ว :hover ค้างที่การ์ด แต่เส้นขอบโค้ง/เงาการ์ดไม่ค้างตาม เห็นขอบบนเทาบนการ์ดขอบฟ้า (พี่ต่อ 2026-12-30)
+     แบบเดียวกับ hover: ของ Tailwind v4 */
+  @media (hover: hover) {
+    .card-hover:hover {
+      border-color: var(--aqua-splash);
+      background-color: color-mix(in srgb, var(--brand-soft) 40%, var(--surface));
+    }
   }
   /*
    * ช่องในแถวเลื่อนข้าง 2 แถว (หมวดหมู่/โปรโมชันหน้าแรก): วางตำแหน่งแถว/คอลัมน์ชัดเจนต่อ breakpoint (ตัวแปรจาก gridCell())
@@ -641,10 +645,12 @@ html.hero-at-top .site-header::after {
     border-bottom-right-radius: var(--cap-r, var(--radius));
   }
 }
-.card-hover:hover,
-.card-cap-wrap:has(> .card-hover:hover),
-.card-cap-wrap[data-hover] {
-  --cap-line: var(--aqua-splash);
+@media (hover: hover) {
+  .card-hover:hover,
+  .card-cap-wrap:has(> .card-hover:hover),
+  .card-cap-wrap[data-hover] {
+    --cap-line: var(--aqua-splash);
+  }
 }
 /* เงาการ์ดของ HScroller เลื่อนไปพร้อมแถวด้วย scroll-driven animation (ทำงานบน compositor ตรงกับนิ้วทุกเฟรม)
    ชื่อ timeline อยู่ในขอบเขตของแต่ละแถว (timeline-scope) หลายแถวในหน้าเดียวไม่ปนกัน · --hs-max = ระยะเลื่อนสุด จาก JS */
