@@ -172,7 +172,7 @@
    * รอยแหวกรอบวงค้นหา = แบบลูกบอลกดผ้า (พี่ต่อ 2026-12-30 — เดิมวงกลมตัดตรง มุมที่ชนเส้นบนคม):
    * วงรู รัศมี 44 (วง 32 + ช่องว่าง 12) ศูนย์กลางบนเส้นบน + มุมโค้งรัศมี 14 สองข้างต่อเส้นบนแบบสัมผัส ไม่มีมุมหัก · กว้างรวม 112.57
    * รูปรอยเป็น SVG ชั้นเดียวใน mask ย่อขยายทั้งรูปด้วย --tab-s (0 = ไม่มีรอย) จึงค่อย ๆ ยุบ/คืนตามปุ่ม · ซ้าย/ขวา/ใต้รอยเป็นชั้นทึบ (เหลื่อม 1px กันรอยต่อ)
-   * แก้รัศมีต้องคำนวณจุดสัมผัสใน path ใหม่ทั้งสองไฟล์ (mask + เส้น ::before)
+   * แก้รัศมีต้องคำนวณจุดสัมผัสใน path ใหม่ทั้งสองที่ (mask ที่นี่ + เส้น TabbarLine ใน mobile-tabbar ที่เลื่อนเข้า 0.5px)
    */
   .tabbar-bg {
     --tab-w: calc(var(--tab-s) * 112.57px);
@@ -190,26 +190,30 @@
     mask-repeat: no-repeat;
     transition: --tab-s 0.3s ease-out;
   }
-  /* เส้นขอบตามแนวรอย: สีเส้นบน วาดผ่าน mask (สีมาจาก theme ใส่ใน data URL ไม่ได้) · เส้นหนา 2 กึ่งกลางขอบ ครึ่งนอกถูก mask แถบตัดเหลือ 1px เท่าเส้นบน */
-  .tabbar-bg::before {
-    content: '';
+  /*
+   * เส้นขอบตามแนวรอย = <svg> จริงในหน้า (พี่ต่อ 2026-12-30: เดิมวาดผ่าน mask ภาพ SVG แล้วบน iPhone เส้นใต้ปุ่มขาด ๆ — Safari แปลง mask เป็นภาพหยาบ เส้นครึ่งพิกเซลแตก)
+   * อยู่นอก .tabbar-bg จึงไม่โดน mask ตัด · เส้นกึ่งกลางที่ 0.5px ใต้ขอบรอย ตรงกับเส้นบน 1px ของแถบ · ย่อขยายพร้อมรอย (เวลา/easing เดียวกับ --tab-s)
+   */
+  .tabbar-line {
     position: absolute;
-    inset: -1px 0 auto;
-    height: 46px;
-    background: var(--line);
-    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 112.57 44' preserveAspectRatio='none'%3E%3Cpath d='M0 0A14 14 0 0 1 13.586 10.621A44 44 0 0 0 98.984 10.621A14 14 0 0 1 112.57 0' fill='none' stroke='%23000' stroke-width='2' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") 50% 0 / var(--tab-w) var(--tab-h) no-repeat;
-    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 112.57 44' preserveAspectRatio='none'%3E%3Cpath d='M0 0A14 14 0 0 1 13.586 10.621A44 44 0 0 0 98.984 10.621A14 14 0 0 1 112.57 0' fill='none' stroke='%23000' stroke-width='2' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") 50% 0 / var(--tab-w) var(--tab-h) no-repeat;
+    top: 0;
+    left: 50%;
+    overflow: visible;
+    color: var(--line);
+    pointer-events: none;
+    transform: translateX(-50%) scale(0);
+    transform-origin: 50% 0;
+    transition: transform 0.3s ease-out;
+  }
+  .tabbar-line-on {
+    transform: translateX(-50%) scale(1);
   }
   .tabbar-bg-hole {
     --tab-s: 1;
   }
-  /* ยกแถบตามแป้นพิมพ์ (mobile-tabbar useAboveKeyboard) — iOS ส่ง resize ตอนแป้นขึ้นเสร็จ จึงเลื่อนตามนุ่ม ๆ ไม่กระโดด */
-  .tab-bar {
-    transition: transform 0.25s ease-out;
-  }
   @media (prefers-reduced-motion: reduce) {
     .tabbar-bg,
-    .tab-bar {
+    .tabbar-line {
       transition: none;
     }
   }

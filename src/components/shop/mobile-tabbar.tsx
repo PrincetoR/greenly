@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useEffect, useRef } from 'react';
+import { useRef } from 'react';
 import { SideIcon } from '@/components/side-icons';
 import { SearchGlyph } from './search-glyph';
 import { holdKeyboard } from './search-keyboard';
@@ -38,8 +38,6 @@ export function MobileTabBar() {
   const layer = useRef<HTMLDivElement>(null);
   const searchIcon = useRef<HTMLDivElement>(null);
   const liquid = useTabFlow(layer, searchIcon, pathname, slotFor);
-  const bar = useRef<HTMLElement>(null);
-  useAboveKeyboard(bar);
   // วงค้นหาลอยเฉพาะตอนสีนิ่งอยู่ที่ค้นหา — ระหว่างไหลชั้นสีเป็นคนวาด
   const raised = liquid.lit === 2;
   // หน้าสินค้ามีแถบปุ่มใส่ตะกร้าติดล่างจอเอง ซ่อนแถบเมนู ไม่งั้นบังปุ่ม
@@ -62,9 +60,13 @@ export function MobileTabBar() {
   return (
     <>
       <div className="h-[calc(4.5rem+env(safe-area-inset-bottom))] md:hidden" aria-hidden />
-      <nav ref={bar} aria-label="เมนูมือถือ" className="tab-bar fixed inset-x-0 bottom-0 z-40 pb-[env(safe-area-inset-bottom)] data-keyboard:pb-0 md:hidden">
+      <nav aria-label="เมนูมือถือ" className="fixed inset-x-0 bottom-0 z-40 pb-[env(safe-area-inset-bottom)] md:hidden">
         {/* พื้นแถบ + เส้นบน แยกชั้นเพื่อเจาะรูรอบวงกลมค้นหา (mask ใน globals) — ตัวแถบเองโปร่ง */}
         <div className={cn('tabbar-bg absolute inset-0 border-t border-line bg-surface', liquid.hole && 'tabbar-bg-hole')} aria-hidden />
+        {/* เส้นขอบตามรอยแหวก — offset เข้าเนื้อแถบ 0.5px จากรูปรอยใน globals (วงรู 44.5 · มุมโค้ง 13.5) เส้นหนา 1 จึงทับตำแหน่งเดียวกับเส้นบน */}
+        <svg className={cn('tabbar-line', liquid.hole && 'tabbar-line-on')} width="112.57" height="48" viewBox="0 0 112.57 48" fill="none" aria-hidden>
+          <path d="M-4 0.5H0A13.5 13.5 0 0 1 13.101 10.741A44.5 44.5 0 0 0 99.469 10.741A13.5 13.5 0 0 1 112.57 0.5H116.57" stroke="currentColor" strokeWidth="1" vectorEffect="non-scaling-stroke" />
+        </svg>
         <div className="relative grid grid-cols-5">
           {item(TABS[0], 0)}
           {item(TABS[1], 1)}
@@ -122,45 +124,3 @@ export function MobileTabBar() {
   );
 }
 
-/**
- * แป้นพิมพ์มือถือโผล่ = ยกแถบขึ้นไปวางบนแป้น (พี่ต่อ 2026-12-30 — iPhone แป้นทับแถบตอนกดค้นหา)
- * fixed bottom-0 ยึด layout viewport ซึ่งไม่หดตอนแป้นขึ้น (iOS · Android Chrome ค่าเริ่มต้น) → วัดส่วนที่แป้นบังจาก visualViewport
- * นับเฉพาะตอนโฟกัสช่องพิมพ์ (ซูมด้วยนิ้วก็ทำให้ visualViewport เล็กลง ไม่ใช่แป้น) · ตอนยก ตัด safe-area ล่าง (แป้นบังแถบ home แล้ว)
- * ขยับด้วย transform ไม่ re-render · เส้นขอบโค้งของการ์ดไม่ได้อยู่ใต้แถบนี้ จึงไม่ขัดกฎห้าม transform คั่น sticky
- */
-function useAboveKeyboard(bar: React.RefObject<HTMLElement | null>) {
-  useEffect(() => {
-    const vv = window.visualViewport;
-    const el = bar.current;
-    if (!vv || !el) return;
-    const typing = () => {
-      const a = document.activeElement as HTMLElement | null;
-      if (!a) return false;
-      if (a.isContentEditable || a.tagName === 'TEXTAREA') return true;
-      return a.tagName === 'INPUT' && !/^(button|checkbox|radio|range|color|file|submit|reset|image|hidden)$/.test((a as HTMLInputElement).type);
-    };
-    let raf = 0;
-    const place = () => {
-      cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(() => {
-        const covered = window.innerHeight - vv.height - vv.offsetTop;
-        const lift = typing() && vv.scale < 1.05 && covered > 60 ? Math.round(covered) : 0;
-        el.style.transform = lift ? `translateY(${-lift}px)` : '';
-        el.toggleAttribute('data-keyboard', lift > 0);
-      });
-    };
-    vv.addEventListener('resize', place);
-    vv.addEventListener('scroll', place);
-    document.addEventListener('focusin', place);
-    document.addEventListener('focusout', place);
-    place();
-    return () => {
-      cancelAnimationFrame(raf);
-      vv.removeEventListener('resize', place);
-      vv.removeEventListener('scroll', place);
-      document.removeEventListener('focusin', place);
-      document.removeEventListener('focusout', place);
-      el.style.transform = '';
-    };
-  }, [bar]);
-}
