@@ -652,28 +652,6 @@ html.hero-at-top .site-header::after {
     --cap-line: var(--aqua-splash);
   }
 }
-/* เงาการ์ดของ HScroller เลื่อนไปพร้อมแถวด้วย scroll-driven animation (ทำงานบน compositor ตรงกับนิ้วทุกเฟรม)
-   ชื่อ timeline อยู่ในขอบเขตของแต่ละแถว (timeline-scope) หลายแถวในหน้าเดียวไม่ปนกัน · --hs-max = ระยะเลื่อนสุด จาก JS */
-@supports (animation-timeline: --a) {
-  .hs-scope {
-    timeline-scope: --hs-x;
-  }
-  .hs-track {
-    scroll-timeline: --hs-x inline;
-  }
-  .hs-ghost-layer {
-    animation: hs-ghost-slide linear both;
-    animation-timeline: --hs-x;
-  }
-}
-@keyframes hs-ghost-slide {
-  from {
-    transform: translateX(0);
-  }
-  to {
-    transform: translateX(calc(-1 * var(--hs-max, 0px)));
-  }
-}
 /* การ์ดในแถวเลื่อนข้างที่ใช้เงา (HScroller) — มุมล่างย่อตามช่วงท้ายเหมือน .cap */
 [data-cap] {
   border-bottom-left-radius: var(--cap-r, var(--radius));

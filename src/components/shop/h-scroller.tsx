@@ -17,7 +17,7 @@ const CARD = '.card-cap-wrap, [data-cap]';
  * ขอบโค้งของการ์ดในแถวเลื่อนข้าง (พี่ต่อ 2026-12-11: หน้าแรกการ์ดจมใต้ header แล้วขอบขาด ทุกจอ)
  * sticky ใช้ในกล่อง overflow-x ไม่ได้ (กล่องกลายเป็นตัวเลื่อน แถบไปติดขอบกล่องแทนจอ) → วาง "เงาการ์ด" ในชั้นนอกกล่องเลื่อน
  * ตำแหน่ง/ขนาดเท่าการ์ดจริง แต่ละเงามี `.card-cap` ของ globals.css — แนวตั้งยังเป็น sticky ของเบราว์เซอร์ล้วน (ไม่กระตุกตอนเลื่อนหน้า)
- * แนวนอนเลื่อนตาม scrollLeft (เฉพาะตอนปัดแถว) · ชั้นนี้ตัดขอบข้างด้วย overflow-x: clip (ไม่ใช่ตัวเลื่อน sticky จึงยังยึดจอ)
+ * แนวนอนตั้ง left ตาม scrollLeft หลังปัดแถวเสร็จ (ระหว่างปัดซ่อนเงา) · ชั้นนี้ตัดขอบข้างด้วย overflow-x: clip (ไม่ใช่ตัวเลื่อน sticky จึงยังยึดจอ)
  * ย่อมุมช่วงท้าย: CardCapRadius ตั้งค่าที่เงาแล้วส่งต่อให้การ์ดจริงผ่าน `capTwin`
  */
 function useGhostCaps(scroller: React.RefObject<HTMLDivElement | null>, box: React.RefObject<HTMLDivElement | null>, layer: React.RefObject<HTMLDivElement | null>) {
@@ -29,12 +29,22 @@ function useGhostCaps(scroller: React.RefObject<HTMLDivElement | null>, box: Rea
     const ghosts = new Map<HTMLElement, HTMLElement>();
     const waiting = new Set<HTMLElement>();
     let raf = 0;
-    // เลื่อนเงาตามแถว: เบราว์เซอร์ที่มี scroll-driven animation ผูกกับการเลื่อนของแถวตรง ๆ (ไปพร้อมนิ้วทุกเฟรม ไม่ช้ากว่า 1 เฟรมแบบ JS)
-    // ระยะเลื่อนสุดเขียนลง --hs-max (CSS .hs-ghost-layer) · ไม่รองรับ = ตั้ง transform ตาม scrollLeft เอง
-    const linked = CSS.supports('animation-timeline: --a');
+    // เลื่อนเงาตามแถวด้วย left ห้ามใช้ transform/scroll-driven animation (พี่ต่อ 2026-12-30 iPhone: ขอบบนการ์ดโปรมา ๆ หาย ๆ ตอนเลื่อนหน้า
+    // + ขอบบนการ์ดสินค้าในหมวดเดียวกันหนาผิดปกติ — Safari แยกชั้น transform ไปวาดเอง sticky ข้างในเลยเลื่อนไม่ตรงกับการ์ด)
+    // ระหว่างปัดแถวซ่อนเงาไว้ (JS ตามนิ้วช้ากว่า 1 เฟรม เงาจะเหลื่อมขอบการ์ด) · เงามีไว้แค่ตอนการ์ดจมใต้ header ขอบของการ์ดเองยังอยู่
+    let settle = 0;
     const slide = () => {
-      if (linked) inner.style.setProperty('--hs-max', `${el.scrollWidth - el.clientWidth}px`);
-      else inner.style.transform = `translateX(${-el.scrollLeft}px)`;
+      inner.style.left = `${-el.scrollLeft}px`;
+    };
+    const show = () => {
+      clearTimeout(settle);
+      slide();
+      inner.style.visibility = '';
+    };
+    const swipe = () => {
+      inner.style.visibility = 'hidden';
+      clearTimeout(settle);
+      settle = window.setTimeout(show, 150);
     };
     const layout = () => {
       raf = 0;
@@ -95,7 +105,8 @@ function useGhostCaps(scroller: React.RefObject<HTMLDivElement | null>, box: Rea
     };
     const over = (e: PointerEvent) => hover(e, true);
     const out = (e: PointerEvent) => hover(e, false);
-    if (!linked) el.addEventListener('scroll', slide, { passive: true });
+    el.addEventListener('scroll', swipe, { passive: true });
+    el.addEventListener('scrollend', show);
     el.addEventListener('pointerover', over);
     el.addEventListener('pointerout', out);
     window.addEventListener('resize', later);
@@ -104,7 +115,9 @@ function useGhostCaps(scroller: React.RefObject<HTMLDivElement | null>, box: Rea
       cancelAnimationFrame(raf);
       ro.disconnect();
       mo.disconnect();
-      el.removeEventListener('scroll', slide);
+      clearTimeout(settle);
+      el.removeEventListener('scroll', swipe);
+      el.removeEventListener('scrollend', show);
       el.removeEventListener('pointerover', over);
       el.removeEventListener('pointerout', out);
       window.removeEventListener('resize', later);
@@ -177,15 +190,15 @@ export function HScroller({ children, className, gridClassName, ariaLabel, activ
   const hideFrom = (h: { m: number; s: number; l: number }, need: number) => cn(h.m < need && 'max-sm:hidden', h.s < need && 'sm:max-lg:hidden', h.l < need && 'lg:hidden');
 
   return (
-    <div className={cn('hs-scope group/hs relative', className)}>
+    <div className={cn('group/hs relative', className)}>
       {/* scroll-padding = padding เดียวกัน ไม่งั้น snap ดึงการ์ดแรกไปซ่อนใต้ padding ซ้าย */}
       {/* overflow-y-hidden: เนื้อหาสูงเกินกล่องเศษพิกเซล (ปัดความสูงการ์ด) แล้ว overflow-x-auto ทำให้เลื่อนแนวตั้งในแถวได้ 1px (พี่ต่อเจอใน Flash Sale 2026-12-11) — แถวนี้เลื่อนข้างอย่างเดียว */}
-      <div ref={ref} className={cn('hs-track scrollbar-none overscroll-x-none -mx-4 snap-x snap-mandatory scroll-pl-4 overflow-x-auto overflow-y-hidden px-4 sm:-mx-1 sm:scroll-pl-1 sm:px-1', gridClassName)} role="region" aria-label={ariaLabel}>
+      <div ref={ref} className={cn('scrollbar-none overscroll-x-none -mx-4 snap-x snap-mandatory scroll-pl-4 overflow-x-auto overflow-y-hidden px-4 sm:-mx-1 sm:scroll-pl-1 sm:px-1', gridClassName)} role="region" aria-label={ariaLabel}>
         {children}
       </div>
       {/* เงาการ์ดสำหรับขอบโค้งตอนจมใต้ header (useGhostCaps) — ไม่รับคลิก */}
       <div ref={capBox} aria-hidden className="pointer-events-none absolute z-[3] [overflow-x:clip]">
-        <div ref={capLayer} className="hs-ghost-layer relative h-full" />
+        <div ref={capLayer} className="relative h-full" />
       </div>
       {/* จุดจาก server ก่อนวัด — ปุ่มลูกศรยังรอ JS (ลอยทับ ไม่กินที่) */}
       {!measured && hint && Math.max(hint.m, hint.s, hint.l) > 1 && (
