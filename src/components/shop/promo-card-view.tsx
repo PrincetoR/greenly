@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Check, Copy, X } from 'lucide-react';
 import type { PromotionType, PromotionScope } from '@/lib/types';
@@ -144,9 +144,7 @@ function PromoDialog({ data: d, onClose }: { data: PromoCardData; onClose: () =>
               <PromoTypeIcon type={d.type} className="size-7" />
             </span>
             <div className="min-w-0 flex-1">
-              <h2 id={`promo-dialog-${d.id}`} className="text-lg font-bold leading-7">
-                {d.name}
-              </h2>
+              <MarqueeTitle id={`promo-dialog-${d.id}`} text={d.name} />
               <div className="mt-1 flex h-6 flex-wrap items-center gap-2">
                 <span className={cn('rounded-lg px-2.5 py-0.5 text-sm font-bold', accent)}>{d.discount}</span>
                 {d.live ? <Badge tone="ok">กำลังใช้งาน</Badge> : <Badge tone="info">เร็ว ๆ นี้</Badge>}
@@ -158,7 +156,7 @@ function PromoDialog({ data: d, onClose }: { data: PromoCardData; onClose: () =>
 
           {d.couponCode && (
             <div className="mt-4 flex flex-wrap items-center gap-2 rounded-lg bg-accent-soft/50 px-3 py-2 text-sm border border-dashed border-accent">
-              <span className="text-muted">ใส่โค้ดที่หน้าตะกร้า</span>
+              <span className="text-muted">ระบุโค้ด</span>
               <code className="rounded bg-surface px-2 py-0.5 font-mono text-base font-bold tracking-wider text-accent">{d.couponCode}</code>
               <button type="button" onClick={copy} className="ml-auto inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-muted hover:bg-surface hover:text-ink">
                 {copied ? <Check className="size-3.5 text-ok-ink" aria-hidden /> : <Copy className="size-3.5" aria-hidden />}
@@ -229,5 +227,62 @@ function PromoDialog({ data: d, onClose }: { data: PromoCardData; onClose: () =>
       </div>
     </div>,
     document.body,
+  );
+}
+
+/** ระยะห่างระหว่างชื่อกับสำเนาที่วิ่งตามมา (px) */
+const MARQUEE_GAP = 48;
+
+/**
+ * ชื่อโปรในป๊อปอัป 1 บรรทัด — ยาวเกินกล่องวิ่งจากขวาไปซ้ายวนต่อเนื่อง (พี่ต่อ 2026-12-30)
+ * พักที่ต้นชื่อก่อนวิ่งทุกรอบให้อ่านคำแรกทัน · สำเนาต่อท้ายทำให้รอยต่อรอบไม่กระโดด · ลดการเคลื่อนไหว = ตัด … แทน
+ */
+function MarqueeTitle({ id, text }: { id: string; text: string }) {
+  const boxRef = useRef<HTMLHeadingElement>(null);
+  const trackRef = useRef<HTMLSpanElement>(null);
+  const [run, setRun] = useState(false);
+
+  // วัดว่าล้นไหมก่อนวาด ไม่งั้นเห็นชื่อถูกตัดแวบก่อนสำเนาโผล่
+  useLayoutEffect(() => {
+    const box = boxRef.current;
+    const first = trackRef.current?.firstElementChild as HTMLElement | null;
+    if (!box || !first) return;
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+    const measure = () => setRun(!reduce.matches && first.getBoundingClientRect().width > box.clientWidth + 1);
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(box);
+    reduce.addEventListener('change', measure);
+    return () => {
+      ro.disconnect();
+      reduce.removeEventListener('change', measure);
+    };
+  }, [text]);
+
+  useEffect(() => {
+    const track = trackRef.current;
+    const first = track?.firstElementChild as HTMLElement | null;
+    if (!run || !track || !first) return;
+    const shift = first.offsetWidth + MARQUEE_GAP;
+    const hold = 1500;
+    const duration = hold + (shift / 40) * 1000; // ~40px/วิ อ่านทัน
+    const anim = track.animate(
+      [
+        { transform: 'translateX(0)', offset: 0 },
+        { transform: 'translateX(0)', offset: hold / duration },
+        { transform: `translateX(-${shift}px)`, offset: 1 },
+      ],
+      { duration, iterations: Infinity },
+    );
+    return () => anim.cancel();
+  }, [run, text]);
+
+  return (
+    <h2 ref={boxRef} id={id} title={text} className={cn('overflow-hidden text-lg font-bold leading-7 whitespace-nowrap', run ? '-ml-0.5 pl-0.5' : 'truncate')}>
+      <span ref={trackRef} className={cn(run && 'inline-flex will-change-transform')} style={run ? { gap: MARQUEE_GAP } : undefined}>
+        <span>{text}</span>
+        {run && <span aria-hidden>{text}</span>}
+      </span>
+    </h2>
   );
 }

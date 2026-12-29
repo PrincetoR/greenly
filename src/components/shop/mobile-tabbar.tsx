@@ -1,8 +1,9 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
-import { useRef } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
+import { ArrowLeft } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import { SideIcon } from '@/components/side-icons';
 import { SearchGlyph } from './search-glyph';
 import { holdKeyboard } from './search-keyboard';
@@ -25,10 +26,67 @@ const TABS: Tab[] = [
  * หน้า /search ยังมีแถบนี้ (พี่ต่อขอ) — ซ่อน footer เว็บอย่างเดียว
  * โปรไฟล์และทางเข้าการจัดการอยู่บน header ข้างตะกร้า (พี่ต่อ 2026-12-09)
  * หน้าสินค้าไม่แสดง — มีแถบ [ใส่ตะกร้า · หัวใจ] ติดล่างแทน (แบบ Shopee/Lazada) ไม่งั้นวงกลมค้นหาทับปุ่ม
+ * หน้าอ่านบทความ (/articles/<slug>) ช่องบทความกลายเป็นปุ่มย้อนกลับ ลูกศรอยู่ในเม็ดยาเดิม (พี่ต่อ 2026-12-30 — แทนปุ่มกลับในหน้า)
  * ตัวเว้นที่ (spacer) สูงเท่าแถบอยู่ท้าย layout ให้ footer ไม่ถูกทับ
  */
 export function MobileTabBar() {
   const pathname = usePathname();
+  const router = useRouter();
+  // อยู่ในบทความ = ช่องบทความเป็นปุ่มย้อนกลับ
+  const reading = pathname.startsWith('/articles/');
+  // นับการเปลี่ยนหน้าภายในเว็บ (แถบนี้อยู่ใน layout ไม่ถูกถอดตอนเปลี่ยนหน้า) — เปิดบทความจากลิงก์ข้างนอก history.back จะพาออกนอกเว็บ
+  // เทียบกับหน้าแรกที่เปิด ไม่นับจำนวนรอบ effect (dev StrictMode รัน effect ซ้ำตอน mount)
+  const firstPath = useRef(pathname);
+  const moved = useRef(false);
+  useEffect(() => {
+    if (pathname !== firstPath.current) moved.current = true;
+  }, [pathname]);
+  // ช่องบทความสลับ หนังสือ ↔ ลูกศร ด้วยท่าเลื่อนขวาไปซ้าย (พี่ต่อ 2026-12-30): เข้าหน้าอ่าน = หนังสือออกซ้าย ลูกศรเข้าจากขวา · กดย้อนกลับ = ลูกศรออก หนังสือเข้า
+  // เปลี่ยนหน้าทันทีไม่รอท่าจบ · swap = ท่าที่กำลังเล่น (to = ตัวที่กำลังเข้า, at = หน้าตอนเริ่ม)
+  // swappedAt = กดย้อนกลับจบท่าแล้วแต่ยังอยู่หน้าเดิม (เน็ตช้า) — โชว์หนังสือค้างไว้ ไม่เด้งกลับเป็นลูกศร · ล้างเมื่อเปลี่ยนหน้า
+  const [swap, setSwap] = useState<{ to: 'arrow' | 'book'; at: string } | null>(null);
+  const [swappedAt, setSwappedAt] = useState<string | null>(null);
+  const [seenPath, setSeenPath] = useState(pathname);
+  if (seenPath !== pathname) {
+    // ตามหน้าที่เปลี่ยนระหว่าง render (ไม่ใช้ effect — ไม่งั้นเฟรมแรกของหน้าบทความเห็นลูกศรโผล่ก่อนท่าเริ่ม)
+    setSeenPath(pathname);
+    setSwappedAt(null);
+    if (reading && !seenPath.startsWith('/articles/') && swap?.to !== 'book' && !matchMedia('(prefers-reduced-motion: reduce)').matches) setSwap({ to: 'arrow', at: pathname });
+  }
+  const arrow = reading && swappedAt !== pathname;
+  const back = () => {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) setSwappedAt(pathname);
+    else setSwap({ to: 'book', at: pathname });
+    // มาจากหน้าอื่นในเว็บ = ย้อน history · เปิดบทความตรง/รีเฟรช = ไปหน้ารายการบทความ
+    if (moved.current) router.back();
+    else router.push('/articles');
+  };
+  const slide = (who: 'arrow' | 'book') => (!swap ? undefined : swap.to === who ? 'tab-swap-in' : 'tab-swap-out');
+  // ช่องบทความใช้โครงเดียวทุกสถานะ (key คงที่) หนังสือที่เลื่อนเข้ามาจึงเป็นตัวเดิมต่อไป ไม่ถูกสร้างใหม่แล้วเล่นท่าเด้งซ้ำ
+  const articleIcon = (
+    <span
+      className="tab-swap"
+      onAnimationEnd={(e) => {
+        // ท่าเด้งของหนังสือ (.si) ก็ส่ง event ขึ้นมา — จบเมื่อตัวที่เลื่อนเข้าถึงที่
+        if (!swap || e.animationName !== 'tab-swap-in') return;
+        if (swap.to === 'book') setSwappedAt(swap.at);
+        setSwap(null);
+      }}
+    >
+      {(swap || arrow) && (
+        <span key="arrow" className={cn('tab-swap-item', slide('arrow'))}>
+          <ArrowLeft aria-hidden />
+        </span>
+      )}
+      {(swap || !arrow) && (
+        // ระหว่างเลื่อนเข้าปิดท่าเด้งของหนังสือ — ถึงที่แล้วค่อยเด้ง (ตอนเม็ดยาสว่าง)
+        <span key="book" className={cn('tab-swap-item', slide('book'))}>
+          <SideIcon name="articles" />
+        </span>
+      )}
+    </span>
+  );
+  const iconFor = (t: Tab) => (t.href === '/articles' ? (arrow ? <ArrowLeft aria-hidden /> : <SideIcon name={t.icon} />) : <SideIcon name={t.icon} />);
   // ช่อง 0–4 ตามตำแหน่งบนแถบ (2 = ค้นหา)
   const slotFor = (path: string) => {
     if (path === '/search') return 2;
@@ -46,12 +104,24 @@ export function MobileTabBar() {
   const item = (t: Tab, slot: number) => {
     const on = t.active(pathname);
     const lit = liquid.lit === slot;
+    const isArticles = t.href === '/articles';
     return (
-      <Link key={t.href} href={t.href} aria-label={t.label} aria-current={on ? 'page' : undefined} className={cn('flex h-18 items-center justify-center', lit ? 'text-white' : 'text-muted')}>
+      <Link
+        key={t.href}
+        href={t.href}
+        aria-label={isArticles && arrow ? 'ย้อนกลับ' : t.label}
+        aria-current={on ? 'page' : undefined}
+        // ช่องบทความในหน้าอ่าน = ย้อนกลับ (ยังเป็น Link ตัวเดิม เม็ดยา/ไอคอนไม่ถูกสร้างใหม่ตอนสลับ)
+        onClick={isArticles && reading ? (e) => {
+          e.preventDefault();
+          if (swap?.to !== 'book') back();
+        } : undefined}
+        className={cn('flex h-18 items-center justify-center', lit ? 'text-white' : 'text-muted')}
+      >
         {/* หน้าที่อยู่ตอนนี้ = เม็ดยาสีหลักหลังไอคอน · ตอนเปลี่ยนเมนูสีย้ายไปอยู่ในชั้นที่ไหล */}
         {/* ใส่ tab-icon-play ตอนสีไหลมาถึงแล้ว (ไม่ใช่ตอน url เปลี่ยน ไม่งั้นชั้นสีทับช่วงต้นของท่า) · เล่นรอบเดียว กดซ้ำที่เดิมไม่เล่นใหม่ */}
-        <span className={cn('tab-icon flex h-9 w-16 max-w-[calc(100%-4px)] items-center justify-center rounded-full', lit && 'tab-icon-play bg-sea')}>
-          <SideIcon name={t.icon} />
+        <span className={cn('tab-icon flex h-9 w-16 max-w-[calc(100%-4px)] items-center justify-center rounded-full', lit && 'tab-icon-play bg-sea', isArticles && swap && 'overflow-hidden')}>
+          {isArticles ? articleIcon : <SideIcon name={t.icon} />}
         </span>
       </Link>
     );
@@ -107,9 +177,7 @@ export function MobileTabBar() {
             {[TABS[0], TABS[1], null, TABS[2], TABS[3]].map((t, i) => (
               <div key={i} className="flex h-18 items-center justify-center">
                 {t ? (
-                  <span className="tab-icon">
-                    <SideIcon name={t.icon} />
-                  </span>
+                  <span className="tab-icon">{iconFor(t)}</span>
                 ) : (
                   <div ref={searchIcon}>
                     <SearchGlyph className="size-7 scale-[0.857]" />

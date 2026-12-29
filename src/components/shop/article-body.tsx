@@ -1,10 +1,15 @@
 import { createElement, type ReactNode } from 'react';
+import { cn } from '@/lib/cn';
 import { articleBodyHtml } from '@/lib/article-body';
-import { articleProductIds, splitArticleBlocks } from '@/lib/article-blocks';
+import { articleProductIds, splitArticleBlocks, type ArticleBlock } from '@/lib/article-blocks';
 import { sanitizeRichText } from '@/lib/rich-text';
 import { listProductCards } from '@/lib/db/products';
 import type { PromotionContext } from '@/lib/promotions/service';
 import { PromoProductCard } from './promo-product-card';
+import { HScroller } from './h-scroller';
+import { pageCounts } from '@/lib/grid-cell';
+
+type Card = Awaited<ReturnType<typeof listProductCards>>[number];
 
 /**
  * เนื้อหาบทความ (HTML จากตัวแก้ไข หรือข้อความล้วนแบบเดิมที่แปลงให้) — กรองด้วย sanitizeRichText ทุกครั้งก่อนแสดง
@@ -23,24 +28,54 @@ export async function ArticleBody({ body, ctx, heading, refId }: { body: string;
   const html = sanitizeRichText(articleBodyHtml(body));
   const ids = articleProductIds(html);
   const products = new Map((ids.length ? await listProductCards({ ids }) : []).map((p) => [p.id, p]));
-  const blocks = splitArticleBlocks(html);
-  const first = blocks[0]?.kind === 'product' ? products.get(blocks[0].id) : undefined;
-  const card = (p: NonNullable<typeof first>, key: string | number, className = '') => (
+  // สินค้าที่อ้างอิงติดกันหลายตัว = กลุ่มเดียว แสดงแถวเดียวกัน (พี่ต่อ 2026-12-30) · ตัวที่ปิดขาย/ถูกลบไม่นับ ไม่ทำให้กลุ่มขาด
+  const items: ({ kind: 'products'; list: Card[] } | { kind: 'block'; block: ArticleBlock })[] = [];
+  for (const b of splitArticleBlocks(html)) {
+    if (b.kind !== 'product') {
+      items.push({ kind: 'block', block: b });
+      continue;
+    }
+    const p = products.get(b.id);
+    if (!p) continue;
+    const last = items.at(-1);
+    if (last?.kind === 'products') last.list.push(p);
+    else items.push({ kind: 'products', list: [p] });
+  }
+  const card = (p: Card, key: string | number, className = '') => (
     <aside key={key} aria-label={`สินค้าที่อ้างอิง: ${p.name}`} className={`article-product ${className}`.trim()}>
       <PromoProductCard product={p} ctx={ctx} refId={refId} />
     </aside>
   );
+  // ตัวเดียว = การ์ดลอยขวาแบบเดิม · หลายตัว (พี่ต่อ 2026-12-30): มือถือเห็นทีละ 2 · แท็บเล็ตทีละ 3 · เกินนั้นปัดไปด้านข้าง (HScroller แบบสินค้าในหมวดเดียวกัน)
+  // จอคอม (lg) แถวเดียวกันกลายเป็นคอลัมน์ลอยขวาเรียงลงเหมือนตัวเดี่ยว (globals .article-products) — element เดียวทุกจอ ไม่วาดซ้ำ ระยะบล็อกรอบ ๆ จึงไม่เพี้ยน
+  const group = (list: Card[], key: string | number, className = '') =>
+    list.length === 1 ? (
+      card(list[0], key, className)
+    ) : (
+      <HScroller
+        key={key}
+        ariaLabel="สินค้าที่อ้างอิง"
+        className={`article-products ${className}`.trim()}
+        pages={pageCounts(list.length, { m: 2, s: 3, l: 1 }, 1)}
+        // ขอบเลื่อนชิดขอบการ์ดขาว (padding เนื้อหา 16 มือถือ · 32 sm+) · lg ไม่เลื่อน เรียงลงเป็นคอลัมน์
+        gridClassName="grid grid-flow-col auto-cols-[calc((100%-0.75rem)/2)] gap-3 py-1 md:auto-cols-[calc((100%-1.5rem)/3)] sm:-mx-8! sm:scroll-pl-8! sm:px-8! lg:mx-0! lg:flex lg:flex-col lg:gap-4 lg:overflow-visible lg:px-0!"
+      >
+        {list.map((p, i) => card(p, p.id, cn(i % 2 === 0 && 'max-md:snap-start', i % 3 === 0 && 'md:snap-start')))}
+      </HScroller>
+    );
+  const lead = items[0]?.kind === 'products' ? items[0].list : null;
+  // สินค้าบรรทัดแรกลอยระดับหัวข้อ — กลุ่มหลายตัวลอยเฉพาะจอคอม (lg) มือถือ/แท็บเล็ตเป็นแถวใต้หัวข้อ
+  const [floatOnly, belowOnly] = lead && lead.length > 1 ? ['max-lg:hidden', 'lg:hidden'] : ['max-sm:hidden', 'sm:hidden'];
   return (
     <div className="rich-text article-text selectable text-base leading-7">
-      {first && card(first, 'lead', 'article-lead max-sm:hidden')}
+      {lead && group(lead, 'lead', `article-lead ${floatOnly}`)}
       {heading}
-      {first && card(first, 'lead-m', 'sm:hidden')}
-      {(first ? blocks.slice(1) : blocks).map((b, i) => {
-        if (b.kind === 'product') {
-          const p = products.get(b.id);
-          return p ? card(p, i) : null;
-        }
+      {lead && group(lead, 'lead-m', belowOnly)}
+      {(lead ? items.slice(1) : items).map((it, i) => {
+        if (it.kind === 'products') return group(it.list, i);
+        const b = it.block;
         if (b.kind === 'raw') return <div key={i} dangerouslySetInnerHTML={{ __html: b.html }} />;
+        if (b.kind === 'product') return null;
         return createElement(b.tag, { key: i, dangerouslySetInnerHTML: { __html: b.inner } });
       })}
     </div>

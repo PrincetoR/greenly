@@ -202,6 +202,16 @@
 
 /* แถบเมนูล่างมือถือ — เล่นรอบเดียวตอนถูกเลือก */
 .tab-icon > svg { width: 1.5rem; height: 1.5rem; overflow: visible; }
+/* ช่องบทความ: ลูกศรย้อนกลับ ↔ หนังสือ ซ้อนกันในกรอบ 24 (mobile-tabbar) · กดย้อนกลับ = ลูกศรเลื่อนออกซ้าย หนังสือเลื่อนเข้าจากขวา เม็ดยาตัดขอบระหว่างเลื่อน */
+.tab-swap { position: relative; display: block; width: 1.5rem; height: 1.5rem; }
+.tab-swap-item { position: absolute; inset: 0; }
+.tab-swap-item > svg { display: block; width: 1.5rem; height: 1.5rem; overflow: visible; }
+/* สองตัวเลื่อนพร้อมกันจังหวะเดียว เหมือนแถบเดียวกันเลื่อนไปทางซ้าย — ไม่ให้หนังสือถึงก่อนแล้วซ้อนลูกศรกลางเม็ดยา */
+.tab-swap-out { animation: tab-swap-out 0.42s cubic-bezier(0.65, 0, 0.35, 1) forwards; }
+.tab-swap-in { animation: tab-swap-in 0.42s cubic-bezier(0.65, 0, 0.35, 1) both; }
+.tab-swap-in .si { animation: none !important; }
+@keyframes tab-swap-out { to { transform: translateX(-2.5rem); opacity: 0; } }
+@keyframes tab-swap-in { from { transform: translateX(2.5rem); opacity: 0; } }
 @media (prefers-reduced-motion: no-preference) {
   .tab-icon-play .si {
     animation-name: var(--m);

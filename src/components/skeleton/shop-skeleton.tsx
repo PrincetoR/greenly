@@ -228,19 +228,18 @@ export function articleCards(n: number) {
 /** หน้าอ่านบทความ: แผงหมวดซ้ายเหมือนหน้ารายการ (lg+) + ปก 16:9 · หัวข้อ · ย่อหน้า (วันที่อยู่ท้ายบทความ) */
 function ArticleDetail({ rows }: { rows: number }) {
   return (
-    <div className="mx-auto max-w-6xl px-4 pb-8 lg:grid lg:grid-cols-[var(--aside-w)_minmax(0,1fr)] lg:items-start lg:gap-x-4">
+    <div className="mx-auto max-w-6xl pb-8 lg:grid lg:grid-cols-[var(--aside-w)_minmax(0,1fr)] lg:items-start lg:gap-x-4 lg:px-4">
       <AsideBones groups={ARTICLE_COLLECTIONS.length} rows={rows} />
-      <div className="min-w-0 pt-4">
-        <Bone className="h-6 w-20 lg:hidden" />
-        {/* การ์ดขาว: ปกชิดขอบบน · หัวข้อและย่อหน้าในพื้นขาว (padding เท่าหน้าจริง) */}
-        <BoneCard className="mt-3 lg:mt-0">
+      {/* มือถือ/แท็บเล็ตเต็มจอ ปกชิด header เหมือนหน้าจริง (data-flush-top="lg") · lg การ์ดขาว */}
+      <div data-flush-top="lg" className="min-w-0 lg:pt-4">
+        <div className="overflow-hidden border-line bg-surface max-lg:border-b lg:rounded-card lg:border">
           <Bone className="aspect-[16/9] rounded-none" />
-          <div className="p-5 sm:p-8">
+          <div className="px-4 py-5 sm:p-8">
             <Bone className="h-9 w-3/4" />
             <Bone className="mt-5 h-4" />
             <Bone className="mt-3 h-4 w-5/6" />
           </div>
-        </BoneCard>
+        </div>
       </div>
     </div>
   );

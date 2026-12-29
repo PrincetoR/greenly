@@ -605,6 +605,13 @@ html.hero-at-top .site-header::after {
     height: var(--flush-gap, 0px);
   }
 }
+/* data-flush-top="lg" = เต็มจอถึงแท็บเล็ต (หน้าอ่านบทความ — พี่ต่อ 2026-12-30) · ค่าว่าง = เฉพาะมือถือ (แกลเลอรีหน้าสินค้า) */
+@media (max-width: 63.99rem) {
+  html:has([data-flush-top='lg']) .site-header::after {
+    top: calc(100% + 1px + 16px - var(--flush-gap, 0px));
+    height: var(--flush-gap, 0px);
+  }
+}
 @media print {
   .site-header::after {
     display: none;
@@ -677,6 +684,13 @@ html.hero-at-top .site-header::after {
     border-bottom-right-radius: var(--cap-r, var(--radius));
   }
 }
+/* หน้าอ่านบทความเป็นการ์ดเฉพาะจอ lg+ */
+@media (min-width: 64rem) {
+  .card-cap-wrap > .card-cap + .lg\:rounded-card {
+    border-bottom-left-radius: var(--cap-r, var(--radius));
+    border-bottom-right-radius: var(--cap-r, var(--radius));
+  }
+}
 @media (hover: hover) {
   .card-hover:hover,
   .card-cap-wrap:has(> .card-hover:hover),
@@ -702,11 +716,11 @@ html.hero-at-top .site-header::after {
 }
 
 /* รายละเอียดสินค้าแบบจัดรูปแบบ (ตัวแก้ไขหลังบ้าน + หน้าสินค้า) — HTML ผ่าน sanitizeRichText แล้ว มีแค่ p/div/br/b/i/u/span สี/img/ul/ol */
-/* :where(:not(.article-product *)) (คง specificity เดิม ไม่แย่งกติการะยะของบทความ) = การ์ดสินค้าที่อ้างอิงในบทความอยู่ใน .rich-text — กติกาเนื้อหาห้ามไปแตะ div/p/img ของการ์ด */
-.rich-text :is(p, div):where(:not(.article-product *)) {
+/* :where(:not(.article-product *, .article-products *)) — แถวเลื่อนของสินค้าหลายตัวก็ห้ามแตะ (margin 0 ทับ -mx ของ HScroller) (คง specificity เดิม ไม่แย่งกติการะยะของบทความ) = การ์ดสินค้าที่อ้างอิงในบทความอยู่ใน .rich-text — กติกาเนื้อหาห้ามไปแตะ div/p/img ของการ์ด */
+.rich-text :is(p, div):where(:not(.article-product *, .article-products *)) {
   margin: 0;
 }
-.rich-text :is(p + p, div + p, p + div):where(:not(.article-product *)) {
+.rich-text :is(p + p, div + p, p + div):where(:not(.article-product *, .article-products *)) {
   margin-top: 0.75em;
 }
 .rich-text ul {
@@ -746,23 +760,42 @@ html.hero-at-top .site-header::after {
 }
 /* สินค้าที่อ้างอิงในบทความ (พี่ต่อ 2026-12-14): การ์ดชิดขวา ข้อความไหลอ้อม · ขอบบนการ์ดตรงกับบล็อกถัดไป (ใต้หัวข้อ = ย่อหน้าแรกของหัวข้อ · ก่อนหัวข้อ = ตัวหัวข้อ)
    หลายตัวติดกันเรียงลงล่าง (clear) · มือถือไม่ลอย กว้างครึ่งเท่าการ์ดกริด 2 คอลัมน์ · บล็อกหลังการ์ดใช้ระยะเหมือนไม่มีการ์ดคั่น */
-.rich-text.article-text > .article-product {
-  width: calc(50% - 0.375rem);
+.rich-text.article-text > :is(.article-product, .article-products) {
   font-size: 1rem;
   line-height: 1.5;
 }
-.rich-text.article-text > h2 + .article-product,
-.rich-text.article-text > h2 + .article-product + * {
+.rich-text.article-text > .article-product {
+  width: calc(50% - 0.375rem);
+}
+/* สินค้าติดกันหลายตัว (พี่ต่อ 2026-12-30): มือถือทีละ 2 · แท็บเล็ต (md) ทีละ 3 เกินนั้นปัดข้าง (HScroller ใน ArticleBody) · จอคอม (lg) ลอยขวาเรียงลงเป็นแถวตั้งเหมือนตัวเดี่ยว
+   ขนาดการ์ด/การเรียงอยู่ที่ class ของกล่อง (ใส่ display ตรงนี้จะชนะ max-lg:hidden ของ Tailwind) */
+.rich-text.article-text > h2 + :is(.article-product, .article-products),
+.rich-text.article-text > h2 + :is(.article-product, .article-products) + * {
   margin-top: 0.25rem;
 }
-.rich-text.article-text > * + .article-product:has(+ h2) {
+.rich-text.article-text > * + :is(.article-product, .article-products):has(+ h2) {
   margin-top: 2rem;
 }
-.rich-text.article-text > :is(p, div) + .article-product + :is(ul, ol) {
+.rich-text.article-text > :is(p, div) + :is(.article-product, .article-products) + :is(ul, ol) {
   margin-top: 0.5rem;
+}
+/* แถวสินค้า (มือถือ/แท็บเล็ต ไม่ลอย) อยู่คั่นกลางเนื้อหา — บล็อกถัดไปเว้น 12 (กติกาชิดหัวข้อข้างบนมีไว้ให้การ์ดลอย) */
+@media (max-width: 63.99rem) {
+  .rich-text.article-text > :is(*, h2) + .article-products + * {
+    margin-top: 0.75rem;
+  }
 }
 @media (min-width: 40rem) {
   .rich-text.article-text > .article-product {
+    float: right;
+    clear: right;
+    width: 13rem;
+    margin-left: 1.5rem;
+    margin-bottom: 1rem;
+  }
+}
+@media (min-width: 64rem) {
+  .rich-text.article-text > .article-products {
     float: right;
     clear: right;
     width: 13rem;
@@ -776,7 +809,7 @@ html.hero-at-top .site-header::after {
   margin-top: 0;
 }
 .rich-text.article-text > .article-title + *,
-.rich-text.article-text > .article-title + .article-product + * {
+.rich-text.article-text > .article-title + :is(.article-product, .article-products) + * {
   margin-top: 1rem;
 }
 /* ขอบบนการ์ด = ขอบบนหัวข้อ → ห่างขอบการ์ดขาวเท่า padding ขวา */
@@ -787,7 +820,7 @@ html.hero-at-top .site-header::after {
 .rich-text.article-text {
   display: flow-root;
 }
-.rich-text img:where(:not(.article-product *)) {
+.rich-text img:where(:not(.article-product *, .article-products *)) {
   display: block;
   max-width: 100%;
   height: auto;

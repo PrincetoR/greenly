@@ -14,7 +14,7 @@ import { PromoProductCard } from '@/components/shop/promo-product-card';
 import { HScroller } from '@/components/shop/h-scroller';
 import { pageCounts } from '@/lib/grid-cell';
 import { cn } from '@/lib/cn';
-import { BackButton } from '@/components/shop/back-button';
+import { FlushTopSync } from '@/components/shop/flush-top-sync';
 import { ArticleViewPing } from '@/components/shop/article-view-ping';
 
 // จำหน้านี้ไว้ทั้งวัน (เท่ากับจนกว่าจะปิดแอป/รีเฟรช — พี่ต่อ 2026-12-11) กลับมาขึ้นทันที แล้ว BackgroundRefresh ขอข้อมูลล่าสุดเงียบ ๆ ด้านหลัง
@@ -29,7 +29,8 @@ export async function generateMetadata({ params }: PageProps<'/articles/[slug]'>
 
 /**
  * หน้าอ่านบทความ — แผงหมวดซ้ายยังอยู่เหมือนหน้ารายการ (พี่ต่อ 2026-12-14 "เปิดบทความแล้วแถบข้างยังอยู่") ไฮไลต์หมวดของบทความ
- * เนื้อหาเต็มคอลัมน์ขวา · จอที่มีแผง (lg+) ไม่มีปุ่มกลับ · ต่ำกว่า lg ไม่มีแผงจึงมีปุ่มกลับ
+ * เนื้อหาเต็มคอลัมน์ขวา · ไม่มีปุ่มกลับทุกจอ (พี่ต่อ 2026-12-30)
+ * มือถือ + แท็บเล็ต (ต่ำกว่า lg) เต็มจอแบบหน้าสินค้า: ไม่มีขอบข้าง/มุมโค้ง ปกชิด header ([data-flush-top="lg"] + FlushTopSync) · จอคอม (lg มีแผงหมวด) เป็นการ์ดขาว
  * ท้ายหน้า = สินค้าแนะนำ (พี่ต่อ 2026-12-14 แทนบทความอื่น → สินค้าในหมวดเดียวกัน → สินค้าแนะนำ): สินค้าที่ชื่อมีคำจากชื่อบทความก่อน (บทความมัทฉะ → สินค้ามัทฉะ)
  * แล้วเติมด้วยสินค้าในหมวดของบทความ (`loadArticleProducts`) · การ์ดสินค้าแบบหน้าสินค้า: มือถือเลื่อนข้างทีละ 2 ใบ · md–lg แถวเดียว 3 ใบ · xl 4 ใบ
  */
@@ -50,19 +51,19 @@ export default async function ArticlePage({ params }: PageProps<'/articles/[slug
 
   return (
     // โครงเดียวกับ ListingLayout (คอลัมน์แผง + เนื้อหา) แผงจึงอยู่ตำแหน่งเดิมตอนกดจากหน้ารายการ
-    <div className="mx-auto max-w-6xl px-4 pb-8 lg:grid lg:grid-cols-[var(--aside-w)_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-4">
+    <div className="mx-auto max-w-6xl pb-8 lg:grid lg:px-4 lg:grid-cols-[var(--aside-w)_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-4">
       <CategoryAside links={links} label="หมวดหมู่บทความ" />
-      <div className="min-w-0 pt-4 lg:col-start-2 lg:row-span-2 lg:row-start-1">
-        <BackButton fallback="/articles" className="lg:hidden" />
+      <div className="min-w-0 lg:col-start-2 lg:pt-4 lg:row-span-2 lg:row-start-1">
+        <FlushTopSync />
         <ArticleViewPing id={article.id} />
 
         {/* การ์ดขาวใบใหญ่แบบการ์ดสินค้า (พี่ต่อ 2026-12-14): รูปปกชิดขอบบนการ์ด แล้วพื้นขาวเป็นเนื้อหาต่อลงมา
             รูปปกขึ้นก่อนหัวข้อ · ขอบบนการ์ดเสมอขอบบนแผงหมวด · card-cap = มุมโค้งตอนการ์ดเลื่อนจมใต้ header (การ์ด overflow-hidden จึงใช้แบบกล่องนอก) */}
-        <div className="card-cap-wrap mt-3 lg:mt-0">
-          <i aria-hidden className="card-cap" />
-          <article className="overflow-hidden rounded-card border border-line bg-surface">
+        <div data-flush-top="lg" className="card-cap-wrap">
+          <i aria-hidden className="card-cap max-lg:hidden!" />
+          <article className="overflow-hidden border-line bg-surface max-lg:border-b lg:rounded-card lg:border">
             {article.cover && <ArticleCover src={article.cover} alt={article.title} priority />}
-            <div className="p-5 sm:p-8">
+            <div className="px-4 py-5 sm:p-8">
               <ArticleBody
                 body={article.body}
                 ctx={ctx}
@@ -81,7 +82,7 @@ export default async function ArticlePage({ params }: PageProps<'/articles/[slug
         </div>
 
         {products.length > 0 && (
-          <section className="mt-10" aria-labelledby="related-products">
+          <section className="mt-10 px-4 lg:px-0" aria-labelledby="related-products">
             {/* หัวแบบ Section (หน้าสินค้า) — Section มี container ของตัวเอง ใช้ในคอลัมน์ไม่ได้ */}
             <div className="mb-4 flex items-end justify-between gap-3">
               <h2 id="related-products" className="text-xl font-bold sm:text-2xl">

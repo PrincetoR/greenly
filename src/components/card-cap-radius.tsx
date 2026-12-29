@@ -67,19 +67,32 @@ export function CardCapRadius() {
     };
 
     // แถบบนจอ 0–320px ครอบเส้นตัดทุกแบบ (header · แถบค้นหา · แถวเครื่องมือหลังบ้าน)
-    const io = new IntersectionObserver(
-      (entries) => {
-        for (const e of entries) {
-          const el = e.target as HTMLElement;
-          if (e.isIntersecting) near.add(el);
-          else near.delete(el);
-        }
-        schedule();
-      },
-      { rootMargin: `0px 0px ${-(Math.max(window.innerHeight - 320, 0))}px 0px` },
-    );
+    // rootMargin คิดจากความสูงจอ → ต้องสร้างใหม่เมื่อความสูงเปลี่ยน (หมุนจอ) — เดิมสร้างครั้งเดียว เปิดแนวตั้งแล้วหมุนเป็นแนวนอน
+    // โซนติดลบ Safari ไม่นับการ์ดไหนเลย มุมไม่ย่อ แถบโค้งห้อยเลยขอบล่างการ์ดเป็นเส้นเกิน (พี่ต่อเจอบน iPhone แนวนอน 2026-12-30)
+    let io: IntersectionObserver;
+    let ioHeight = 0;
     const watch = (node: ParentNode) => node.querySelectorAll<HTMLElement>(SEL).forEach((el) => io.observe(el));
-    watch(document);
+    const observe = () => {
+      ioHeight = window.innerHeight;
+      io?.disconnect();
+      io = new IntersectionObserver(
+        (entries) => {
+          for (const e of entries) {
+            const el = e.target as HTMLElement;
+            if (e.isIntersecting) near.add(el);
+            else near.delete(el);
+          }
+          schedule();
+        },
+        { rootMargin: `0px 0px ${-Math.max(ioHeight - 320, 0)}px 0px` },
+      );
+      watch(document);
+    };
+    observe();
+    const resize = () => {
+      if (window.innerHeight !== ioHeight) observe();
+      schedule();
+    };
     const mo = new MutationObserver((records) => {
       for (const rec of records)
         rec.addedNodes.forEach((n) => {
@@ -92,13 +105,13 @@ export function CardCapRadius() {
     mo.observe(document.body, { childList: true, subtree: true });
 
     window.addEventListener('scroll', schedule, { passive: true });
-    window.addEventListener('resize', schedule);
+    window.addEventListener('resize', resize);
     return () => {
       io.disconnect();
       mo.disconnect();
       cancelAnimationFrame(frame);
       window.removeEventListener('scroll', schedule);
-      window.removeEventListener('resize', schedule);
+      window.removeEventListener('resize', resize);
     };
   }, []);
   return null;
