@@ -142,8 +142,8 @@ export function ShopHeader({
           {/* การจัดการ · บัญชี ชิดขวาก่อนตะกร้า */}
           {(isStaff || previewAdmin) && (
             <div className="ml-auto hidden items-center gap-1 md:flex">
-              <NavLink item={STAFF_NAV} pathname={pathname} />
-              {showAccounting && <NavLink item={{ ...ACCOUNTING_NAV, href: accountingHref }} pathname={pathname} />}
+              <NavLink item={STAFF_NAV} pathname={pathname} className="top-0.5" />
+              {showAccounting && <NavLink item={{ ...ACCOUNTING_NAV, href: accountingHref }} pathname={pathname} className="top-0.5" />}
             </div>
           )}
         </nav>
