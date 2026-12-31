@@ -265,17 +265,18 @@ function Row({ label, value, accent }: { label: string; value: string; accent?: 
   );
 }
 
-/** การ์ดสรุปบนสุด — สูงกว่าเดิม (พี่ต่อ 2026-12-27 "4 card บนเพิ่มความสูงหน่อย") */
+/** การ์ดสรุปบนสุด — สูงกว่าเดิม (พี่ต่อ 2026-12-27 "4 card บนเพิ่มความสูงหน่อย")
+ *  การ์ดแคบกว่า 13rem (มือถือ 2 คอลัมน์) ไอคอนขึ้นไปอยู่บนข้อความ — วางข้างกันแล้วข้อความเหลือ ~70px ตัดเป็น "ประวัติการ/สั่งซื้อ" "1/รายการ" (พี่ต่อ 2026-12-30 Galaxy A55) */
 function Stat({ href, Icon, label, value, sub }: { href: string; Icon: typeof Package; label: string; value: string; sub?: string }) {
   return (
-    <Link href={href} className="cap group card-hover block rounded-card bg-surface border border-line">
-      <span className="flex items-center gap-4 px-5 py-6">
+    <Link href={href} className="cap group card-hover @container block rounded-card bg-surface border border-line">
+      <span className="flex flex-col items-start gap-3 px-4 py-5 @[13rem]:flex-row @[13rem]:items-center @[13rem]:gap-4 @[13rem]:px-5 @[13rem]:py-6">
         <span className="flex size-12 shrink-0 items-center justify-center rounded-lg bg-surface-alt text-muted" aria-hidden>
           <Icon className="size-6" />
         </span>
-        <span className="min-w-0">
-          <span className="block text-sm text-muted">{label}</span>
-          <span className="block text-xl leading-8 font-semibold">{value}</span>
+        <span className="w-full min-w-0">
+          <span className="block truncate text-sm leading-6 text-muted">{label}</span>
+          <span className="block truncate text-xl leading-8 font-semibold">{value}</span>
           {sub && <span className="block text-xs text-muted">{sub}</span>}
         </span>
       </span>

@@ -50,14 +50,15 @@ export function AccountPanel({ name, sub, guest, demo, initialOpen = false, chil
         }}
       >
         <section className={cn('shrink-0', wide ? 'w-1/2' : 'w-full')} aria-hidden={open} inert={open}>
-          {/* หัวโปรไฟล์แบบ Facebook (พี่ต่อ 2026-12-27): แถบปกสีหลักเรียบ + รูปโปรไฟล์วงกลมทับขอบล่างปก · การ์ด cap ห้าม padding ที่ตัวการ์ด */}
+          {/* หัวโปรไฟล์แบบ Facebook (พี่ต่อ 2026-12-27): แถบปกสีหลักเรียบ + รูปโปรไฟล์วงกลมทับขอบล่างปก · การ์ด cap ห้าม padding ที่ตัวการ์ด
+              วงกลม self-start: แถวเป็น items-end ข้อความใต้ชื่อยาวหลายบรรทัด (guest มือถือ) จะดันวงกลมลงจนพ้นขอบปก (พี่ต่อ 2026-12-30) */}
           <div className="cap rounded-card border border-line bg-surface">
             <div className="h-28 rounded-t-[calc(var(--radius)-1px)] bg-aqua sm:h-40" aria-hidden />
             <div className="flex flex-wrap items-end gap-x-4 gap-y-3 px-5 pb-5">
-              <span className="-mt-12 flex size-24 shrink-0 items-center justify-center rounded-full border-4 border-surface bg-sea text-white sm:-mt-16 sm:size-32" aria-hidden>
+              <span className="-mt-12 flex size-24 shrink-0 self-start items-center justify-center rounded-full border-4 border-surface bg-sea text-white sm:-mt-16 sm:size-32" aria-hidden>
                 <User className="size-11 sm:size-14" />
               </span>
-              <div className="min-w-0 flex-1 basis-48">
+              <div className="min-w-0 flex-1 basis-48 pt-3">
                 <h1 className="truncate text-2xl leading-10 font-bold sm:text-3xl">{name}</h1>
                 <p className="text-sm text-muted">{sub}</p>
               </div>
