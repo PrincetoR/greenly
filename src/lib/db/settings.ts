@@ -1,5 +1,6 @@
 import 'server-only';
 import type { Settings } from '@/lib/types';
+import { DEFAULT_BRANDING } from '@/lib/branding';
 import { readDocument, updateDocument } from './documents';
 
 const NAME = 'settings';
@@ -18,6 +19,7 @@ export const DEFAULT_SETTINGS: Settings = {
   },
   shipping: { senderName: '', senderPhone: '', senderAddress: '', carriers: ['kerry', 'flash', 'jt', 'thaipost'], defaultCarrier: 'kerry' },
   credit: { articleRate: 5 },
+  branding: DEFAULT_BRANDING,
 };
 
 export async function getSettings(): Promise<Settings> {
@@ -40,6 +42,7 @@ function merge(...layers: Partial<Settings>[]): Settings {
     },
     shipping: Object.assign({}, d.shipping, ...layers.map((l) => l.shipping)),
     credit: Object.assign({}, d.credit, ...layers.map((l) => l.credit)),
+    branding: Object.assign({}, d.branding, ...layers.map((l) => l.branding)),
   };
 }
 

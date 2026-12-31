@@ -5,7 +5,7 @@ import type { ImageKind } from '@/lib/image-optimize';
  * · ย่อแค่ให้เล็กพอส่ง (รูปถ่ายเผื่อ 1.5× ของขนาดสุดท้าย ไม่เสียความคม) ฝั่ง server ย่อ/บีบจริงอีกรอบด้วย sharp
  * · ย่อไม่ได้ (เบราว์เซอร์เก่า/ไฟล์แปลก) = ส่งไฟล์เดิม ให้ server ตอบว่าใหญ่เกินเอง
  */
-const SEND_SIDE: Record<ImageKind, number> = { photo: 2400, stamp: 1200 };
+const SEND_SIDE: Record<ImageKind, number> = { photo: 2400, stamp: 1200, logo: 1200, icon: 1024, favicon: 512 };
 const SMALL_ENOUGH = 1.5 * 1024 * 1024;
 
 export async function shrinkForUpload(file: File, kind: ImageKind): Promise<File> {
@@ -28,7 +28,7 @@ export async function shrinkForUpload(file: File, kind: ImageKind): Promise<File
     const encode = (type: string) => new Promise<Blob | null>((r) => canvas.toBlob(r, type, 0.9));
     // Safari บางรุ่นเข้ารหัส webp ไม่ได้ (ได้ png กลับมา) — รูปถ่ายใช้ jpeg แทน สติกเกอร์ต้องคงพื้นโปร่งจึงยอม png
     let blob = await encode('image/webp');
-    if (blob?.type !== 'image/webp') blob = await encode(kind === 'stamp' ? 'image/png' : 'image/jpeg');
+    if (blob?.type !== 'image/webp') blob = await encode(kind === 'photo' ? 'image/jpeg' : 'image/png');
     if (!blob || blob.size >= file.size) return file;
     const ext = blob.type.split('/')[1];
     return new File([blob], `${file.name.replace(/\.[^.]+$/, '')}.${ext}`, { type: blob.type });

@@ -35,6 +35,7 @@ type NavItem = { href: string; label: string };
  */
 export function ShopHeader({
   storeName,
+  storeLogo,
   tagline,
   cartCount,
   wishlistCount,
@@ -46,6 +47,8 @@ export function ShopHeader({
   adminItems,
 }: {
   storeName: string;
+  /** รูปโลโก้จากตั้งค่าร้าน */
+  storeLogo?: string;
   tagline?: string;
   cartCount: number;
   wishlistCount: number;
@@ -124,9 +127,9 @@ export function ShopHeader({
         {/* เมนูต่อจากโลโก้เลย — เดิมยืดตามความกว้างแผงหมวดหมู่ พอชื่อร้านสั้นจะเหลือช่องว่างกว้าง (พี่ต่อ 2026-12-09) */}
         <nav aria-label="เมนูหลัก" className={cn('flex min-w-0 items-center', (isStaff || previewAdmin) && 'flex-1')}>
           <div className="flex min-w-0 items-center md:gap-5">
-            {/* โลโก้ thekritcare คำละสี (พี่ต่อ 2026-12-31) · ชื่อร้านอื่นเป็นตัวหนังสือสีเข้มสีเดียวเหมือนเดิม */}
+            {/* โลโก้ = รูปจากตั้งค่าร้าน (พี่ต่อ 2026-12-31) · class ตัวหนังสือมีไว้ตอนไม่มีรูป */}
             <Link href="/" className="flex min-w-0 items-center text-3xl font-bold tracking-tight text-brand">
-              <StoreLogo name={storeName} />
+              <StoreLogo name={storeName} logo={storeLogo} />
             </Link>
             {/* เมนูหน้าร้านต่ำลง 2px ให้ตรงกับตัว krit ของโลโก้ (พี่ต่อ 2026-12-31) · top ของ relative ไม่กระทบ layout */}
             <NavLink item={NAV[0]} pathname={pathname} className="top-0.5 hidden shrink-0 md:block" />

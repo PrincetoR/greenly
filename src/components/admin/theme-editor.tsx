@@ -16,7 +16,7 @@ import { StoreLogo } from '@/components/shop/store-logo';
  * ตัวแก้ธีมสี — ช่องทั้งหมดเป็น controlled (ส่งค่าผ่าน name) จึงไม่หลุดตอน React รีเซ็ตฟอร์มหลัง action
  * พรีวิวทับตัวแปรเฉพาะกล่องตัวอย่าง ทั้งเว็บยังเป็นสีเดิมจนกดบันทึก
  */
-export function ThemeEditor({ initial }: { initial: ThemeColors }) {
+export function ThemeEditor({ initial, logo, storeName }: { initial: ThemeColors; logo: string; storeName: string }) {
   const [state, action, pending] = useActionState<FormState, FormData>(updateTheme, {});
   // ข้อความที่กำลังพิมพ์ (อาจยังไม่ครบ 6 หลัก) แยกจากสีที่ใช้แสดงผล
   const [text, setText] = useState<Record<ThemeKey, string>>(() => resolveTheme(initial));
@@ -88,7 +88,7 @@ export function ThemeEditor({ initial }: { initial: ThemeColors }) {
       </div>
 
       <div className="flex flex-col gap-3 lg:sticky lg:top-[calc(81px+var(--bar-h))]">
-        <ThemePreview colors={colors} />
+        <ThemePreview colors={colors} logo={logo} storeName={storeName} />
         <Card><div className="flex flex-col gap-2 p-4">
           <Button type="submit" size="lg" disabled={pending}>
             {pending ? 'กำลังบันทึก…' : 'บันทึกสีเว็บไซต์'}
@@ -105,7 +105,7 @@ export function ThemeEditor({ initial }: { initial: ThemeColors }) {
 }
 
 /** หน้าร้านย่อส่วน — ใช้ class จริงของเว็บ สีจึงตรงกับที่ลูกค้าจะเห็น */
-function ThemePreview({ colors }: { colors: Record<ThemeKey, string> }) {
+function ThemePreview({ colors, logo, storeName }: { colors: Record<ThemeKey, string>; logo: string; storeName: string }) {
   return (
     <div aria-label="ตัวอย่างธีมสี" role="img" style={themeStyle(colors)} className="overflow-hidden rounded-card border border-line bg-page text-ink select-none">
       <div className="flex items-center justify-between bg-sea-bar px-3 py-0.5 text-[10px] font-medium text-white">
@@ -118,7 +118,7 @@ function ThemePreview({ colors }: { colors: Record<ThemeKey, string> }) {
       </div>
       <div className="flex items-center gap-3 border-b border-line bg-surface px-3 py-2">
         <span className="flex text-lg font-bold tracking-tight text-brand">
-          <StoreLogo name="thekritcare" />
+          <StoreLogo name={storeName} logo={logo} className="h-6" />
         </span>
         <span className="relative text-xs font-medium">
           สินค้า

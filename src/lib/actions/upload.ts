@@ -2,6 +2,7 @@
 
 import { requirePermission } from '@/lib/auth/session';
 import { IMAGE_EXT, storeImage, type StoreResult } from '@/lib/image-store';
+import { IMAGE_KINDS, type ImageKind } from '@/lib/image-optimize';
 
 export type UploadResult = StoreResult;
 
@@ -11,7 +12,8 @@ export async function uploadImage(formData: FormData): Promise<UploadResult> {
   const file = formData.get('file');
   if (!(file instanceof File)) return { ok: false, error: 'ไม่พบไฟล์' };
   if (!IMAGE_EXT[file.type]) return { ok: false, error: 'รองรับเฉพาะ JPG, PNG, WebP, GIF' };
-  // สติกเกอร์ย่อเล็กกว่ารูปทั่วไป · ค่าอื่น = รูปถ่าย
-  const kind = formData.get('kind') === 'stamp' ? 'stamp' : 'photo';
+  // สติกเกอร์/โลโก้/ไอคอนย่อต่างจากรูปถ่าย (ดู image-optimize) · ค่าที่ไม่รู้จัก = รูปถ่าย
+  const raw = String(formData.get('kind') ?? '');
+  const kind: ImageKind = (IMAGE_KINDS as string[]).includes(raw) ? (raw as ImageKind) : 'photo';
   return storeImage(new Uint8Array(await file.arrayBuffer()), file.type, kind);
 }

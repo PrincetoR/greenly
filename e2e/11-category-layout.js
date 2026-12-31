@@ -66,7 +66,7 @@ const snacksN = products.filter((p) => p.active && p.categoryId === SNACKS.id).l
   const logo = await page.locator('header a[href="/"]').boundingBox();
   const pill = await page.locator('header nav[aria-label="เมนูหลัก"] a[href="/products"]').boundingBox();
   ok(Math.abs(pill.x - (logo.x + logo.width) - 20) < 0.5, `เมนู "สินค้าทั้งหมด" ห่างจากโลโก้ 20px (${pill.x - logo.x - logo.width})`);
-  ok(await page.locator('header a[href="/"] span.truncate').evaluate((s) => s.scrollWidth <= s.clientWidth), 'ชื่อร้านใน header ไม่ถูกตัด');
+  ok(await page.locator('header a[href="/"] img').evaluate((i) => i.complete && i.naturalWidth > 0 && i.getBoundingClientRect().height === 32), 'โลโก้ใน header เป็นรูปจากตั้งค่าร้าน โหลดครบ สูง 32px');
   const nav = await page.locator('main aside nav').boundingBox();
   ok(nav.y === searchBox.y, `ขอบบน card หมวดหมู่ตรงกับช่องค้นหา (${nav.y} = ${searchBox.y})`);
   const firstItem = await page.locator('main aside nav ul a').first().boundingBox();

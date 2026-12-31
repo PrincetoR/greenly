@@ -10,7 +10,8 @@ import { isValidRank, RANK_MAX, RANK_MIN } from '@/lib/analytics/ranks';
 import { BEAM_CHANNELS } from '@/lib/payments/beam';
 import { toSatang } from '@/lib/money';
 import { settingsSchema } from '@/lib/validation/user';
-import { fieldErrors, formValues, type FormState } from '@/lib/validation/common';
+import { fieldErrors, formValues, UPLOADED_IMAGE, type FormState } from '@/lib/validation/common';
+import { brandImage, type BrandKey } from '@/lib/branding';
 
 export async function updateSettings(_prev: FormState, formData: FormData): Promise<FormState> {
   await requirePermission('settings.manage');
@@ -28,6 +29,13 @@ export async function updateSettings(_prev: FormState, formData: FormData): Prom
   if (!Number.isInteger(low) || low < 0) errors.lowStockThreshold = 'ต้องเป็นจำนวนเต็มไม่ติดลบ';
   const rate = Number(v.articleRate);
   if (!Number.isFinite(rate) || rate < 0 || rate > 50) errors.articleRate = 'ต้องเป็นตัวเลข 0–50';
+  // รูปโลโก้/ไอคอนมาจาก ImageUploader (hidden input) · ว่าง = ลบรูป → กลับเป็นรูปเริ่มต้น · รับเฉพาะ path ที่ระบบอัปโหลดให้
+  const branding = {} as Record<BrandKey, string>;
+  for (const key of ['logo', 'icon', 'favicon'] as const) {
+    const src = String(formData.get(key) ?? '').trim();
+    if (src && (!UPLOADED_IMAGE.test(src) || src.length > 300)) errors[key] = 'รูปไม่ถูกต้อง';
+    branding[key] = brandImage({ [key]: src }, key);
+  }
   if (Object.keys(errors).length) return { errors, values };
 
   await saveSettings({
@@ -39,6 +47,7 @@ export async function updateSettings(_prev: FormState, formData: FormData): Prom
     // ทศนิยม 1 ตำแหน่งพอ — เครดิตคิดเป็นสตางค์ปัดลงอยู่แล้ว
     credit: { articleRate: Math.round(rate * 10) / 10 },
     contact: { phone: v.phone, email: v.email, line: v.line },
+    branding,
   });
   revalidatePath('/', 'layout');
   return { ok: true, message: 'บันทึกการตั้งค่าแล้ว' };

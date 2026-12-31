@@ -8,6 +8,7 @@ import type { Article, Category, Homepage, Order, Payment, Product, Promotion, S
 import { CARRIERS } from '../src/lib/shipping/carriers';
 import { beamFee, mockReference, type BeamChannelId } from '../src/lib/payments/beam';
 import { articleBodyHtml } from '../src/lib/article-body';
+import { DEFAULT_BRANDING } from '../src/lib/branding';
 import { articleCoverFile, articleSeed } from './demo-articles';
 
 export type Catalog = { categories: Category[]; products: Product[] };
@@ -479,6 +480,7 @@ export const settings: Settings = {
     defaultCarrier: 'kerry',
   },
   credit: { articleRate: 5 },
+  branding: DEFAULT_BRANDING,
 };
 
 /* ---------- บทความ ---------- */

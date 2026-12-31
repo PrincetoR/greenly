@@ -1,11 +1,11 @@
 import type { MetadataRoute } from 'next';
 import { getSettings } from '@/lib/db/settings';
 
-/* ชื่อร้านแก้ได้จากหลังบ้าน — ถ้าปล่อยให้สร้างตอน build ชื่อแอปจะค้างเป็นของเก่าจนกว่าจะ deploy ใหม่ */
+/* ชื่อร้าน + ไอคอนแก้ได้จากหลังบ้าน — ถ้าปล่อยให้สร้างตอน build ชื่อแอป/ไอคอนจะค้างเป็นของเก่าจนกว่าจะ deploy ใหม่ */
 export const dynamic = 'force-dynamic';
 
 export default async function manifest(): Promise<MetadataRoute.Manifest> {
-  const { storeName, tagline } = await getSettings();
+  const { storeName, tagline, branding } = await getSettings();
   return {
     id: '/',
     name: storeName,
@@ -17,11 +17,11 @@ export default async function manifest(): Promise<MetadataRoute.Manifest> {
     // ขาวเท่า header มือถือ แถบสถานะของเครื่องจะต่อเป็นแผ่นเดียวกับเว็บ
     background_color: '#ffffff',
     theme_color: '#ffffff',
-    // โลโก้ thekritcare (2026-12-31) — เปลี่ยนรูปให้เลื่อน VERSION ใน public/sw.js ด้วย ไม่งั้นเครื่องที่เคยเปิดยังเห็นรูปเก่า
+    // ไอคอนแอปจากตั้งค่าร้าน (PNG จัตุรัส 512 พื้นทึบ — image-optimize ตัด/ขยายให้) · รูปเดียวทั้งแบบปกติและ maskable จึงแนะนำให้วางโลโก้กลางภาพ ~75%
+    // อัปรูปใหม่ = URL ใหม่ (ชื่อไฟล์สุ่ม) ไม่ต้องเลื่อน VERSION ใน sw.js
     icons: [
-      { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
-      { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png' },
-      { src: '/icons/maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+      { src: branding.icon, sizes: '512x512', type: 'image/png', purpose: 'any' },
+      { src: branding.icon, sizes: '512x512', type: 'image/png', purpose: 'maskable' },
     ],
   };
 }

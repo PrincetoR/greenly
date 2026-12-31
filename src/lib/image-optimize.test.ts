@@ -19,6 +19,20 @@ describe('optimizeImage', () => {
     const m = await sharp(r.bytes).metadata();
     assert.deepEqual([m.width, m.height, m.hasAlpha], [1200, 300, true]);
   });
+  it('ไอคอนแอป = PNG จัตุรัส 512 พื้นทึบขาว (รูปไม่จัตุรัสวางกลาง ไม่ครอป)', async () => {
+    const png = new Uint8Array(await sharp({ create: { width: 300, height: 200, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } }).png().toBuffer());
+    const r = await optimizeImage(png, 'image/png', 'icon');
+    assert.equal(r.contentType, 'image/png');
+    const m = await sharp(r.bytes).metadata();
+    assert.deepEqual([m.width, m.height, m.hasAlpha], [512, 512, false]);
+    const { data } = await sharp(r.bytes).raw().toBuffer({ resolveWithObject: true });
+    assert.deepEqual([...data.subarray(0, 3)], [255, 255, 255]);
+  });
+  it('favicon = PNG จัตุรัส 64 คงพื้นโปร่ง', async () => {
+    const r = await optimizeImage(await jpeg(800, 400), 'image/jpeg', 'favicon');
+    const m = await sharp(r.bytes).metadata();
+    assert.deepEqual([r.contentType, m.width, m.height, m.hasAlpha], ['image/png', 64, 64, true]);
+  });
   it('รูปเล็กไม่ขยาย', async () => {
     const r = await optimizeImage(await jpeg(300, 200), 'image/jpeg');
     const m = await sharp(r.bytes).metadata();

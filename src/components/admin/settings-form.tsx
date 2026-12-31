@@ -9,6 +9,8 @@ import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
 import { Card, CardHeader } from '@/components/ui/card';
 import { Alert } from '@/components/ui/alert';
+import { ImageUploader } from '@/components/admin/image-uploader';
+import { BRAND_SPECS, type BrandKey } from '@/lib/branding';
 
 export function SettingsForm({ settings }: { settings: Settings }) {
   const [state, action, pending] = useActionState<FormState, FormData>(updateSettings, {});
@@ -29,6 +31,25 @@ export function SettingsForm({ settings }: { settings: Settings }) {
           <Field label="สโลแกน" htmlFor="tagline" error={errors.tagline}>
             <input id="tagline" name="tagline" defaultValue={v.tagline ?? settings.tagline} />
           </Field>
+        </div>
+      </Card>
+
+      {/* โลโก้/ไอคอนเป็นรูปอัปโหลด (พี่ต่อ 2026-12-31) — ชื่อร้านด้านบนยังใช้เป็นชื่อแท็บ/ชื่อแอป/ข้อความแทนรูป */}
+      <Card>
+        <CardHeader title="โลโก้และไอคอน" />
+        <div className="grid gap-4 p-5 sm:grid-cols-3">
+          {(['logo', 'icon', 'favicon'] as const satisfies readonly BrandKey[]).map((key) => (
+            <Field key={key} label={BRAND_SPECS[key].label} error={errors[key]}>
+              <ImageUploader
+                name={key}
+                max={1}
+                fit="contain"
+                kind={key}
+                initial={[settings.branding[key]]}
+                hint={<>{BRAND_SPECS[key].hint} · ลบรูปแล้วบันทึก = กลับเป็นรูปเริ่มต้น</>}
+              />
+            </Field>
+          ))}
         </div>
       </Card>
 

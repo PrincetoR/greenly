@@ -388,7 +388,18 @@ export interface CreditSettings {
   articleRate: number;
 }
 
+/** รูปโลโก้/ไอคอนของร้าน (อัปโหลดจากตั้งค่าร้าน · ค่าเริ่มต้นใน lib/branding.ts) */
+export interface BrandingSettings {
+  /** โลโก้เต็ม พื้นโปร่ง แสดงที่ header/footer */
+  logo: string;
+  /** ไอคอนแอป จัตุรัส 512 (PNG) — manifest + apple-touch-icon */
+  icon: string;
+  /** ไอคอนแท็บเบราว์เซอร์ จัตุรัส 64 (PNG) */
+  favicon: string;
+}
+
 export interface Settings {
+  /** ชื่อร้าน — ชื่อแท็บ/ชื่อแอป/ข้อความในหน้า + ข้อความแทนรูปโลโก้ (โลโก้เองเป็นรูปใน branding) */
   storeName: string;
   tagline: string;
   /** สตางค์ */
@@ -403,6 +414,7 @@ export interface Settings {
   payments: PaymentSettings;
   shipping: ShippingSettings;
   credit: CreditSettings;
+  branding: BrandingSettings;
 }
 
 export interface PaymentSettings {

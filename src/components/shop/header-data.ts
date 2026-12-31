@@ -22,6 +22,7 @@ export async function loadShopHeaderProps() {
     session,
     headerProps: {
       storeName: settings.storeName,
+      storeLogo: settings.branding.logo,
       tagline: settings.tagline,
       cartCount: cartCount(cart),
       wishlistCount: wishlist.length,

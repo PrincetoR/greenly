@@ -3,7 +3,7 @@ import { StoreLogo } from '@/components/shop/store-logo';
 import type { Settings } from '@/lib/types';
 
 export function ShopFooter({ settings }: { settings: Settings }) {
-  const { storeName, tagline, contact } = settings;
+  const { storeName, tagline, contact, branding } = settings;
   return (
     <footer className="mt-16 border-t border-line bg-surface">
       {/* มือถือ: เมนูกับติดต่อเราอยู่แถวเดียวกัน (พี่ต่อสั่ง 2026-12-08) ชื่อร้านเต็มแถวบน */}
@@ -11,7 +11,7 @@ export function ShopFooter({ settings }: { settings: Settings }) {
         <div className="col-span-2 sm:col-span-1">
           {/* โลโก้เดียวกับ header ไม่มีไอคอน (เดิมมีใบไม้ ซึ่งพี่ต่อเอาออกจากโลโก้แล้ว) */}
           <p className="flex text-2xl font-bold text-brand">
-            <StoreLogo name={storeName} />
+            <StoreLogo name={storeName} logo={branding.logo} className="h-7" />
           </p>
           <p className="mt-1 text-sm text-muted">{tagline}</p>
         </div>
