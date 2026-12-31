@@ -72,8 +72,9 @@ export function ArticleCoverField({
   };
   const backgroundOptions = AD_BACKGROUNDS.map((b) => ({ ...b, icon: <BackdropSwatch bg={b.value} palette={palette} /> }));
 
+  // ซ้อนแนวตั้งด้วย flex ไม่ใช่ grid — grid ถ่างตามชื่อสินค้ายาว (truncate ไม่ช่วย) ล้นการ์ด 320 ออกไปทางขวา (พี่ต่อ 2026-12-31)
   return (
-    <div className="grid gap-4">
+    <div className="flex flex-col gap-4">
       <div className="grid grid-cols-2 rounded-md border border-line p-0.5 text-sm" role="tablist" aria-label="รูปปก">
         {(['design', 'upload'] as const).map((m) => (
           <button
@@ -150,7 +151,7 @@ function CoverProducts({ products, onChange }: { products: CoverProduct[]; onCha
 
   const chosen = new Set(products.map((p) => p.id));
   return (
-    <div className="grid gap-1.5">
+    <div className="flex flex-col gap-1.5">
       <p className="text-sm font-medium">สินค้าบนปก</p>
       {products.map((p) => (
         <div key={p.id} className="flex items-center gap-2 rounded-md border border-line p-1.5 text-sm" data-cover-product={p.id}>
