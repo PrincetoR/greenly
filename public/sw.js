@@ -3,7 +3,7 @@
  * ห้ามเก็บ HTML ข้อมูลหน้า (RSC) หรือ API — ราคา สต็อก ตะกร้า การชำระเงิน ต้องมาจากเซิร์ฟเวอร์เสมอ
  * แก้ offline.html หรือกติกาการเก็บ ให้เลื่อนเลข VERSION เครื่องลูกค้าจะทิ้งของเก่าเอง
  */
-const VERSION = 'v2';
+const VERSION = 'v3';
 const OFFLINE = `offline-${VERSION}`;
 const STATIC = `static-${VERSION}`;
 const IMAGES = `images-${VERSION}`;

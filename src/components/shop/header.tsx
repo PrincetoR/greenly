@@ -128,11 +128,12 @@ export function ShopHeader({
             <Link href="/" className="flex min-w-0 items-center text-3xl font-bold tracking-tight text-brand">
               <StoreLogo name={storeName} />
             </Link>
-            <NavLink item={NAV[0]} pathname={pathname} className="hidden shrink-0 md:block" />
+            {/* เมนูหน้าร้านต่ำลง 2px ให้ตรงกับตัว krit ของโลโก้ (พี่ต่อ 2026-12-31) · top ของ relative ไม่กระทบ layout */}
+            <NavLink item={NAV[0]} pathname={pathname} className="top-0.5 hidden shrink-0 md:block" />
           </div>
           <div className="ml-1 hidden items-center gap-1 md:flex">
             {NAV.slice(1).map((item) => (
-              <NavLink key={item.href} item={item} pathname={pathname} />
+              <NavLink key={item.href} item={item} pathname={pathname} className="top-0.5" />
             ))}
           </div>
           {/* การจัดการ · บัญชี ชิดขวาก่อนตะกร้า */}
