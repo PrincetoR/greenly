@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import { useState } from 'react';
 import { Heart, LayoutDashboard, Menu, Package, ShoppingCart, User, X } from 'lucide-react';
 import { cn } from '@/lib/cn';
+import { StoreLogo } from '@/components/shop/store-logo';
 import { isAccountingPath, isAdminMenuActive, type AdminMenuItem } from '@/lib/auth/roles';
 import { logout } from '@/lib/actions/auth';
 import { SideNavIcon, sideNavRow } from '@/components/side-nav';
@@ -123,9 +124,9 @@ export function ShopHeader({
         {/* เมนูต่อจากโลโก้เลย — เดิมยืดตามความกว้างแผงหมวดหมู่ พอชื่อร้านสั้นจะเหลือช่องว่างกว้าง (พี่ต่อ 2026-12-09) */}
         <nav aria-label="เมนูหลัก" className={cn('flex min-w-0 items-center', (isStaff || previewAdmin) && 'flex-1')}>
           <div className="flex min-w-0 items-center md:gap-5">
-            {/* โลโก้สีเข้มสีเดียว (พี่ต่อ 2026-12-14 — เลิกเน้นสองตัวท้ายเป็น aqua) */}
+            {/* โลโก้ thekritcare คำละสี (พี่ต่อ 2026-12-31) · ชื่อร้านอื่นเป็นตัวหนังสือสีเข้มสีเดียวเหมือนเดิม */}
             <Link href="/" className="flex min-w-0 items-center text-3xl font-bold tracking-tight text-brand">
-              <span className="truncate">{storeName}</span>
+              <StoreLogo name={storeName} />
             </Link>
             <NavLink item={NAV[0]} pathname={pathname} className="hidden shrink-0 md:block" />
           </div>

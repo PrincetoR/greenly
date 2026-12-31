@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next';
-import { IBM_Plex_Sans_Thai } from 'next/font/google';
+import { IBM_Plex_Sans_Thai, Nunito } from 'next/font/google';
 import { ImageLoadMarker } from '@/components/image-load-marker';
 import { ServiceWorker } from '@/components/service-worker';
 import { CardCapRadius } from '@/components/card-cap-radius';
@@ -13,6 +13,14 @@ const thai = IBM_Plex_Sans_Thai({
   subsets: ['thai', 'latin'],
   weight: ['400', '500', '600', '700'],
   variable: '--font-thai',
+  display: 'swap',
+});
+
+/* ฟอนต์โลโก้ thekritcare (พี่ต่อเลือก 2026-12-31) — latin-ext เพราะใช้ ı (i ไม่มีจุด) แล้ววาดหัวใจแทนจุด */
+const logo = Nunito({
+  subsets: ['latin', 'latin-ext'],
+  weight: '800',
+  variable: '--font-nunito',
   display: 'swap',
 });
 
@@ -35,7 +43,7 @@ export default async function RootLayout({ children }: LayoutProps<'/'>) {
   // ธีมสีจากหลังบ้าน (/admin/theme) ทับตัวแปรใน globals.css — ค่าผ่าน normalizeHex แล้ว เป็นได้แค่ #rrggbb
   const css = themeCss(await getTheme());
   return (
-    <html lang="th" className={`${thai.variable} h-full antialiased`}>
+    <html lang="th" className={`${thai.variable} ${logo.variable} h-full antialiased`}>
       {css && (
         <head>
           <style id="shop-theme" dangerouslySetInnerHTML={{ __html: css }} />

@@ -10,6 +10,7 @@ import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader } from '@/components/ui/card';
+import { StoreLogo } from '@/components/shop/store-logo';
 
 /**
  * ตัวแก้ธีมสี — ช่องทั้งหมดเป็น controlled (ส่งค่าผ่าน name) จึงไม่หลุดตอน React รีเซ็ตฟอร์มหลัง action
@@ -116,8 +117,8 @@ function ThemePreview({ colors }: { colors: Record<ThemeKey, string> }) {
         </span>
       </div>
       <div className="flex items-center gap-3 border-b border-line bg-surface px-3 py-2">
-        <span className="text-lg font-bold tracking-tight text-brand">
-          LOGO
+        <span className="flex text-lg font-bold tracking-tight text-brand">
+          <StoreLogo name="thekritcare" />
         </span>
         <span className="relative text-xs font-medium">
           สินค้า

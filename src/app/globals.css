@@ -107,6 +107,7 @@
   --radius-lg: var(--radius);
   --radius-xl: var(--radius);
   --font-sans: var(--font-thai), ui-sans-serif, system-ui, sans-serif;
+  --font-logo: var(--font-nunito), ui-rounded, system-ui, sans-serif;
 }
 
 /*

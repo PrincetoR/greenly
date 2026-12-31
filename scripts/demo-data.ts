@@ -452,7 +452,7 @@ export function demoHomepage(now: Date, popup: boolean): Homepage {
 
 /* ---------- settings ---------- */
 export const settings: Settings = {
-  storeName: 'LOGO',
+  storeName: 'thekritcare',
   tagline: 'อาหารเพื่อสุขภาพ ส่งตรงถึงหน้าบ้านคุณ',
   shippingFee: 5000,
   freeShippingMin: 100000,
@@ -472,7 +472,7 @@ export const settings: Settings = {
     cod: { enabled: true, fee: 0 },
   },
   shipping: {
-    senderName: 'LOGO',
+    senderName: 'thekritcare',
     senderPhone: '02-000-0000',
     senderAddress: '99/9 อาคารกรีนลี่ ชั้น 2 ถ.พระราม 9 แขวงห้วยขวาง เขตห้วยขวาง กรุงเทพฯ 10310',
     carriers: ['kerry', 'flash', 'jt', 'thaipost', 'spx'],
@@ -509,7 +509,7 @@ export function demoArticles(now: Date, categories: Category[] = [], products: P
     body: articleHtml(a.body, products),
     cover: `/seed/${articleCoverFile(a.id)}`,
     coverDesign: { background: a.cover.background, headline: a.cover.headline, sub: a.cover.sub, products: a.cover.skus.flatMap((s) => bySku(products, s)?.id ?? []) },
-    author: 'ทีมบรรณาธิการ LOGO',
+    author: 'ทีมบรรณาธิการ thekritcare',
     categoryId: categoryId(a.category),
     featured: a.featured ?? false,
     views: a.views ?? 0,

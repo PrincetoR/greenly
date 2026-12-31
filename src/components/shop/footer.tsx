@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Leaf } from 'lucide-react';
+import { StoreLogo } from '@/components/shop/store-logo';
 import type { Settings } from '@/lib/types';
 
 export function ShopFooter({ settings }: { settings: Settings }) {
@@ -9,9 +9,9 @@ export function ShopFooter({ settings }: { settings: Settings }) {
       {/* มือถือ: เมนูกับติดต่อเราอยู่แถวเดียวกัน (พี่ต่อสั่ง 2026-12-08) ชื่อร้านเต็มแถวบน */}
       <div className="mx-auto grid max-w-6xl grid-cols-2 gap-x-4 gap-y-8 px-4 py-10 sm:grid-cols-3 sm:gap-x-8">
         <div className="col-span-2 sm:col-span-1">
-          <p className="flex items-center gap-1.5 text-lg font-bold text-brand">
-            <Leaf className="size-5" aria-hidden />
-            {storeName}
+          {/* โลโก้เดียวกับ header ไม่มีไอคอน (เดิมมีใบไม้ ซึ่งพี่ต่อเอาออกจากโลโก้แล้ว) */}
+          <p className="flex text-2xl font-bold text-brand">
+            <StoreLogo name={storeName} />
           </p>
           <p className="mt-1 text-sm text-muted">{tagline}</p>
         </div>

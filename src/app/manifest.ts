@@ -17,7 +17,7 @@ export default async function manifest(): Promise<MetadataRoute.Manifest> {
     // ขาวเท่า header มือถือ แถบสถานะของเครื่องจะต่อเป็นแผ่นเดียวกับเว็บ
     background_color: '#ffffff',
     theme_color: '#ffffff',
-    // ยังไม่มีโลโก้จากลูกค้า — ได้มาแล้วเปลี่ยนไฟล์ใน public/icons และ app/apple-icon.png ชื่อเดิม
+    // โลโก้ thekritcare (2026-12-31) — เปลี่ยนรูปให้เลื่อน VERSION ใน public/sw.js ด้วย ไม่งั้นเครื่องที่เคยเปิดยังเห็นรูปเก่า
     icons: [
       { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
       { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png' },
