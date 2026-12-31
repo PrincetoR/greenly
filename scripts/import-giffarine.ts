@@ -25,6 +25,7 @@ import { categoryFromOldName, giffarineCategory, GIFFARINE_CATEGORIES, type Giff
 import { factsHowToUse, factsToDescription, GIFFARINE_ORIGIN, parseGiffarineProduct } from '../src/lib/giffarine/parse';
 import { remapScope } from '../src/lib/giffarine/promo-scope';
 import { optimizeImage } from '../src/lib/image-optimize';
+import { trimFrame } from '../src/lib/giffarine/trim-frame';
 import { planRelink, type OrphanProduct } from '../src/lib/giffarine/relink';
 import { sanitizeRichText, textToRichText } from '../src/lib/rich-text';
 import { slugify } from '../src/lib/validation/common';
@@ -153,8 +154,12 @@ async function storeImages(urls: string[]): Promise<string[]> {
       if (!ok) continue;
     }
     // ย่อแบบเดียวกับที่อัปจากหลังบ้าน (ต้นทาง 2000×2000 → 1600 webp) — Blob ใช้พื้นที่น้อยลงมาก (โควตา Hobby 1 GB)
-    const img = await optimizeImage(new Uint8Array(await readFile(cached)), 'image/jpeg');
-    const stored = img.contentType === 'image/webp' ? name.replace(/\.[^.]+$/, '.webp') : name;
+    // ลบเส้นกรอบบาง ๆ ที่ขอบรูปบางตัวก่อน (ฉลาก/กล่องคลี่ ~30 รูป) แล้วค่อยย่อ
+    const clean = await trimFrame(new Uint8Array(await readFile(cached)), 'image/jpeg');
+    const img = await optimizeImage(clean.bytes, clean.contentType);
+    // รูปที่ตัดกรอบแล้วต่อท้าย -c = URL ใหม่ — ชื่อเดิมถูกจำไว้ทั้งเบราว์เซอร์ (1 วัน) CDN ของ Blob และ /_next/image (31 วัน) จะเห็นรูปมีกรอบต่อ
+    const base = clean.contentType === 'image/jpeg' ? name : name.replace(/(\.[^.]+)$/, '-c$1');
+    const stored = img.contentType === 'image/webp' ? base.replace(/\.[^.]+$/, '.webp') : base;
     if (token) {
       const blob = await put(`uploads/giffarine/${stored}`, Buffer.from(img.bytes), { access: 'public', token, addRandomSuffix: false, allowOverwrite: true, contentType: img.contentType });
       out.push(blob.url);

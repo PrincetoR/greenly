@@ -3,6 +3,7 @@
 import { requirePermission } from '@/lib/auth/session';
 import { factsHowToUse, factsToDescription, GIFFARINE_ORIGIN, normalizeGiffarineCode, parseGiffarineProduct } from '@/lib/giffarine/parse';
 import { IMAGE_EXT, MAX_IMAGE_BYTES, storeImage } from '@/lib/image-store';
+import { trimFrame } from '@/lib/giffarine/trim-frame';
 import { textToRichText } from '@/lib/rich-text';
 
 export type GiffarineSync =
@@ -80,7 +81,9 @@ async function copyImage(url: string): Promise<string | { error: string }> {
     if (!IMAGE_EXT[type]) return { error: 'ไฟล์ไม่ใช่รูป' };
     const bytes = new Uint8Array(await res.arrayBuffer());
     if (bytes.byteLength > MAX_IMAGE_BYTES) return { error: 'รูปใหญ่เกิน 10 MB' };
-    const stored = await storeImage(bytes, type);
+    // ลบเส้นกรอบบาง ๆ ที่ขอบรูปบางตัวก่อนเก็บ (ไม่มีกรอบ = ไฟล์เดิม)
+    const clean = await trimFrame(bytes, type);
+    const stored = await storeImage(clean.bytes, clean.contentType);
     return stored.ok ? stored.path : { error: stored.error };
   } catch {
     return { error: 'โหลดรูปไม่ได้' };
