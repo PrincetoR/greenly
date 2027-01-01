@@ -127,23 +127,24 @@ export function ShopHeader({
         {/* เมนูต่อจากโลโก้เลย — เดิมยืดตามความกว้างแผงหมวดหมู่ พอชื่อร้านสั้นจะเหลือช่องว่างกว้าง (พี่ต่อ 2026-12-09) */}
         <nav aria-label="เมนูหลัก" className={cn('flex min-w-0 items-center', (isStaff || previewAdmin) && 'flex-1')}>
           <div className="flex min-w-0 items-center md:gap-5">
-            {/* โลโก้ = รูปจากตั้งค่าร้าน (พี่ต่อ 2026-12-31) · class ตัวหนังสือมีไว้ตอนไม่มีรูป */}
-            <Link href="/" className="flex min-w-0 items-center text-3xl font-bold tracking-tight text-brand">
+            {/* โลโก้ = รูปจากตั้งค่าร้าน (พี่ต่อ 2026-12-31) · class ตัวหนังสือมีไว้ตอนไม่มีรูป
+                ยกขึ้น 2px (พี่ต่อ 2027-01-01 "ต่ำกว่าปกติ") — รูปอยู่กลางพอดีแต่ตัวใหญ่ krit/care อยู่ล่างรูป (the/หัวใจอยู่บน) น้ำหนักภาพต่ำกว่ากลาง ~3.7px · top ของ relative ไม่กระทบ layout */}
+            <Link href="/" className="relative -top-0.5 flex min-w-0 items-center text-3xl font-bold tracking-tight text-brand">
               <StoreLogo name={storeName} logo={storeLogo} />
             </Link>
-            {/* เมนูหน้าร้านต่ำลง 2px ให้ตรงกับตัว krit ของโลโก้ (พี่ต่อ 2026-12-31) · top ของ relative ไม่กระทบ layout */}
-            <NavLink item={NAV[0]} pathname={pathname} className="top-0.5 hidden shrink-0 md:block" />
+            {/* เมนูกดลง 4px ให้กลางตัวหนังสือตรงกลางตัว krit/care (พี่ต่อ 2027-01-01 "เมนูดูสูงไป" — วัดแล้วสูงกว่า 3.75px) · top ของ relative ไม่กระทบ layout */}
+            <NavLink item={NAV[0]} pathname={pathname} className="top-1 hidden shrink-0 md:block" />
           </div>
           <div className="ml-1 hidden items-center gap-1 md:flex">
             {NAV.slice(1).map((item) => (
-              <NavLink key={item.href} item={item} pathname={pathname} className="top-0.5" />
+              <NavLink key={item.href} item={item} pathname={pathname} className="top-1" />
             ))}
           </div>
           {/* การจัดการ · บัญชี ชิดขวาก่อนตะกร้า */}
           {(isStaff || previewAdmin) && (
             <div className="ml-auto hidden items-center gap-1 md:flex">
-              <NavLink item={STAFF_NAV} pathname={pathname} className="top-0.5" />
-              {showAccounting && <NavLink item={{ ...ACCOUNTING_NAV, href: accountingHref }} pathname={pathname} className="top-0.5" />}
+              <NavLink item={STAFF_NAV} pathname={pathname} className="top-1" />
+              {showAccounting && <NavLink item={{ ...ACCOUNTING_NAV, href: accountingHref }} pathname={pathname} className="top-1" />}
             </div>
           )}
         </nav>
@@ -167,13 +168,14 @@ export function ShopHeader({
               <SideIcon name="profile" />
             </span>
           </Link>
-          {/* ตะกร้าแสดงทุกบัญชีทุกหน้า (พี่ต่อ 2026-12-08: ยังไม่ต้องซ่อน) */}
+          {/* ตะกร้าแสดงทุกบัญชีทุกหน้า (พี่ต่อ 2026-12-08: ยังไม่ต้องซ่อน)
+              md+ กดลง 2px = ครึ่งของเมนู (พี่ต่อ 2027-01-01 ลองลง 4px เท่าเมนูแล้วต่ำไป ลองกลาง header แล้วสูงไป) · มือถือคงกลางคู่ไอคอนโปรไฟล์ */}
           <Link
             href="/cart"
             data-cart-target
             aria-label={cartCount > 0 ? `ตะกร้า ${cartCount} ชิ้น` : 'ตะกร้า'}
             title="ตะกร้า"
-            className={cn('relative flex size-9 items-center justify-center', pathname.startsWith('/cart') ? 'text-brand' : 'text-ink')}
+            className={cn('relative flex size-9 items-center justify-center md:top-0.5', pathname.startsWith('/cart') ? 'text-brand' : 'text-ink')}
           >
             <ShoppingCart className="size-5" aria-hidden />
             {cartCount > 0 && (

@@ -152,7 +152,7 @@ async function placeOrder(page, path, qty, phone, coupon) {
   await page.fill('#storeName', 'Greenly E2E');
   // โลโก้เป็นรูปอัปโหลด (พี่ต่อ 2026-12-31): ลบรูปเดิมแล้วอัปรูปใหม่ในช่องโลโก้เต็ม · ไอคอนแอป/แท็บยังเป็นรูปเริ่มต้น
   const logoField = page.locator('form div:has(> label:text-is("โลโก้เต็ม"))');
-  ok(await logoField.locator('img[src="/seed/brand-logo.png"]').isVisible(), 'ช่องโลโก้เต็มแสดงรูปเริ่มต้น');
+  ok(await logoField.locator('img[src="/seed/brand-logo-2.png"]').isVisible(), 'ช่องโลโก้เต็มแสดงรูปเริ่มต้น');
   await logoField.locator('li.group').hover();
   await logoField.locator('button[aria-label="ลบรูป"]').click();
   fs.writeFileSync(UPLOAD_TMP, Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64'));
@@ -162,12 +162,12 @@ async function placeOrder(page, path, qty, phone, coupon) {
   await page.waitForSelector('text=บันทึกการตั้งค่าแล้ว');
   const saved = read('settings');
   ok(saved.shippingFee === 6000 && saved.storeName === 'Greenly E2E', 'settings saved (บาท→สตางค์)');
-  ok(saved.branding.logo.startsWith('/uploads/') && saved.branding.icon === '/seed/brand-icon.png', `บันทึกรูปโลโก้ใหม่ ไอคอนคงเดิม (${saved.branding.logo})`);
+  ok(saved.branding.logo.startsWith('/uploads/') && saved.branding.icon === '/seed/brand-icon-2.png', `บันทึกรูปโลโก้ใหม่ ไอคอนคงเดิม (${saved.branding.logo})`);
   await page.goto(`${BASE}/`);
   const headerLogo = page.locator(`header a[href="/"] img[alt="Greenly E2E"]`);
   ok(await headerLogo.isVisible(), 'storefront header uses new store name (alt ของรูปโลโก้)');
   ok((await headerLogo.getAttribute('src')) === saved.branding.logo, 'header ใช้รูปโลโก้ที่อัปโหลด');
-  ok((await page.locator('link[rel=apple-touch-icon]').getAttribute('href')) === '/seed/brand-icon.png', 'apple-touch-icon มาจากตั้งค่าร้าน');
+  ok((await page.locator('link[rel=apple-touch-icon]').getAttribute('href')) === '/seed/brand-icon-2.png', 'apple-touch-icon มาจากตั้งค่าร้าน');
   // restore
   await page.goto(`${BASE}/admin/settings`);
   await page.fill('#shippingFee', '50'); await page.fill('#storeName', 'Greenly');
@@ -176,7 +176,7 @@ async function placeOrder(page, path, qty, phone, coupon) {
   await page.locator('form div:has(> label:text-is("โลโก้เต็ม")) button[aria-label="ลบรูป"]').click();
   await page.click('button:has-text("บันทึกการตั้งค่า")');
   await page.waitForSelector('text=บันทึกการตั้งค่าแล้ว');
-  ok(read('settings').branding.logo === '/seed/brand-logo.png', 'ลบรูปโลโก้แล้วบันทึก = กลับเป็นรูปเริ่มต้น');
+  ok(read('settings').branding.logo === '/seed/brand-logo-2.png', 'ลบรูปโลโก้แล้วบันทึก = กลับเป็นรูปเริ่มต้น');
 
   // mobile
   await page.setViewportSize({ width: 375, height: 800 });

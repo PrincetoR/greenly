@@ -6,8 +6,8 @@
 import type { BrandingSettings } from '@/lib/types';
 
 export const DEFAULT_BRANDING: BrandingSettings = {
-  logo: '/seed/brand-logo.png',
-  icon: '/seed/brand-icon.png',
+  logo: '/seed/brand-logo-2.png',
+  icon: '/seed/brand-icon-2.png',
   favicon: '/seed/brand-favicon.png',
 };
 
