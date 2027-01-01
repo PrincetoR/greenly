@@ -169,15 +169,17 @@ export function ShopHeader({
             </span>
           </Link>
           {/* ตะกร้าแสดงทุกบัญชีทุกหน้า (พี่ต่อ 2026-12-08: ยังไม่ต้องซ่อน)
-              md+ กดลง 2px = ครึ่งของเมนู (พี่ต่อ 2027-01-01 ลองลง 4px เท่าเมนูแล้วต่ำไป ลองกลาง header แล้วสูงไป) · มือถือคงกลางคู่ไอคอนโปรไฟล์ */}
+              md+ กดลง 2px = ครึ่งของเมนู (พี่ต่อ 2027-01-01 ลองลง 4px เท่าเมนูแล้วต่ำไป ลองกลาง header แล้วสูงไป) · มือถือคงกลางคู่ไอคอนโปรไฟล์
+              สีเหมือนเมนู: ink · ชี้ = aqua-deep · อยู่หน้าตะกร้าก็ไม่เปลี่ยนสี (พี่ต่อ 2027-01-01 teal เข้มเกิน)
+              md+ เส้น 1.75 = หนาเท่าตัวหนังสือเมนู (~1.2px วัดจากจอ) · มือถือคง 2 ให้เท่าไอคอนโปรไฟล์และคนเข็นรถ (walk-cart-out) */}
           <Link
             href="/cart"
             data-cart-target
             aria-label={cartCount > 0 ? `ตะกร้า ${cartCount} ชิ้น` : 'ตะกร้า'}
             title="ตะกร้า"
-            className={cn('relative flex size-9 items-center justify-center md:top-0.5', pathname.startsWith('/cart') ? 'text-brand' : 'text-ink')}
+            className="relative flex size-9 items-center justify-center text-ink hover:text-aqua-deep md:top-0.5"
           >
-            <ShoppingCart className="size-5" aria-hidden />
+            <ShoppingCart className="size-5 md:stroke-[1.75]" aria-hidden />
             {cartCount > 0 && (
               <span className="absolute top-0.5 right-0.5 min-w-4 rounded-full bg-aqua px-1 text-center text-[10px] font-bold leading-4 text-white">
                 {cartCount > 99 ? '99+' : cartCount}
